@@ -38,12 +38,32 @@
 | 소셜 로그인의 기존 회원 확인 (`MemberJoinService#findRegistered`) | 기존 회원 `FOR SHARE` (게스트 다음) | 기존 회원에게 새 토큰 INSERT |
 | 탈퇴 (`MemberService#withdraw`, `#withdrawUnlinked`) | `FOR UPDATE` | 일괄 폐기 |
 | 닉네임 변경 (`MemberService#changeNickname`) | `FOR UPDATE` | 다루지 않음 |
+| 태그 생성 (`TagService#create`) | `FOR UPDATE` | 다루지 않음(태그 INSERT) |
 | refresh 회전 (`RefreshTokenService#rotate`) | `FOR SHARE` | 세션 `FOR UPDATE` → 제시 토큰 `FOR UPDATE` → 새 토큰 INSERT |
 | 재사용 판정 (`RefreshTokenService#handleReuse`, 회전 안에서) | `FOR SHARE` | 세션 `FOR UPDATE` → 제시 토큰 → 후속 토큰 `FOR UPDATE` → **세션의 refresh 일괄 UPDATE** |
 | 로그아웃 (`RefreshTokenService#revoke`) | `FOR SHARE` | 세션 `FOR UPDATE` → **세션의 refresh 일괄 UPDATE** |
 
 닉네임 변경은 refresh를 다루지 않아 데드락과는 관계없지만 같은 이유로 잠근다(#591). `Member`는 UPDATE할 때 모든 컬럼을 쓰므로,
 잠그지 않고 읽은 뒤 커밋하면 그사이 커밋된 탈퇴·승격을 처음 읽은 값으로 덮어써 되돌린다.
+
+> 2026-11-17 구현 업데이트: 그룹 흐름이 회원 행을 잠근다. 회원당 그룹 10개를 지키려고 그룹 만들기와 초대 수락이 회원을 `FOR UPDATE`로 먼저 잠근다(ADR 0022 결정 6).
+> 수락은 그다음 그룹을 잠그므로 순서가 **회원 → 그룹**이다. 앨범 열기·담기는 그룹을 잠근 뒤 `album.opener_member_id`, `album_entry.member_id`를 넣어
+> FK 확인으로 회원을 공유 잠금했다(그룹 → 회원). 이대로 두면 같은 회원이 같은 그룹에 수락과 앨범 담기를 동시에 보낼 때 데드락이 났다(각 20회 중 거의 매번, 수락이 `CannotAcquireLockException`).
+> 그래서 앨범 열기·담기도 회원을 먼저 잠근다. 앨범 이름·지역 바꾸기, 나가기, 기록 삭제의 항목 떼기, 탈퇴 회원 정리는 회원을 참조하는 행을 넣지 않아(DELETE·UPDATE만) 그룹만 잠근다.
+> 그룹 흐름에서 회원을 참조하는 행을 넣는 새 흐름을 만들면 회원을 먼저 잠근다.
+
+> 2026-11-18 구현 업데이트: 위 변경을 되돌려 그룹 흐름은 회원 행을 잠그지 않는다. 순서는 모두 **그룹 → 회원(FK 공유 잠금)**이다.
+> 위에서 "DELETE·UPDATE만 하니 그룹만 잠근다"고 본 나가기가 틀렸다. FK 컬럼을 **다른 회원으로 바꾸는** UPDATE도 바뀐 회원 행을 공유 잠금한다.
+> 방장이 나가면 `travel_group.owner_member_id`가, 앨범을 연 멤버가 나가면 `album.opener_member_id`가 다음 멤버로 바뀌어 나가기는 그룹 → 다음 멤버 순서가 된다.
+> 회원 → 그룹 순서인 앨범 담기와 반대라, 다음 방장(또는 다음에 연 사람)이 같은 그룹에 담는 순간 데드락이 났다(각 20회 중 거의 매번, 담기가 `CannotAcquireLockException`).
+> 나가기가 다음 멤버를 먼저 잠그려면 그룹을 읽기 전에 다음 멤버를 알아야 해서 순서를 맞출 수 없다. 회원 잠금이 지키던 회원당 그룹 10개는
+> 같은 회원이 자기 요청을 동시에 보내야만 넘고 넘어도 다음 요청부터 막히므로, 상한을 넘을 수 있게 두고 회원 잠금을 뺀다(ADR 0022 결정 6).
+> FK 값이 그대로인 UPDATE는 회원을 잠그지 않는다. 그룹(`TravelGroup`)과 앨범(`Album`)은 바뀐 컬럼만 UPDATE하므로(`@DynamicUpdate`) 이름·지역만 바꾸면 회원 FK 컬럼(`owner_member_id`, `opener_member_id`)을 쓰지도 않는다. 앨범 지역을 바꾸면 `region_id`를 써서 `region` 행을 공유 잠금하지만, `region`을 잠그는 흐름은 없다.
+> 그룹 흐름에서 회원을 먼저 잠그는 새 흐름을 만들지 않는다. 회원 한 명에 매인 상한이 필요하면 이 순서와 부딪히지 않는지 먼저 본다.
+> 회원 잠금을 빼면 앨범 열기·담기·바꾸기의 첫 조회가 회원 확인(일반 조회)이 되어, REPEATABLE READ 스냅샷이 그룹 잠금을 기다리기 전에 생긴다.
+> 그러면 잠금 뒤에 일반 조회로 읽는 멤버 목록과 앨범이 기다리기 전 상태라, 그사이 나간 사람이 앨범을 열거나 담았다(CodeRabbit 리뷰로 찾고 테스트로 재현).
+> 그래서 앨범 흐름은 그룹 잠금을 첫 조회로 두고 회원 확인은 잠금 뒤에 한다(`GroupMembership#lockGroupOf`, 그룹 이름 바꾸기와 같은 진입점). 회원 확인은 잠금이 아니라 잠금 순서(그룹 → 회원)는 그대로이고,
+> 오류는 전과 같이 게스트 403, 없거나 탈퇴한 회원 401이 그룹 없음 404보다 먼저다.
 
 ### 예외: 재사용 판정의 일괄 폐기는 refresh끼리의 순서를 따르지 않는다
 
@@ -136,6 +156,12 @@
 - 이 ADR은 `member`와 `refresh_token`만 다룬다. 하지만 `member`를 FK로 참조하는 테이블에 INSERT하면 회원 행에 공유 잠금이 걸린다(MySQL 외래 키 검사).
   회원과 그런 테이블을 함께 잠그는 새 흐름도 회원을 먼저 잠근다. 그런 흐름이 생기면 이 ADR을 넓힌다.
 
+  > 2026-11-16 구현 업데이트: 태그 생성이 첫 사례다. 회원당 10개 상한(ADR 0013)을 개수를 센 뒤 넣는 방식으로 지켜,
+  > 동시에 만들면 두 요청이 모두 9개를 보고 넣어 11개가 됐다(동시 출발 60회 중 60회). 세기 전에 회원을 `FOR UPDATE`로 잠가
+  > 같은 회원의 생성을 차례로 처리한다. 태그 INSERT의 FK 확인이 원래 회원을 공유 잠금하므로 순서는 회원 → 태그로 이 규칙과 같다.
+  > 태그를 먼저 잠그고 회원을 잠그는 흐름은 회원 파기(`TagPurger` 다음 `markPurged`)뿐인데, 파기 대상은 탈퇴 30일 뒤라 태그 생성과 겹치지 않는다.
+  > 태그 행에 `SELECT COUNT(*) … FOR UPDATE`를 거는 방법은 두 트랜잭션이 같은 갭을 잠근 뒤 서로의 INSERT를 기다려 데드락이 나므로 택하지 않았다.
+
 ## 검증
 
 - `GuestPromotionRefreshIntegrationTest`: 게스트의 refresh 갱신과 승격, 갱신과 버림을 각각 20회 동시에 보내도 데드락이 없다. 버림은 게스트와 기존 회원 두 행을 잠그는 유일한 흐름이라 따로 본다.
@@ -143,4 +169,8 @@
   수정 전에도 데드락은 드물어(동시 출발 300회 중 1~4회) 이 테스트가 매번 실패하지는 않는다. 회귀를 막는 안전망이다.
 - `SocialLoginDuringWithdrawalIntegrationTest`: 기존 회원의 탈퇴와 같은 소셜 계정의 로그인(게스트 있음·없음)을 각각 30회 겹쳐도 탈퇴한 회원에게 쓸 수 있는 refresh가 남지 않고, 버려지지 않은 게스트는 승격된다(#584).
 - `WithdrawalRefreshRotationIntegrationTest`: 탈퇴와 refresh 갱신을 20회 동시에 보내도 데드락이 없고, 쓸 수 있는 refresh가 남지 않는다.
+- `GroupLockOrderConcurrencyIntegrationTest`: 같은 회원이 같은 그룹에 수락과 앨범 열기, 수락과 앨범 담기, 수락과 나가기를 각각 20회 동시에 보내도 데드락이 없다.
+  방장이 나가면서 다음 방장이 앨범에 담는 경우, 앨범을 연 멤버가 나가면서 다음에 연 사람이 될 멤버가 담는 경우도 각 20회 데드락이 없다.
+  앨범 열기·담기가 회원을 먼저 잠그던 때(2026-11-17)는 뒤의 두 경우가 거의 매번 실패했다.
+- `TagLimitConcurrencyIntegrationTest`: 태그가 9개인 회원이 서로 다른 이름으로 동시에 두 번 만드는 것을 20회 반복해도 매번 10개에서 멈추고, 늦은 쪽은 `TAG_LIMIT_EXCEEDED`다.
 - SQL 로그에서 회전은 `select member_id …` → `… from member … for share of m1_0` → `… from refresh_token … for update of rt1_0` 순서로 나간다.

@@ -125,6 +125,9 @@ class TravelRecordServiceTest {
     void setUp() {
         member = mock(Member.class);
         lenient().when(member.getId()).thenReturn(10L);
+        // 수정·삭제는 기록 행을 잠근 뒤 읽는다. 잠금은 행이 있으면 id를 돌려주고, 없는 기록은 뒤의 조회에서 걸러진다.
+        lenient().when(travelRecordRepository.lockByIdAndMemberId(anyLong(), anyLong()))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
         lenient().when(recordMediaUrlService.createViewUrl(anyString()))
                 .thenAnswer(invocation -> new ExpiringUrl(
                         "https://download.example/" + invocation.getArgument(0),
@@ -162,7 +165,7 @@ class TravelRecordServiceTest {
         );
 
         when(regionResolver.resolve("JP", null, null)).thenReturn(japan);
-        when(tagRepository.findAllByMemberIdAndIdInOrderByCreatedAtAscIdAsc(10L, List.of(1L)))
+        when(tagRepository.findAllForShareByMemberIdAndIdIn(10L, List.of(1L)))
                 .thenReturn(List.of(tag(1L)));
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -172,7 +175,7 @@ class TravelRecordServiceTest {
         assertThat(result).isNotNull();
         verify(regionResolver).resolve("JP", null, null);
         verify(travelRecordRepository).save(any(TravelRecord.class));
-        verify(tagRepository).findAllByMemberIdAndIdInOrderByCreatedAtAscIdAsc(10L, List.of(1L));
+        verify(tagRepository).findAllForShareByMemberIdAndIdIn(10L, List.of(1L));
     }
 
     @Test
@@ -221,7 +224,7 @@ class TravelRecordServiceTest {
                 "JP", null, null, "일본 여행", "", LocalDate.of(2026, 8, 11), null, PHOTOS, List.of(1L), null
         );
         when(regionResolver.resolve("JP", null, null)).thenReturn(mock(Region.class));
-        when(tagRepository.findAllByMemberIdAndIdInOrderByCreatedAtAscIdAsc(10L, List.of(1L)))
+        when(tagRepository.findAllForShareByMemberIdAndIdIn(10L, List.of(1L)))
                 .thenReturn(List.of());
 
         assertThatThrownBy(() -> travelRecordService.create(member, command))
