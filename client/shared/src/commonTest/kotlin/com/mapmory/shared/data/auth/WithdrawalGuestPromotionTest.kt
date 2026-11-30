@@ -32,7 +32,7 @@ class WithdrawalGuestPromotionTest {
                 loginWith = accessToken
                 return Result.success(SocialSessionTokens(AuthTokens("promoted-apple", "promoted-refresh"), false))
             }
-            override suspend fun member(accessToken: String): Result<AccountMember> {
+            override suspend fun member(accessToken: String, retryExpired: Boolean): Result<AccountMember> {
                 assertEquals("promoted-apple", accessToken)
                 return Result.success(AccountMember("tester", MemberProvider.APPLE))
             }

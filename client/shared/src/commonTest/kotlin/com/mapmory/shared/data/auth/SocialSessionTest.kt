@@ -34,15 +34,17 @@ class SocialSessionTest {
         var invalidProof = false
         var exchangeFailure = false
         var expired = false
-        var invalidRefresh = false
+        var refreshErrorCode: String? = null
         var bearer: String? = null
         var memberProvider = MemberProvider.GOOGLE
         var issuedTokens = social
+        var recoveredMemberId: Long? = null
+        var recoveryFailure: Throwable? = null
         var exchangeBlock: (suspend () -> Unit)? = null
         override suspend fun loginAsGuest(): Result<AuthTokens> { guestCalls++; return Result.success(guest) }
         override suspend fun refresh(refreshToken: String): Result<AuthTokens> {
             refreshCalls++
-            return if (invalidRefresh) Result.failure(apiError("INVALID_REFRESH_TOKEN")) else Result.success(guest)
+            return refreshErrorCode?.let { Result.failure(apiError(it)) } ?: Result.success(guest)
         }
         override suspend fun socialLogin(provider: MemberProvider, idToken: String, accessToken: String?): Result<SocialSessionTokens> {
             exchangeCalls++; bearer = accessToken
@@ -54,7 +56,11 @@ class SocialSessionTest {
             return Result.success(SocialSessionTokens(issuedTokens, true))
         }
         override suspend fun logout(refreshToken: String) = Result.success(Unit)
-        override suspend fun member(accessToken: String): Result<AccountMember> = if (memberFailure)
+        override suspend fun recoverSession(provider: MemberProvider, idToken: String, expectedMemberId: Long): Result<AuthTokens> {
+            recoveredMemberId = expectedMemberId
+            return recoveryFailure?.let { Result.failure(it) } ?: Result.success(issuedTokens)
+        }
+        override suspend fun member(accessToken: String, retryExpired: Boolean): Result<AccountMember> = if (memberFailure)
             Result.failure(IllegalStateException("offline")) else Result.success(AccountMember("닉네임", memberProvider))
     }
 
@@ -145,9 +151,9 @@ class SocialSessionTest {
     }
 
     @Test fun sameAccountReauthenticationRequiresMatchingJwtSubjectAndMemberProvider() = runBlocking {
-        val old = AuthTokens(jwt("member-1"), "old-refresh")
+        val old = AuthTokens(jwt(1), "old-refresh")
         val store = Store(old).apply { sessionProvider = MemberProvider.GOOGLE.name }
-        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt("member-1"), "new-refresh") }
+        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt(1), "new-refresh") }
         val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
         var invalidations = 0
         session.onAccountChanged = { invalidations++ }
@@ -163,13 +169,62 @@ class SocialSessionTest {
             assertEquals(MemberProvider.GOOGLE.name, store.sessionProvider)
             assertEquals(generation, session.state.value.generation)
             assertEquals(0, invalidations)
+            assertEquals(0, gateway.exchangeCalls)
+            assertEquals(1L, gateway.recoveredMemberId)
+        } finally { session.close() }
+    }
+
+    @Test fun expiredLegacySessionCanRecoverWithNoProviderOrAnOldGuestMarker() = runBlocking {
+        for (storedProvider in listOf(null, "GUEST")) {
+            val original = AuthTokens("header.eyJzdWIiOiIxIiwiZXhwIjo5MDB9.signature", "expired-refresh")
+            val store = Store(original).apply { sessionProvider = storedProvider; recent = "KAKAO" }
+            val replacement = AuthTokens(jwt(1), "recovered-refresh")
+            val gateway = Gateway().apply {
+                refreshErrorCode = "INVALID_REFRESH_TOKEN"
+                issuedTokens = replacement
+            }
+            val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
+            session.onAccountChanged = { error("Same account recovery must preserve drafts and caches") }
+            try {
+                assertTrue(session.restore().isFailure)
+                assertTrue(session.state.value.recoveryRequired)
+                val generation = session.state.value.generation
+
+                // A provider that does not match the stored account is rejected by the API.
+                gateway.recoveryFailure = apiError("ACCOUNT_RECOVERY_MISMATCH")
+                assertTrue(session.reauthenticateSameAccount(MemberProvider.KAKAO, "other-proof").isFailure)
+                assertEquals(original, store.tokens)
+                assertTrue(session.state.value.recoveryRequired)
+
+                gateway.recoveryFailure = null
+                session.reauthenticateSameAccount(MemberProvider.GOOGLE, "original-proof").getOrThrow()
+                assertEquals(replacement, store.tokens)
+                assertEquals("GOOGLE", store.sessionProvider)
+                assertEquals(generation, session.state.value.generation)
+                assertFalse(session.state.value.recoveryRequired)
+                assertEquals(1L, gateway.recoveredMemberId)
+                assertEquals(0, gateway.guestCalls)
+                assertEquals(0, gateway.exchangeCalls)
+            } finally { session.close() }
+        }
+    }
+
+    @Test fun successfulRefreshDoesNotAssumeLegacySessionIsAGuest() = runBlocking {
+        val store = Store(AuthTokens(jwt(1), "old-refresh"))
+        val gateway = Gateway()
+        val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 3000 })
+        try {
+            session.ensureAuthenticated().getOrThrow()
+            assertEquals(1, gateway.refreshCalls)
+            assertNull(session.state.value.sessionProvider)
+            assertNull(store.sessionProvider)
         } finally { session.close() }
     }
 
     @Test fun sameAccountReauthenticationIsAllowedWhileRecoverableLocalSavesRemain() = runBlocking {
-        val old = AuthTokens(jwt("member-1"), "old-refresh")
+        val old = AuthTokens(jwt(1), "old-refresh")
         val store = Store(old).apply { sessionProvider = MemberProvider.GOOGLE.name }
-        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt("member-1"), "new-refresh") }
+        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt(1), "new-refresh") }
         val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 }).apply {
             canChangeAccount = { false }
         }
@@ -185,7 +240,7 @@ class SocialSessionTest {
 
     @Test fun startupRecoveryCanBeOpenedExplicitlyAfterRestoreFails() = runBlocking {
         val store = Store(guest)
-        val gateway = Gateway().apply { invalidRefresh = true }
+        val gateway = Gateway().apply { refreshErrorCode = "INVALID_REFRESH_TOKEN" }
         val session = GuestSessionManager(gateway, store)
         try {
             assertTrue(session.restore().isFailure)
@@ -200,9 +255,9 @@ class SocialSessionTest {
     }
 
     @Test fun sameAccountReauthenticationFailsClosedWhenJwtSubjectDiffers() = runBlocking {
-        val old = AuthTokens(jwt("member-1"), "old-refresh")
+        val old = AuthTokens(jwt(1), "old-refresh")
         val store = Store(old).apply { sessionProvider = MemberProvider.GOOGLE.name }
-        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt("member-2"), "other-refresh") }
+        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt(2), "other-refresh") }
         val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
         try {
             session.withAuthenticatedSession<Unit> { Result.failure(apiError("INVALID_ACCESS_TOKEN")) }
@@ -219,21 +274,22 @@ class SocialSessionTest {
     @Test fun sameAccountReauthenticationFailsClosedWhenJwtSubjectIsMissing() = runBlocking {
         val old = AuthTokens("header.eyJleHAiOjIwMDB9.signature", "old-refresh")
         val store = Store(old).apply { sessionProvider = MemberProvider.GOOGLE.name }
-        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt("member-1"), "other-refresh") }
+        val gateway = Gateway().apply { issuedTokens = AuthTokens(jwt(1), "other-refresh") }
         val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
         try {
             session.withAuthenticatedSession<Unit> { Result.failure(apiError("INVALID_ACCESS_TOKEN")) }
             assertTrue(session.reauthenticateSameAccount(MemberProvider.GOOGLE, "fresh-proof").isFailure)
             assertEquals(old, store.tokens)
+            assertNull(gateway.recoveredMemberId)
             assertEquals(0, gateway.guestCalls)
         } finally { session.close() }
     }
 
     @Test fun sameAccountReauthenticationFailsClosedWhenMeProviderDiffers() = runBlocking {
-        val old = AuthTokens(jwt("member-1"), "old-refresh")
+        val old = AuthTokens(jwt(1), "old-refresh")
         val store = Store(old).apply { sessionProvider = MemberProvider.GOOGLE.name }
         val gateway = Gateway().apply {
-            issuedTokens = AuthTokens(jwt("member-1"), "other-refresh")
+            issuedTokens = AuthTokens(jwt(1), "other-refresh")
             memberProvider = MemberProvider.KAKAO
         }
         val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
@@ -246,9 +302,9 @@ class SocialSessionTest {
         } finally { session.close() }
     }
 
-    private fun jwt(subject: String) = "header.${when (subject) {
-        "member-1" -> "eyJzdWIiOiJtZW1iZXItMSIsImV4cCI6MjAwMH0"
-        "member-2" -> "eyJzdWIiOiJtZW1iZXItMiIsImV4cCI6MjAwMH0"
+    private fun jwt(subject: Long) = "header.${when (subject) {
+        1L -> "eyJzdWIiOiIxIiwiZXhwIjoyMDAwfQ"
+        2L -> "eyJzdWIiOiIyIiwiZXhwIjoyMDAwfQ"
         else -> error("Unexpected test subject")
     }}.signature"
 
@@ -392,7 +448,7 @@ class SocialSessionTest {
     }
 
     @Test fun invalidRefreshNeedsExplicitRecoveryConsentAndNeverMintsGuest() = runBlocking {
-        val gateway = Gateway().apply { invalidRefresh = true }
+        val gateway = Gateway().apply { refreshErrorCode = "INVALID_REFRESH_TOKEN" }
         val store = Store(guest)
         val session = GuestSessionManager(gateway, store)
         try {
@@ -407,7 +463,7 @@ class SocialSessionTest {
     }
 
     @Test fun terminalCredentialFailurePromptsOnlyForExplicitOperationAndPreservesGuestTokens() = runBlocking {
-        val gateway = Gateway().apply { invalidRefresh = true }
+        val gateway = Gateway().apply { refreshErrorCode = "EXPIRED_REFRESH_TOKEN" }
         val store = Store(guest)
         val session = GuestSessionManager(gateway, store)
         try {
@@ -423,15 +479,66 @@ class SocialSessionTest {
             assertEquals(1L, session.state.value.recoveryPromptId)
             assertEquals(guest, store.tokens)
 
+            assertFalse(session.state.value.canRetryStoredCredentials)
             assertTrue(session.retryExistingCredentials().isFailure)
+            assertEquals(1, gateway.refreshCalls)
             assertTrue(session.state.value.recoveryRequired)
             assertEquals(guest, store.tokens)
             assertEquals(0, gateway.guestCalls)
         } finally { session.close() }
     }
 
+    @Test fun rejectedAccessTokenCanUseStoredRefreshToken() = runBlocking {
+        val store = Store(AuthTokens(jwt(1), "refresh"))
+        val gateway = Gateway()
+        val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
+        try {
+            assertTrue(session.withAuthenticatedSession<Unit> {
+                Result.failure(apiError("INVALID_ACCESS_TOKEN"))
+            }.isFailure)
+            assertEquals(0, gateway.refreshCalls)
+            assertTrue(session.state.value.canRetryStoredCredentials)
+
+            session.retryExistingCredentials().getOrThrow()
+            assertEquals(1, gateway.refreshCalls)
+            assertFalse(session.state.value.recoveryRequired)
+            assertFalse(session.state.value.canRetryStoredCredentials)
+            assertEquals(0, gateway.guestCalls)
+        } finally { session.close() }
+    }
+
+    @Test fun lateAccessTokenFailureDoesNotReenableRejectedRefreshToken() = runBlocking {
+        val original = AuthTokens(jwt(1), "refresh")
+        val store = Store(original)
+        val gateway = Gateway().apply { refreshErrorCode = "EXPIRED_REFRESH_TOKEN" }
+        val session = GuestSessionManager(gateway, store, nowEpochSeconds = { 1000 })
+        try {
+            val requestStarted = CompletableDeferred<Unit>()
+            val finishRequest = CompletableDeferred<Unit>()
+            val lateFailure = async {
+                session.withAuthenticatedSession<Unit> {
+                    requestStarted.complete(Unit)
+                    finishRequest.await()
+                    Result.failure(apiError("INVALID_ACCESS_TOKEN"))
+                }
+            }
+            requestStarted.await()
+            session.withAuthenticatedSession<Unit> { Result.failure(apiError("INVALID_ACCESS_TOKEN")) }
+            assertTrue(session.state.value.canRetryStoredCredentials)
+            assertTrue(session.retryExistingCredentials().isFailure)
+            assertFalse(session.state.value.canRetryStoredCredentials)
+
+            finishRequest.complete(Unit)
+            assertTrue(lateFailure.await().isFailure)
+            assertFalse(session.state.value.canRetryStoredCredentials)
+            assertTrue(session.retryExistingCredentials().isFailure)
+            assertEquals(1, gateway.refreshCalls)
+            assertEquals(original, store.tokens)
+        } finally { session.close() }
+    }
+
     @Test fun transientServerFailureDoesNotPromptForCredentialRecovery() = runBlocking {
-        val original = AuthTokens(jwt("member-1"), "refresh")
+        val original = AuthTokens(jwt(1), "refresh")
         val store = Store(original)
         val session = GuestSessionManager(Gateway(), store, nowEpochSeconds = { 1000 })
         try {

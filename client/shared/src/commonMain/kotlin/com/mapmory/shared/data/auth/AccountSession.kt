@@ -24,7 +24,14 @@ data class AccountState(
     val recentLoginProvider: MemberProvider? = null,
     val sessionProvider: MemberProvider? = null,
     val recoveryPromptId: Long = 0,
+    val canRetryStoredCredentials: Boolean = false,
 )
+
+internal fun AccountState.canReauthenticateWith(provider: MemberProvider): Boolean {
+    // Older clients could save GUEST after refreshing a social session with missing metadata.
+    val knownProvider = member?.provider ?: sessionProvider?.takeUnless { it == MemberProvider.GUEST }
+    return provider != MemberProvider.GUEST && (knownProvider == null || knownProvider == provider)
+}
 
 /** Provider proofs remain in memory only. All account/session changes use this boundary. */
 interface AccountSession {

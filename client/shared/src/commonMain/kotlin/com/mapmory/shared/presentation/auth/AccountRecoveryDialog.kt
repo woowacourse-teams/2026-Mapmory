@@ -1,5 +1,10 @@
 package com.mapmory.shared.presentation.auth
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -10,8 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.mapmory.shared.data.auth.AccountSession
 import com.mapmory.shared.data.auth.MemberProvider
+import com.mapmory.shared.data.auth.canReauthenticateWith
 
 /** Overlays the current route so closing or cancelling recovery leaves its view-model and draft mounted. */
 @Composable
@@ -38,42 +46,40 @@ internal fun AccountRecoveryDialog(
         )
         return
     }
-    val provider = currentAccount.sessionProvider
-    val guest = provider == MemberProvider.GUEST
-    val retryStoredCredentials = guest || provider == null
+    val provider = currentAccount.member?.provider ?: currentAccount.sessionProvider
+    val canRetryStoredCredentials = currentAccount.canRetryStoredCredentials &&
+        (provider == null || provider == MemberProvider.GUEST) && controller != null
+    val providers = launcher?.providers.orEmpty().filter {
+        currentAccount.canReauthenticateWith(MemberProvider.valueOf(it.name))
+    }
     AlertDialog(
         onDismissRequest = { if (!login.busy) dismissedPromptId = promptId },
-        title = { Text(if (retryStoredCredentials) "연결을 복구하지 못했어요" else "다시 인증해 주세요") },
+        title = { Text("계정 연결을 복구해 주세요") },
         text = {
-            androidx.compose.foundation.layout.Column {
-                Text(if (guest) {
-                    "기존 기록과 작성 내용은 이 기기에 보관되어 있어요. 저장된 게스트 연결을 다시 확인할 수 있지만, 새 게스트 계정은 만들지 않습니다."
-                } else if (retryStoredCredentials) {
-                    "기존 기록과 작성 내용은 이 기기에 보관되어 있어요. 저장된 연결만 다시 확인하며 새 계정을 만들지 않습니다."
-                } else {
-                    "현재 화면과 작성 내용은 유지됩니다. 같은 계정을 확인한 뒤에도 요청한 작업은 자동 실행되지 않으니, 복구 후 다시 눌러 주세요."
-                })
-                login.message?.let { Text(it) }
-                if (login.busy) CircularProgressIndicator()
-                if (!retryStoredCredentials && launcher?.providers?.none { it.name == provider.name } == true) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("복구 중에도 기존 기록과 작성 중인 내용은 유지돼요.")
+                if (providers.isNotEmpty() && launcher != null && controller != null) {
+                    Text("처음 로그인할 때 사용한 계정으로 다시 인증해 주세요.")
+                    providers.forEach { method ->
+                        SocialLoginButton(method, modifier = Modifier.fillMaxWidth(), enabled = !login.busy, onClick = {
+                            controller.reauthenticateSameAccount(launcher, method, onCancelled = { dismissedPromptId = promptId })
+                        })
+                    }
+                } else if (!canRetryStoredCredentials && provider == MemberProvider.GUEST) {
+                    Text("게스트 연결이 만료되었거나 더 이상 사용할 수 없어요.")
+                } else if (!canRetryStoredCredentials) {
                     Text("현재 계정의 로그인 방식을 이 기기에서 사용할 수 없어요.")
                 }
+                login.message?.let { Text(it) }
+                if (login.busy) CircularProgressIndicator()
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = !login.busy && if (retryStoredCredentials) controller != null else launcher?.providers?.any { it.name == provider.name } == true,
-                onClick = {
-                    if (retryStoredCredentials) controller?.retryExistingCredentials()
-                    else if (launcher != null && controller != null) {
-                        controller.reauthenticateSameAccount(
-                            launcher,
-                            SocialProvider.valueOf(provider.name),
-                            onCancelled = { dismissedPromptId = promptId },
-                        )
-                    }
-                },
-            ) { Text(if (retryStoredCredentials) "저장된 연결 다시 확인" else "같은 계정으로 다시 인증") }
+            if (canRetryStoredCredentials) {
+                TextButton(enabled = !login.busy, onClick = controller::retryExistingCredentials) {
+                    Text("저장된 연결 다시 확인")
+                }
+            }
         },
         dismissButton = {
             TextButton(enabled = !login.busy, onClick = { dismissedPromptId = promptId }) { Text("취소") }

@@ -70,7 +70,9 @@ internal interface AuthGateway {
     suspend fun refresh(refreshToken: String): Result<AuthTokens>
     suspend fun socialLogin(provider: MemberProvider, idToken: String, accessToken: String?): Result<SocialSessionTokens> =
         Result.failure(UnsupportedOperationException())
-    suspend fun member(accessToken: String): Result<AccountMember> = Result.failure(UnsupportedOperationException())
+    suspend fun recoverSession(provider: MemberProvider, idToken: String, expectedMemberId: Long): Result<AuthTokens> =
+        Result.failure(UnsupportedOperationException())
+    suspend fun member(accessToken: String, retryExpired: Boolean = true): Result<AccountMember> = Result.failure(UnsupportedOperationException())
     suspend fun logout(refreshToken: String): Result<Unit> = Result.failure(UnsupportedOperationException())
     suspend fun withdraw(accessToken: String, identityToken: String?, authorizationCode: String?): Result<Unit> = Result.failure(UnsupportedOperationException())
 }
@@ -149,13 +151,20 @@ internal class GuestSessionManager(
         finally { withContext(NonCancellable) { operationMutex.withLock { activeOperations-- } } }
     }
 
-    private fun markRecoveryIfTerminal(error: Throwable?, prompt: Boolean) {
-        if (!error.isTerminalAuthFailure()) return
-        invalidSessionFailure = error
-        accountState.value = state.value.copy(
-            recoveryRequired = true,
-            recoveryPromptId = if (prompt) state.value.recoveryPromptId + 1 else state.value.recoveryPromptId,
-        )
+    private suspend fun markRecoveryIfTerminal(error: Throwable?, prompt: Boolean) {
+        if (error !is MapmoryApiException || !error.isTerminalAuthFailure()) return
+        authenticationMutex.withLock {
+            // A late access-token failure cannot make a rejected refresh token retryable.
+            val failure = (invalidSessionFailure as? MapmoryApiException)
+                ?.takeIf { it.isTerminalAuthFailure() && it.code != "INVALID_ACCESS_TOKEN" }
+                ?: error
+            invalidSessionFailure = failure
+            accountState.value = state.value.copy(
+                recoveryRequired = true,
+                canRetryStoredCredentials = failure.code == "INVALID_ACCESS_TOKEN",
+                recoveryPromptId = if (prompt) state.value.recoveryPromptId + 1 else state.value.recoveryPromptId,
+            )
+        }
     }
 
     override fun requestRecoveryPrompt() {
@@ -231,14 +240,11 @@ internal class GuestSessionManager(
 
     /** Reauthenticates the stored identity without account-switch cache/navigation effects. */
     override suspend fun reauthenticateSameAccount(provider: MemberProvider, idToken: String): Result<AccountMember> {
-        if (!state.value.recoveryRequired) return Result.failure(IllegalStateException("다시 인증이 필요한 상태가 아니에요."))
-        if (provider == MemberProvider.GUEST || idToken.isBlank()) return Result.failure(IllegalArgumentException("로그인 정보를 확인해 주세요."))
-        val expectedProvider = state.value.sessionProvider
-        if (expectedProvider != provider) {
-            return Result.failure(IllegalStateException("현재 계정과 같은 로그인 방식인지 확인할 수 없어요."))
-        }
+        if (idToken.isBlank()) return Result.failure(IllegalArgumentException("로그인 정보를 확인해 주세요."))
         val denied = operationMutex.withLock {
             when {
+                !state.value.recoveryRequired -> IllegalStateException("다시 인증이 필요한 상태가 아니에요.")
+                !state.value.canReauthenticateWith(provider) -> IllegalStateException("현재 계정과 같은 로그인 방식인지 확인할 수 없어요.")
                 state.value.transitioning -> AccountTransitionException()
                 state.value.pendingLogout -> PendingLogoutException()
                 state.value.pendingLogin -> PendingAccountException()
@@ -250,25 +256,27 @@ internal class GuestSessionManager(
         return try {
             withContext(NonCancellable) {
                 authenticationMutex.withLock {
+                    if (!state.value.recoveryRequired) {
+                        return@withLock Result.failure(IllegalStateException("이미 연결을 복구했어요."))
+                    }
                     if (!didLoadStoredTokens) {
                         tokens = tokenStore.read().tokens
                         didLoadStoredTokens = true
                     }
-                    val current = tokens ?: return@withLock Result.failure(IllegalStateException("기존 계정 정보를 확인할 수 없어 안전하게 다시 로그인할 수 없어요."))
-                    val originalSubject = current.accessToken.jwtSubjectOrNull()
+                    val originalMemberId = tokens?.accessToken?.jwtSubjectOrNull()?.toLongOrNull()?.takeIf { it > 0 }
                         ?: return@withLock Result.failure(IllegalStateException("기존 계정 정보를 확인할 수 없어 안전하게 다시 로그인할 수 없어요."))
-                    val issued = gateway.socialLogin(provider, idToken, null).getOrElse { return@withLock Result.failure(it) }
-                    val reauthenticatedSubject = issued.tokens.accessToken.jwtSubjectOrNull()
-                        ?: return@withLock Result.failure(IllegalStateException("다른 계정일 수 있어 로그인을 완료하지 않았어요."))
-                    if (reauthenticatedSubject != originalSubject) {
+                    val issued = gateway.recoverSession(provider, idToken, originalMemberId)
+                        .getOrElse { return@withLock Result.failure(it) }
+                    if (issued.accessToken.jwtSubjectOrNull() != originalMemberId.toString()) {
                         return@withLock Result.failure(IllegalStateException("현재 계정과 다른 계정으로 확인되어 전환하지 않았어요."))
                     }
-                    val member = gateway.member(issued.tokens.accessToken).getOrElse { return@withLock Result.failure(it) }
+                    val member = gateway.member(issued.accessToken, retryExpired = false)
+                        .getOrElse { return@withLock Result.failure(it) }
                     if (member.provider != provider) {
                         return@withLock Result.failure(IllegalStateException("현재 계정과 같은 로그인 방식인지 확인할 수 없어요."))
                     }
-                    tokenStore.save(issued.tokens)
-                    tokens = issued.tokens
+                    tokenStore.save(issued)
+                    tokens = issued
                     isAuthenticated = true
                     pendingPersistence = false
                     blockedFailure = null
@@ -278,6 +286,7 @@ internal class GuestSessionManager(
                         member = member,
                         sessionProvider = provider,
                         recoveryRequired = false,
+                        canRetryStoredCredentials = false,
                         recoveryProvider = null,
                         needsProviderProof = false,
                         stage = "reauthenticated",
@@ -298,11 +307,13 @@ internal class GuestSessionManager(
 
     /** Retry only the credential already stored on this device; never creates a replacement guest. */
     override suspend fun retryExistingCredentials(): Result<Unit> {
-        if (!state.value.recoveryRequired) return Result.failure(IllegalStateException("다시 연결이 필요한 상태가 아니에요."))
         return sharedAuthentication("existing-credential-retry") {
             authenticationMutex.withLock {
                 if (state.value.pendingLogout || state.value.pendingLogin || state.value.transitioning) {
                     return@withLock Result.failure(AccountTransitionException())
+                }
+                if (!state.value.recoveryRequired || !state.value.canRetryStoredCredentials) {
+                    return@withLock Result.failure(IllegalStateException("저장된 연결로 다시 시도할 수 없어요."))
                 }
                 if (!didLoadStoredTokens) {
                     val read = runCatching { tokenStore.read().tokens }
@@ -322,6 +333,7 @@ internal class GuestSessionManager(
                         acceptIssuedTokens(refreshed).also { saved ->
                             if (saved.isSuccess) accountState.value = state.value.copy(
                                 recoveryRequired = false,
+                                canRetryStoredCredentials = false,
                                 recoveryProvider = null,
                                 needsProviderProof = false,
                                 stage = "credentials_retried",
@@ -330,7 +342,11 @@ internal class GuestSessionManager(
                     },
                     onFailure = { error ->
                         invalidSessionFailure = error
-                        accountState.value = state.value.copy(recoveryRequired = true, stage = "credentials_retry_failed")
+                        accountState.value = state.value.copy(
+                            recoveryRequired = true,
+                            canRetryStoredCredentials = !error.isTerminalAuthFailure(),
+                            stage = "credentials_retry_failed",
+                        )
                         Result.failure(error)
                     },
                 )
@@ -515,7 +531,10 @@ internal class GuestSessionManager(
                             val error = checkNotNull(ready.exceptionOrNull())
                             val invalidSession = error is MapmoryApiException && error.code in setOf(
                                 "INVALID_REFRESH_TOKEN", "EXPIRED_REFRESH_TOKEN", "INACTIVE_MEMBER")
-                            accountState.value = state.value.copy(recoveryRequired = invalidSession)
+                            accountState.value = state.value.copy(
+                                recoveryRequired = invalidSession,
+                                canRetryStoredCredentials = false,
+                            )
                             if (!invalidSession || !recoverInvalidSession) return@withContext Result.failure(error)
                             omitPreviousSession = true
                         }
@@ -725,14 +744,14 @@ internal class GuestSessionManager(
             }
         }
 
-        val authentication = tokens?.let { refreshWithRetry(it.refreshToken) } ?: gateway.loginAsGuest()
+        val existing = tokens
+        val authentication = if (existing == null) gateway.loginAsGuest() else refreshWithRetry(existing.refreshToken)
 
         authentication.fold(
             onSuccess = { issuedTokens ->
                 acceptIssuedTokens(issuedTokens).also { accepted ->
-                    if (accepted.isSuccess && state.value.sessionProvider == null) {
-                        runCatching { tokenStore.saveSessionProvider(MemberProvider.GUEST.name) }
-                        accountState.value = state.value.copy(sessionProvider = MemberProvider.GUEST)
+                    if (accepted.isSuccess && existing == null) {
+                        rememberSessionProvider(MemberProvider.GUEST)
                     }
                 }
             },

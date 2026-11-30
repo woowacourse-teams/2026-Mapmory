@@ -37,6 +37,8 @@ internal fun GroupAccountRoute(
     var retry by remember { mutableStateOf(0) }
     var restoring by remember { mutableStateOf(account?.member == null) }
     var restoreError by remember { mutableStateOf<String?>(null) }
+    val accountError = restoreError.takeIf { account?.member == null }
+    val storedConnectionRecovered = account?.stage == "credentials_retried"
     val invitationInbox = LocalGroupInvitationInbox.current
     val invitationUrl = invitationInbox?.pendingUrl
     var invitationPreview by remember(invitationUrl) { mutableStateOf<com.mapmory.shared.domain.group.GroupInvitationPreview?>(null) }
@@ -45,7 +47,7 @@ internal fun GroupAccountRoute(
     var invitationCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     LaunchedEffect(invitationUrl, restoring, account?.generation, retry) {
         val token = invitationUrl?.let(::groupInvitationToken) ?: return@LaunchedEffect
-        if (restoring || restoreError != null || account?.transitioning == true ||
+        if (restoring || accountError != null || account?.transitioning == true ||
             account?.member?.provider != MemberProvider.GUEST || account.pendingLogin || account.recoveryRequired
         ) return@LaunchedEffect
         val repository = container.groupRepository ?: return@LaunchedEffect
@@ -59,7 +61,7 @@ internal fun GroupAccountRoute(
             }
         } finally { invitationLoading = false }
     }
-    LaunchedEffect(session, account?.generation, retry) {
+    LaunchedEffect(session, account?.generation, retry, storedConnectionRecovered) {
         session?.state?.first { !it.transitioning }
         restoring = account?.member == null; restoreError = null
         val result = session?.restore()
@@ -88,7 +90,7 @@ internal fun GroupAccountRoute(
                         enabled = container.accountLoginController != null,
                     ) { Text("계정 복구") }
                 }
-                restoreError != null || needsLogin -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                accountError != null || needsLogin -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
                     Text("그룹", style = MaterialTheme.typography.headlineMedium)
                     invitationInbox?.pendingUrl?.let { url ->
                         invitationPreview?.let { preview ->
@@ -118,7 +120,7 @@ internal fun GroupAccountRoute(
                         }, enabled = invitationCode.length == 6) { Text("초대 확인") }
                     }
                     notificationLoginMessage?.let { Text(it, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)) }
-                    restoreError?.let { Text(it) }
+                    accountError?.let { Text(it) }
                     SocialLoginPanel(session, container.accountLoginController)
                 }
                 container.groupRepository != null -> key(account?.generation) {

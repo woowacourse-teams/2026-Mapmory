@@ -8,6 +8,48 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.*
 
 class SocialLoginContractTest {
+    @Test fun recoverySendsOnlyProviderProofAndExpectedAccountToRecoveryEndpoint() = runBlocking {
+        val client = HttpClient(MockEngine) {
+            configureCommonHttpClient()
+            engine { addHandler { request ->
+                assertEquals("/api/v1/auth/session/recover", request.url.encodedPath)
+                assertEquals(HttpMethod.Post, request.method)
+                assertNull(request.headers[HttpHeaders.Authorization])
+                assertEquals("""{"provider":"APPLE","idToken":"proof","expectedMemberId":123}""", request.body.toByteArray().decodeToString())
+                respond("""{"data":{"accessToken":"new","refreshToken":"new-r"}}""",
+                    headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            } }
+        }
+        try {
+            val recovered = AuthRemoteRepository(client, "https://example.com/api/v1")
+                .recoverSession(MemberProvider.APPLE, "proof", 123L).getOrThrow()
+            assertEquals(AuthTokens("new", "new-r"), recovered)
+        } finally { client.close() }
+    }
+
+    @Test fun recoveryMemberCheckDoesNotRetryAnExpiredNewToken() = runBlocking {
+        val client = HttpClient(MockEngine) {
+            configureCommonHttpClient()
+            engine { addHandler { request ->
+                assertEquals("/api/v1/members/me", request.url.encodedPath)
+                assertEquals("Bearer new", request.headers[HttpHeaders.Authorization])
+                respond("""{"status":401,"code":"EXPIRED_ACCESS_TOKEN"}""", HttpStatusCode.Unauthorized,
+                    headersOf(HttpHeaders.ContentType, "application/json"))
+            } }
+        }
+        val repository = AuthRemoteRepository(client, "https://example.com/api/v1")
+        val session = GuestSessionManager(repository, object : AuthTokenStore {
+            override fun load(): AuthTokens? = null
+            override fun save(tokens: AuthTokens) = error("Recovery check must not save tokens")
+            override fun clear() = error("Recovery check must not clear tokens")
+        })
+        client.installMapmoryAuthRetry(session, "https://example.com/api/v1")
+        try {
+            val failure = repository.member("new", retryExpired = false).exceptionOrNull()
+            assertEquals("EXPIRED_ACCESS_TOKEN", assertIs<MapmoryApiException>(failure).code)
+        } finally { session.close(); client.close() }
+    }
+
     @Test fun logoutSendsRefreshWithoutBearerAndAcceptsNoContent() = runBlocking {
         val client = HttpClient(MockEngine) {
             configureCommonHttpClient()
