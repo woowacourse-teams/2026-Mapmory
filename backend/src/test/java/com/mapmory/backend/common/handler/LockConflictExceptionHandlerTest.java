@@ -3,6 +3,7 @@ package com.mapmory.backend.common.handler;
 import static com.mapmory.backend.support.LogEvents.field;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,9 +27,13 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 class LockConflictExceptionHandlerTest {
+
+    private static final String INVITATION_TOKEN = "invitation-secret-token-0123456789abcdefghij";
 
     private final Logger handlerLogger = (Logger) LoggerFactory.getLogger(LockConflictExceptionHandler.class);
     private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
@@ -92,8 +97,32 @@ class LockConflictExceptionHandlerTest {
                 .andExpect(status().isInternalServerError());
     }
 
+    // 초대 수락은 그룹 행을 잠근다. 잠금 충돌로 이 처리기에 와도 로그와 응답에 초대 토큰 대신 경로 패턴을 남긴다(#744).
+    @Test
+    void 초대_수락_중_잠금_충돌도_토큰_대신_경로_패턴을_남긴다() throws Exception {
+        String body = mockMvc.perform(post("/api/v1/invitations/{tokenOrCode}/accept", INVITATION_TOKEN))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.instance").value("/api/v1/invitations/%7BtokenOrCode%7D/accept"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(body).doesNotContain(INVITATION_TOKEN);
+        ILoggingEvent event = logs.list.getFirst();
+        assertThat(event.getKeyValuePairs())
+                .anySatisfy(pair -> {
+                    assertThat(pair.key).isEqualTo("uri");
+                    assertThat(pair.value).isEqualTo("/api/v1/invitations/{tokenOrCode}/accept");
+                })
+                .allSatisfy(pair -> assertThat(String.valueOf(pair.value)).doesNotContain(INVITATION_TOKEN));
+        assertThat(event.getFormattedMessage()).doesNotContain(INVITATION_TOKEN);
+    }
+
     @RestController
     private static class LockConflictController {
+
+        @PostMapping("/api/v1/invitations/{tokenOrCode}/accept")
+        void acceptInvitation(@PathVariable String tokenOrCode) {
+            throw deadlockFailure();
+        }
 
         @GetMapping("/test/deadlock")
         void deadlock() {

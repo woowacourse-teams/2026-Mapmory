@@ -4,6 +4,7 @@ import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.exception.AcceptedLockConflictException;
 import com.mapmory.backend.common.exception.CommonErrorCode;
 import com.mapmory.backend.common.exception.LockWaitTimeouts;
+import com.mapmory.backend.common.http.RequestPaths;
 import com.mapmory.backend.common.logging.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -75,7 +76,7 @@ public class LockConflictExceptionHandler {
                 .addKeyValue("decision", decision)
                 .addKeyValue("status", HttpStatus.SERVICE_UNAVAILABLE.value())
                 .addKeyValue("httpMethod", request.getMethod())
-                .addKeyValue("uri", request.getRequestURI())
+                .addKeyValue("uri", RequestPaths.patternOf(request))
                 .addKeyValue("requestId", MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))
                 .addKeyValue("exception", lockFailure.getClass().getSimpleName())
                 .setCause(lockFailure)
