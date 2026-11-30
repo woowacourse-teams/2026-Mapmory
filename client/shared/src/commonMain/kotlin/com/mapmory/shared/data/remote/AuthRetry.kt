@@ -28,7 +28,7 @@ internal fun HttpClient.installMapmoryAuthRetry(
     val apiUrl = Url(apiBaseUrl)
 
     plugin(HttpSend).intercept { request ->
-        // Withdrawal owns refresh while holding the session mutex. Never re-enter it here.
+        // Recovery and withdrawal can hold the session mutex. Never re-enter it here.
         if (request.attributes.getOrNull(SessionOwnsAuthRetry) == true) return@intercept execute(request)
         val failedAccessToken = request.headers[HttpHeaders.Authorization].bearerTokenOrNull()
         val response = execute(request)

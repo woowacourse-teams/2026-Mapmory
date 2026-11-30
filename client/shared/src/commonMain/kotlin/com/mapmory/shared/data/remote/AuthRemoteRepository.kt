@@ -45,8 +45,17 @@ internal class AuthRemoteRepository(
         SocialSessionTokens(AuthTokens(response.accessToken, response.refreshToken), response.guestAbandoned)
     }
 
-    override suspend fun member(accessToken: String): Result<AccountMember> = apiCall {
+    override suspend fun recoverSession(provider: MemberProvider, idToken: String, expectedMemberId: Long): Result<AuthTokens> = apiCall {
+        client.post("$authUrl/session/recover") {
+            timeout { requestTimeoutMillis = 20_000 }
+            contentType(ContentType.Application.Json)
+            setBody(SessionRecoveryRequest(provider, idToken, expectedMemberId))
+        }.requireSuccess().body<ApiResponseDto<TokenResponseDto>>().data.toAuthTokens()
+    }
+
+    override suspend fun member(accessToken: String, retryExpired: Boolean): Result<AccountMember> = apiCall {
         client.get("${authUrl.removeSuffix("/auth")}/members/me") {
+            if (!retryExpired) attributes.put(SessionOwnsAuthRetry, true)
             timeout { requestTimeoutMillis = 20_000 }
             bearerAuth(accessToken)
         }.requireSuccess().body<ApiResponseDto<AccountMember>>().data
@@ -104,6 +113,7 @@ private fun TokenResponseDto.toAuthTokens(): AuthTokens = AuthTokens(
 
 @Serializable private class IdTokenRequest(val idToken: String)
 @Serializable private class AppleTokenRequest(val identityToken: String)
+@Serializable private class SessionRecoveryRequest(val provider: MemberProvider, val idToken: String, val expectedMemberId: Long)
 @Serializable private class SocialTokenResponse(
     val accessToken: String,
     val refreshToken: String,

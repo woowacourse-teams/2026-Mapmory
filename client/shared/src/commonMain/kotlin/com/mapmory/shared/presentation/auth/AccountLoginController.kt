@@ -120,8 +120,8 @@ class AccountLoginController(
         onCancelled: () -> Unit,
     ) {
         if (!mutableState.compareAndSet(mutableState.value.takeIf { !it.busy } ?: return, LoginUiState(busy = true))) return
-        val expected = session.state.value.sessionProvider
-        if (expected == null || expected == MemberProvider.GUEST || expected.name != provider.name) {
+        val memberProvider = MemberProvider.valueOf(provider.name)
+        if (!session.state.value.canReauthenticateWith(memberProvider)) {
             mutableState.value = LoginUiState(message = "현재 계정과 같은 로그인 방식을 확인할 수 없어요.")
             return
         }
@@ -145,16 +145,18 @@ class AccountLoginController(
                             if (credential.provider != provider || credential.idToken.isNullOrBlank()) {
                                 finish("failure", "provider_auth", started, parameters, "인증 정보를 확인하지 못했어요. 다시 시도해 주세요.")
                             } else {
-                                val recovered = session.reauthenticateSameAccount(
-                                    MemberProvider.valueOf(provider.name),
-                                    credential.idToken,
-                                )
+                                val recovered = session.reauthenticateSameAccount(memberProvider, credential.idToken)
                                 recovered.fold(
                                     { finish("success", "same_account_reauthenticated", started, parameters) },
                                     { error ->
-                                        analytics.reportFailure("social_account_reauthentication", error, parameters)
-                                        finish("failure", "same_account_reauthenticated", started, parameters,
-                                            error.message ?: "현재 계정을 확인하지 못했어요. 요청한 작업은 실행하지 않았습니다.")
+                                        val mismatch = error is MapmoryApiException && error.code == "ACCOUNT_RECOVERY_MISMATCH"
+                                        if (!mismatch) analytics.reportFailure("social_account_reauthentication", error, parameters)
+                                        val message = if (mismatch) {
+                                            "기존 맵모리 계정과 일치하지 않아요. 처음에 사용한 계정으로 다시 인증해 주세요."
+                                        } else {
+                                            error.message ?: "기존 계정을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
+                                        }
+                                        finish("failure", "same_account_reauthenticated", started, parameters, message)
                                     },
                                 )
                             }
