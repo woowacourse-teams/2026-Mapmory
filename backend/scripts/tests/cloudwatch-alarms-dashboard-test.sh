@@ -148,7 +148,6 @@ else
 fi
 
 # 3-2. 사람을 깨우는 알람은 [깨움], 나머지는 [참고]로 시작한다(ADR 0031 3절). 깨움은 metrics-missing과 5xx 건수뿐이다.
-# (외부 헬스체크 알람은 us-east-1에 있어 health-check.sh가 만든다.)
 if [[ $(jq -sc '[.[] | select(.AlarmDescription | startswith("[깨움] ")) | .AlarmName] | sort' "${WORK_DIR}/first") \
       == '["mapmory-dev-api-5xx-count","mapmory-dev-metrics-missing"]' ]] \
   && [[ $(jq -s '[.[] | select(.AlarmDescription | startswith("[참고] "))] | length' "${WORK_DIR}/first") == 9 ]]; then
