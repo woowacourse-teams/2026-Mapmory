@@ -168,6 +168,20 @@ S3도 버킷도 알지 않는다. `TravelRecordService`가 `S3Client`를 직접 
 들여야 하는데, 지금 그 복잡도를 살 근거가 없다. `MonitoredOperation`에 항목을 추가해
 `OperationTimer`로 재고(ADR 0014), p95가 문제가 되면 그때 병렬로 바꾼다.
 
+> **2026-12-01 갱신 (#480): 정한 대로 계측해 보니 문제가 되어 묶은 병렬로 바꿨다.**
+>
+> - dev에서 사진 수별 저장을 3회씩 재니 저장 시간 ≈ 83ms + 장당 21.2ms였다. 100장은 약 2.2초이고,
+>   그중 DB는 약 175ms(쿼리 105개)라 나머지 약 90%가 순차 HEAD였다.
+> - 순차라면 S3가 느릴 때 최악은 장수 × 호출 한도(전체 3초)로, 100장이면 수 분 동안 요청 스레드를 잡는다.
+> - 그래서 사진마다 가상 스레드를 두고 동시 수를 둘로 묶는다. 한 요청 안은 `upload.verify.concurrency`(기본 8),
+>   서버 전체는 `upload.verify.max-in-flight`(기본 32). 가상 스레드라 실행기 크기를 고를 필요가 없고,
+>   `S3AsyncClient`를 따로 들이지 않아도 된다.
+> - 전체 확인은 `upload.verify.timeout`(기본 10초) 안에 끝낸다. 넘으면 기록을 저장하지 않고
+>   `STORAGE_UNAVAILABLE`로 끝내며 `MEDIA_EXISTENCE_CHECK_TIMEOUT` 경고를 남긴다.
+> - 하나라도 없으면 나머지 결과를 기다리지 않고 거절하는 성질은 그대로다. 남의 경로 키는 여전히 저장소를 부르지 않는다.
+> - `concurrency: 1`이면 예전과 같이 한 장씩 차례로 확인한다. 문제가 생기면 환경 변수 하나로 되돌린다.
+> - 값(1·4·8·16)은 dev 재측정으로 고르고, `MEDIA_EXISTENCE_CHECK` p95 알림은 따로 단다.
+
 ### 수정 시 이미 저장된 키는 재검증하지 않는다
 
 `TravelRecordService#update`는 기존 `record_media`와 요청의 `objectKeys`를 대조해 이미
