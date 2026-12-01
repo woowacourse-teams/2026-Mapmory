@@ -21,6 +21,7 @@ import com.mapmory.backend.member.Member;
 import com.mapmory.backend.recordmedia.ExpiringUrl;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionType;
+import com.mapmory.backend.travelrecord.application.CreatedTravelRecord;
 import com.mapmory.backend.travelrecord.application.MediaView;
 import com.mapmory.backend.travelrecord.application.TravelRecordCommand;
 import com.mapmory.backend.travelrecord.application.TravelRecordDetail;
@@ -102,7 +103,7 @@ class TravelRecordControllerTest {
     @ValueSource(strings = {"", ",\"pushTokenId\":null", ",\"pushTokenId\":42"})
     void 생성_요청의_선택적_푸시_등록을_전달한다(String pushField) throws Exception {
         when(travelRecordService.create(eq(MEMBER), any(TravelRecordCommand.class)))
-                .thenReturn(travelRecord("여행", "본문"));
+                .thenReturn(new CreatedTravelRecord(travelRecord("여행", "본문"), false));
         mockMvcWithLoginMember().perform(post("/api/v1/travel-records")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"countryCode\":\"JP\",\"startDate\":\"2026-08-11\"" + pushField + "}"))
@@ -147,7 +148,7 @@ class TravelRecordControllerTest {
         );
         ReflectionTestUtils.setField(travelRecord, "id", 1L);
 
-        when(travelRecordService.create(MEMBER, request.toCommand())).thenReturn(travelRecord);
+        when(travelRecordService.create(MEMBER, request.toCommand())).thenReturn(new CreatedTravelRecord(travelRecord, false));
 
         ResponseEntity<ApiResponse<CreateTravelRecordResponse>> response =
                 travelRecordController.create(MEMBER, request);
@@ -165,7 +166,7 @@ class TravelRecordControllerTest {
         String requestBody = validCreateRequestBody(title, "본문");
         TravelRecord travelRecord = travelRecord("", "본문");
         when(travelRecordService.create(eq(MEMBER), any(TravelRecordCommand.class)))
-                .thenReturn(travelRecord);
+                .thenReturn(new CreatedTravelRecord(travelRecord, false));
 
         mockMvcWithLoginMember().perform(post("/api/v1/travel-records")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -180,7 +181,7 @@ class TravelRecordControllerTest {
     void 제목이_누락되어도_여행_일지를_생성한다() throws Exception {
         TravelRecord travelRecord = travelRecord("", "본문");
         when(travelRecordService.create(eq(MEMBER), any(TravelRecordCommand.class)))
-                .thenReturn(travelRecord);
+                .thenReturn(new CreatedTravelRecord(travelRecord, false));
 
         mockMvcWithLoginMember().perform(post("/api/v1/travel-records")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -262,7 +263,7 @@ class TravelRecordControllerTest {
         );
         ReflectionTestUtils.setField(travelRecord, "id", 1L);
         when(travelRecordService.create(eq(MEMBER), any(TravelRecordCommand.class)))
-                .thenReturn(travelRecord);
+                .thenReturn(new CreatedTravelRecord(travelRecord, false));
 
         mockMvcWithLoginMember().perform(post("/api/v1/travel-records")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -294,7 +295,7 @@ class TravelRecordControllerTest {
         );
         ReflectionTestUtils.setField(travelRecord, "id", 1L);
         when(travelRecordService.create(eq(MEMBER), any(TravelRecordCommand.class)))
-                .thenReturn(travelRecord);
+                .thenReturn(new CreatedTravelRecord(travelRecord, false));
 
         mockMvcWithLoginMember().perform(post("/api/v1/travel-records")
                         .contentType(MediaType.APPLICATION_JSON)
