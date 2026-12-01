@@ -4,9 +4,9 @@ import com.mapmory.backend.auth.security.LoginMember;
 import com.mapmory.backend.common.dto.ApiResponse;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.travelrecord.application.TravelRecordDetail;
+import com.mapmory.backend.travelrecord.application.CreatedTravelRecord;
 import com.mapmory.backend.travelrecord.application.TravelRecordService;
 import com.mapmory.backend.travelrecord.application.TravelRecordSummaries;
-import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.web.dto.CreateTravelRecordResponse;
 import com.mapmory.backend.travelrecord.web.dto.TravelRecordDetailResponse;
 import com.mapmory.backend.travelrecord.web.dto.TravelRecordListResponse;
@@ -43,10 +43,11 @@ public class TravelRecordController {
             @LoginMember Member member,
             @Valid @RequestBody TravelRecordRequest travelRecordRequest
     ) {
-        TravelRecord travelRecord = travelRecordService.create(member, travelRecordRequest.toCommand());
-        CreateTravelRecordResponse response = CreateTravelRecordResponse.from(travelRecord);
+        CreatedTravelRecord created = travelRecordService.create(member, travelRecordRequest.toCommand());
+        CreateTravelRecordResponse response = CreateTravelRecordResponse.from(created.travelRecord());
 
-        return ResponseEntity.status(HttpStatus.CREATED)
+        // 같은 사진 키 묶음으로 다시 온 저장이면 이미 있던 기록을 200으로 돌려준다(#783).
+        return ResponseEntity.status(created.replayed() ? HttpStatus.OK : HttpStatus.CREATED)
                 .body(ApiResponse.from(response));
     }
 

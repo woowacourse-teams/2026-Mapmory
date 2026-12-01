@@ -20,6 +20,7 @@ import com.mapmory.backend.tag.TagService;
 import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
 import com.mapmory.backend.travelrecord.api.TravelRecordDeleted;
 import com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCache;
+import com.mapmory.backend.travelrecord.domain.MediaOwner;
 import com.mapmory.backend.travelrecord.domain.ObjectKeys;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.PhotoCaptureDates;
@@ -34,10 +35,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -119,16 +122,49 @@ public class TravelRecordService {
      * 트랜잭션은 시작할 때 커넥션을 빌려 끝날 때 돌려주므로, 안에서 외부를 기다리면 그동안 커넥션을 쥐고 있게 된다.
      *
      * <p>탈퇴 뒤 남은 access token으로는 만들지 못한다. 회원 확인은 커넥션을 더 빌리지 않도록 트랜잭션 안에서 한다.
+     *
+     * <p>같은 회원이 이미 저장된 기록과 똑같은 사진 키 묶음으로 다시 보내면 새로 만들지 않고 그 기록을 돌려준다(#783).
+     * 앱은 저장 응답을 못 받으면 결과를 모른 채 실패로 보여 주고, 사용자가 다시 누르면 같은 키가 온다.
+     * 사진 키는 업로드마다 새로 발급하므로 같은 키 묶음이면 같은 저장 시도다. 그래서 제목·내용이 달라도 처음 기록을 그대로 돌려준다.
+     * 외부 호출(장소 조회, S3 확인) 전에 먼저 보고, 동시에 두 요청이 와서 한쪽이 키를 먼저 넣었을 때도 실패한 쪽이 다시 본다.
+     * 일부만 겹치거나, 다른 회원의 기록이거나, 정리 큐의 키면 지금처럼 INVALID_OBJECT_KEY로 거절한다.
      */
-    public TravelRecord create(Member member, TravelRecordCommand command) {
+    public CreatedTravelRecord create(Member member, TravelRecordCommand command) {
         LocalDate today = ServiceTime.today(clock);
         TravelRecord.validatePeriod(command.startDate(), command.endDate(), today);
         ObjectKeys objectKeys = ObjectKeys.from(command.objectKeys());
         PhotoCaptureDates captureDates = PhotoCaptureDates.from(command.capturedDates(), today);
         RecordTagIds tagIds = RecordTagIds.from(command.tagIds());
+        Optional<TravelRecord> sameUpload = findSameUpload(member.getId(), objectKeys);
+        if (sameUpload.isPresent()) {
+            return replayed(member, sameUpload.get(), objectKeys);
+        }
         PlaceDetails place = resolvePlace(command);
         uploadedObjectVerifier.verifyAllUploaded(member.getId(), objectKeys.values());
 
+        try {
+            return CreatedTravelRecord.created(createInTransaction(member, command, objectKeys, captureDates, tagIds, place, today));
+        } catch (BusinessException | DataIntegrityViolationException exception) {
+            // 앞서 본 뒤 겹친 요청이 같은 키로 먼저 저장했으면, 키 검사(INVALID_OBJECT_KEY)나 유일 제약에서 여기로 온다.
+            if (exception instanceof BusinessException businessException
+                    && businessException.getErrorCode() != TravelRecordErrorCode.INVALID_OBJECT_KEY) {
+                throw exception;
+            }
+            return findSameUpload(member.getId(), objectKeys)
+                    .map(travelRecord -> replayed(member, travelRecord, objectKeys))
+                    .orElseThrow(() -> exception);
+        }
+    }
+
+    private TravelRecord createInTransaction(
+            Member member,
+            TravelRecordCommand command,
+            ObjectKeys objectKeys,
+            PhotoCaptureDates captureDates,
+            RecordTagIds tagIds,
+            PlaceDetails place,
+            LocalDate today
+    ) {
         return transactionTemplate.execute(status -> {
             activeMemberGuard.require(member.getId());
             validateObjectKeysAreAvailable(objectKeys.values());
@@ -152,6 +188,39 @@ public class TravelRecordService {
 
             return savedTravelRecord;
         });
+    }
+
+    // 요청 키가 모두 이 회원의 한 기록에 붙어 있고, 그 기록의 사진이 요청 키와 정확히 같을 때만 그 기록이다.
+    // 다른 회원의 기록이면 비어 있다고 답해 원래 검사(INVALID_OBJECT_KEY)로 보낸다. 누구 기록인지 응답으로 드러내지 않는다.
+    private Optional<TravelRecord> findSameUpload(Long memberId, ObjectKeys objectKeys) {
+        List<String> keys = objectKeys.values();
+        if (keys.isEmpty()) {
+            return Optional.empty();
+        }
+        return readOnlyTransactionTemplate.execute(status -> {
+            List<MediaOwner> owners = travelRecordRepository.findMediaOwnersByObjectKeyIn(keys);
+            if (owners.size() != keys.size()) {
+                return Optional.<TravelRecord>empty();
+            }
+            Long travelRecordId = owners.getFirst().travelRecordId();
+            boolean oneRecordOfMember = owners.stream().allMatch(owner ->
+                    owner.travelRecordId().equals(travelRecordId) && owner.memberId().equals(memberId));
+            if (!oneRecordOfMember || travelRecordRepository.countMediaByTravelRecordId(travelRecordId) != keys.size()) {
+                return Optional.<TravelRecord>empty();
+            }
+            activeMemberGuard.require(memberId);
+            return travelRecordRepository.findById(travelRecordId);
+        });
+    }
+
+    private CreatedTravelRecord replayed(Member member, TravelRecord travelRecord, ObjectKeys objectKeys) {
+        log.atInfo()
+                .addKeyValue("event", "TRAVEL_RECORD_CREATE_REPLAYED")
+                .addKeyValue("memberId", member.getId())
+                .addKeyValue("travelRecordId", travelRecord.getId())
+                .addKeyValue("photoCount", objectKeys.values().size())
+                .log("같은 사진 키 묶음으로 다시 온 저장에 이미 있던 기록을 돌려준다");
+        return CreatedTravelRecord.replayed(travelRecord);
     }
 
     @Transactional(readOnly = true)

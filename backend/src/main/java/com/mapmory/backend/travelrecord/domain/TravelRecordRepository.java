@@ -121,6 +121,20 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
     boolean existsMediaByObjectKeyIn(@Param("objectKeys") Collection<String> objectKeys);
 
     /**
+     * 키마다 붙어 있는 기록과 그 회원. 같은 사진 키 묶음으로 다시 온 저장인지 판정하는 데 쓴다(#783).
+     * object_key가 유일하므로 키 하나에 행은 많아야 하나다.
+     */
+    @Query("""
+        SELECT new com.mapmory.backend.travelrecord.domain.MediaOwner(rm.travelRecord.id, rm.travelRecord.member.id)
+        FROM RecordMedia rm
+        WHERE rm.objectKey.value IN :objectKeys
+    """)
+    List<MediaOwner> findMediaOwnersByObjectKeyIn(@Param("objectKeys") Collection<String> objectKeys);
+
+    @Query("SELECT COUNT(rm) FROM RecordMedia rm WHERE rm.travelRecord.id = :travelRecordId")
+    long countMediaByTravelRecordId(@Param("travelRecordId") Long travelRecordId);
+
+    /**
      * 전체 사진이 필요한 조회용. 일지별 사진 순서를 고정한다.
      */
     @Query("""
