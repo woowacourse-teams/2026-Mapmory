@@ -176,7 +176,9 @@ S3도 버킷도 알지 않는다. `TravelRecordService`가 `S3Client`를 직접 
 > - 그래서 사진마다 가상 스레드를 두고 동시 수를 둘로 묶는다. 한 요청 안은 `upload.verify.concurrency`(기본 8),
 >   서버 전체는 `upload.verify.max-in-flight`(기본 32). 가상 스레드라 실행기 크기를 고를 필요가 없고,
 >   `S3AsyncClient`를 따로 들이지 않아도 된다.
-> - 전체 확인은 `upload.verify.timeout`(기본 10초) 안에 끝낸다. 넘으면 기록을 저장하지 않고
+> - 전체 확인은 `upload.verify.timeout`(기본 5초) 안에 끝낸다. Android 앱이 응답을 10초(OkHttp 기본) 기다리고
+>   저장 요청 뒤에는 자동 재시도하지 않으므로, 앱이 먼저 끊었는데 서버가 저장하는 일이 없게 그보다 짧게 둔다.
+>   HEAD 하나가 재시도로 3초까지 가도 저장은 성공한다. 넘으면 기록을 저장하지 않고
 >   `STORAGE_UNAVAILABLE`로 끝내며 `MEDIA_EXISTENCE_CHECK_TIMEOUT` 경고를 남긴다.
 > - 하나라도 없으면 나머지 결과를 기다리지 않고 거절하는 성질은 그대로다. 남의 경로 키는 여전히 저장소를 부르지 않는다.
 > - `concurrency: 1`이면 예전과 같이 한 장씩 차례로 확인한다. 문제가 생기면 환경 변수 하나로 되돌린다.
