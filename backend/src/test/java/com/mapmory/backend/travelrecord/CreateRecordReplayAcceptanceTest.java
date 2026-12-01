@@ -120,7 +120,9 @@ class CreateRecordReplayAcceptanceTest extends IntegrationTest {
         CountDownLatch bothChecking = new CountDownLatch(2);
         willAnswer(invocation -> {
             bothChecking.countDown();
-            bothChecking.await(5, TimeUnit.SECONDS);
+            if (!bothChecking.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("두 요청이 S3 확인에서 만나지 못했다");
+            }
             return true;
         }).given(uploadedObjectChecker).exists(anyString());
 
