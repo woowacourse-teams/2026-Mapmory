@@ -117,11 +117,13 @@ class CreateRecordReplayAcceptanceTest extends IntegrationTest {
     @Test
     void 같은_저장이_동시에_두_번_와도_기록은_하나이고_둘_다_성공한다() throws Exception {
         // 두 요청이 모두 "이미 있는 기록 없음"을 본 뒤 S3 확인에서 만나게 해, 둘 다 저장까지 가게 한다.
-        CountDownLatch bothChecking = new CountDownLatch(2);
+        // 사진 2장은 요청 안에서 동시에 확인하므로 요청 2개 × 사진 2장이 모두 들어와야 풀린다.
+        // 그래서 200은 사전 판정이 아니라, 저장에서 진 쪽이 다시 판정한 결과다.
+        CountDownLatch bothChecking = new CountDownLatch(4);
         willAnswer(invocation -> {
             bothChecking.countDown();
             if (!bothChecking.await(5, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("두 요청이 S3 확인에서 만나지 못했다");
+                throw new AssertionError("두 요청이 S3 확인에서 만나지 못했다");
             }
             return true;
         }).given(uploadedObjectChecker).exists(anyString());
@@ -143,6 +145,7 @@ class CreateRecordReplayAcceptanceTest extends IntegrationTest {
             assertThat(statuses).containsExactlyInAnyOrder(201, 200);
             assertThat(ids.get(0)).isEqualTo(ids.get(1));
             assertThat(recordCountOfLatestMember()).isEqualTo(1);
+            verify(uploadedObjectChecker, times(4)).exists(anyString());
         } finally {
             executor.shutdownNow();
         }
