@@ -33,8 +33,10 @@ import com.mapmory.backend.upload.service.UploadedObjectVerifier;
 import com.mapmory.backend.upload.storage.DerivedObjectKeys;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -137,7 +139,7 @@ public class TravelRecordService {
         RecordTagIds tagIds = RecordTagIds.from(command.tagIds());
         Optional<TravelRecord> sameUpload = findSameUpload(member.getId(), objectKeys);
         if (sameUpload.isPresent()) {
-            return replayed(member, sameUpload.get(), objectKeys);
+            return replayed(member, command, sameUpload.get(), objectKeys);
         }
         PlaceDetails place = resolvePlace(command);
         uploadedObjectVerifier.verifyAllUploaded(member.getId(), objectKeys.values());
@@ -151,7 +153,7 @@ public class TravelRecordService {
                 throw exception;
             }
             return findSameUpload(member.getId(), objectKeys)
-                    .map(travelRecord -> replayed(member, travelRecord, objectKeys))
+                    .map(travelRecord -> replayed(member, command, travelRecord, objectKeys))
                     .orElseThrow(() -> exception);
         }
     }
@@ -213,14 +215,45 @@ public class TravelRecordService {
         });
     }
 
-    private CreatedTravelRecord replayed(Member member, TravelRecord travelRecord, ObjectKeys objectKeys) {
-        log.atInfo()
+    // 다시 온 저장인데 제목·내용·날짜가 처음과 다르면 WARN으로 남긴다. 처음 기록을 그대로 돌려주므로 두 번째 값은 버려진다.
+    // 같은 저장 시도라는 가정이 깨지는 신호라 건수를 본다. 값은 개인 정보라 남기지 않고 다른 칸 이름만 남긴다.
+    private CreatedTravelRecord replayed(
+            Member member,
+            TravelRecordCommand command,
+            TravelRecord travelRecord,
+            ObjectKeys objectKeys
+    ) {
+        List<String> mismatchedFields = mismatchedFields(command, travelRecord);
+        (mismatchedFields.isEmpty() ? log.atInfo() : log.atWarn())
                 .addKeyValue("event", "TRAVEL_RECORD_CREATE_REPLAYED")
                 .addKeyValue("memberId", member.getId())
                 .addKeyValue("travelRecordId", travelRecord.getId())
                 .addKeyValue("photoCount", objectKeys.values().size())
-                .log("같은 사진 키 묶음으로 다시 온 저장에 이미 있던 기록을 돌려준다");
+                .addKeyValue("mismatchedFields", String.join(",", mismatchedFields))
+                .log(mismatchedFields.isEmpty()
+                        ? "같은 사진 키 묶음으로 다시 온 저장에 이미 있던 기록을 돌려준다"
+                        : "같은 사진 키 묶음으로 다시 온 저장의 내용이 처음과 달라, 처음 기록을 그대로 돌려준다");
         return CreatedTravelRecord.replayed(travelRecord);
+    }
+
+    // 저장할 때와 같은 기준으로 맞춰 비교한다. 빈 제목은 "", 없는 내용은 ""로 저장된다(TravelTitle, TravelRecord).
+    static List<String> mismatchedFields(TravelRecordCommand command, TravelRecord travelRecord) {
+        List<String> fields = new ArrayList<>();
+        String title = command.title() == null || command.title().isBlank() ? "" : command.title();
+        if (!title.equals(travelRecord.getTitle())) {
+            fields.add("title");
+        }
+        String content = command.content() == null ? "" : command.content();
+        if (!content.equals(travelRecord.getContent())) {
+            fields.add("content");
+        }
+        if (!Objects.equals(command.startDate(), travelRecord.getStartDate())) {
+            fields.add("startDate");
+        }
+        if (!Objects.equals(command.endDate(), travelRecord.getEndDate())) {
+            fields.add("endDate");
+        }
+        return fields;
     }
 
     @Transactional(readOnly = true)
