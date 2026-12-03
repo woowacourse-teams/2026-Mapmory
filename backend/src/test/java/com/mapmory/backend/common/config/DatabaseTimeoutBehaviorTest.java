@@ -72,9 +72,10 @@ class DatabaseTimeoutBehaviorTest {
     }
 
     /**
-     * 드라이버는 읽기가 socketTimeout에 걸리면 연결을 닫으면서 남은 응답을 한 번 더 읽는다
-     * ({@code NetworkResources.forceClose}). 서버가 계속 답이 없으면 그 읽기도 socketTimeout만큼 기다려,
-     * 요청 스레드가 풀려나는 것은 3초가 아니라 그 두 배인 6초쯤이다. (2026-11-23 CI에서 6,005ms로 확인)
+     * 읽기가 socketTimeout에 걸리면 드라이버가 연결을 닫는다({@code NetworkResources.forceClose}). 연결이 TLS면
+     * JDK의 {@code SSLSocketImpl.close}가 상대의 close_notify를 한 번 더 읽으려 기다리고, 그 읽기도 socketTimeout만큼 걸린다.
+     * 그래서 요청 스레드가 풀려나는 것은 3초가 아니라 그 두 배인 6초쯤이다.
+     * (2026-11-23 CI 6,005ms. 2026-12-03 같은 드라이버로 TLS 켬 6,024ms, sslMode=DISABLED 3,018ms)
      */
     @Test
     void 응답이_없으면_소켓_타임아웃의_두_배쯤에_연결을_끊는다() throws Exception {
