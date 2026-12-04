@@ -17,7 +17,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import javax.sql.DataSource;
 import net.ttddyy.dsproxy.ExecutionInfo;
 import net.ttddyy.dsproxy.QueryInfo;
-import net.ttddyy.dsproxy.listener.CompositeQueryExecutionListener;
 import net.ttddyy.dsproxy.listener.QueryExecutionListener;
 import net.ttddyy.dsproxy.proxy.ParameterSetOperation;
 import net.ttddyy.dsproxy.support.ProxyDataSource;
@@ -99,8 +98,8 @@ class TravelRecordListIndexTest extends IntegrationTest {
             public void afterQuery(ExecutionInfo execInfo, List<QueryInfo> queryInfoList) {
             }
         };
-        CompositeQueryExecutionListener listeners =
-                (CompositeQueryExecutionListener) ((ProxyDataSource) dataSource).getProxyConfig().getQueryListener();
+        // 반환 타입 이름이 datasource-proxy 버전마다 달라(ChainListener, CompositeQueryExecutionListener) var로 받는다.
+        var listeners = ((ProxyDataSource) dataSource).getProxyConfig().getQueryListener();
         listeners.addListener(listener);
         try {
             action.run();
