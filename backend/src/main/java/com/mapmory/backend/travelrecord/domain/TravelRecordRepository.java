@@ -184,8 +184,24 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
             @Param("travelRecordIds") Collection<Long> travelRecordIds
     );
 
-    @Query("""
+    /**
+     * 목록 한 페이지. 목록 항목에 지역 이름을 쓰므로 지역을 함께 읽는다(JOIN FETCH). 함께 읽지 않으면 기록의 지역이
+     * 기본 즉시 로딩이라 페이지 안 서로 다른 지역 수만큼 SQL이 더 나간다(기록 1만·지역 300인 회원 한 페이지에 20개).
+     * 개수 쿼리는 FETCH를 쓸 수 없어 따로 적는다.
+     */
+    @Query(value = """
         SELECT tr
+        FROM TravelRecord tr
+        JOIN FETCH tr.region r
+        WHERE tr.member.id = :memberId
+          AND (:tagId IS NULL OR EXISTS (
+              SELECT trt.id
+              FROM TravelRecordTag trt
+              WHERE trt.travelRecord.id = tr.id
+                AND trt.tag.id = :tagId
+          ))
+    """, countQuery = """
+        SELECT COUNT(tr)
         FROM TravelRecord tr
         WHERE tr.member.id = :memberId
           AND (:tagId IS NULL OR EXISTS (
@@ -205,6 +221,7 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
      * 지역 안의 기록을 찾는다. 국가는 그 아래 모든 지역, 시·도는 그 아래 시·군·구, 시·군·구는 자신만 포함한다.
      * 하위 지역의 parent는 바로 위 지역이고 root는 국가라서, 단위마다 조건 두 개로 찾도록 쿼리를 나눈다.
      * 지도 요약(RegionMapSummaryRepository)도 같은 포함 관계로 센다.
+     * 페이지 쿼리는 전체 목록과 같은 이유로 지역을 함께 읽는다(JOIN FETCH, 개수 쿼리는 따로).
      */
     default Page<TravelRecord> findByMemberIdInRegion(Long memberId, Region region, Long tagId, Pageable pageable) {
         return switch (region.getRegionType()) {
@@ -214,8 +231,23 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
         };
     }
 
-    @Query("""
+    @Query(value = """
         SELECT tr
+        FROM TravelRecord tr
+        JOIN FETCH tr.region r
+        WHERE tr.member.id = :memberId
+          AND (
+              r.id = :countryId
+              OR r.root.id = :countryId
+          )
+          AND (:tagId IS NULL OR EXISTS (
+              SELECT trt.id
+              FROM TravelRecordTag trt
+              WHERE trt.travelRecord.id = tr.id
+                AND trt.tag.id = :tagId
+          ))
+    """, countQuery = """
+        SELECT COUNT(tr)
         FROM TravelRecord tr
         WHERE tr.member.id = :memberId
           AND (
@@ -236,8 +268,23 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
             Pageable pageable
     );
 
-    @Query("""
+    @Query(value = """
         SELECT tr
+        FROM TravelRecord tr
+        JOIN FETCH tr.region r
+        WHERE tr.member.id = :memberId
+          AND (
+              r.id = :provinceId
+              OR r.parent.id = :provinceId
+          )
+          AND (:tagId IS NULL OR EXISTS (
+              SELECT trt.id
+              FROM TravelRecordTag trt
+              WHERE trt.travelRecord.id = tr.id
+                AND trt.tag.id = :tagId
+          ))
+    """, countQuery = """
+        SELECT COUNT(tr)
         FROM TravelRecord tr
         WHERE tr.member.id = :memberId
           AND (
@@ -258,8 +305,20 @@ public interface TravelRecordRepository extends JpaRepository<TravelRecord, Long
             Pageable pageable
     );
 
-    @Query("""
+    @Query(value = """
         SELECT tr
+        FROM TravelRecord tr
+        JOIN FETCH tr.region r
+        WHERE tr.member.id = :memberId
+          AND r.id = :regionId
+          AND (:tagId IS NULL OR EXISTS (
+              SELECT trt.id
+              FROM TravelRecordTag trt
+              WHERE trt.travelRecord.id = tr.id
+                AND trt.tag.id = :tagId
+          ))
+    """, countQuery = """
+        SELECT COUNT(tr)
         FROM TravelRecord tr
         WHERE tr.member.id = :memberId
           AND tr.region.id = :regionId
