@@ -142,6 +142,13 @@ travel-record:
     cache:
       maximum-weight: 50000
       time-to-live: 30m
+  statistics:
+    # 회원별 여행 통계를 서버 메모리에 둔다. 일지 생성·수정(사진 포함)·삭제가 커밋되면 그 회원 것을 지운다. 태그는 통계에 없다.
+    # 캐시가 켜진 상태에서 앱 열기 조회의 DB 시간 약 92%가 통계였다(dev 측정 2026-12-04). 쿼리는 인덱스만 읽지만 회원 데이터 양에 비례한다.
+    # TTL은 지도 요약·목록과 같은 30분. 상한은 항목 수다. 회원 1명에 항목 1개, 약 1~2KB라 1만 명 ≈ 10~20MB.
+    cache:
+      maximum-size: 10000
+      time-to-live: 30m
 
 place:
   # 회원별 한도. 서버 여러 대가 함께 세도록 DB(place_rate_limit_bucket)에서 센다.
