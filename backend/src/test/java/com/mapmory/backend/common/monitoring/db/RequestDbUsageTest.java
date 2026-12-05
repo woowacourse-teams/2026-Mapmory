@@ -111,9 +111,9 @@ class RequestDbUsageTest {
     void 요청_기준을_비우면_SLO_기준_미만의_요청은_남기지_않는다() throws SQLException {
         configure(new DbMonitoringProperties.SlowRequest(null, 0), new DbMonitoringProperties.SlowQuery(null));
 
-        // 목록 조회는 read(300ms), 통계는 other(1s)다.
+        // 목록 조회는 read(300ms), 기록 삭제는 other(1s)다.
         request("GET", LIST, LIST, () -> advance(300));
-        request("GET", "/api/v1/travel-records/statistics", "/api/v1/travel-records/statistics", () -> advance(999));
+        request("DELETE", "/api/v1/travel-records/1", "/api/v1/travel-records/{travelRecordId}", () -> advance(999));
 
         assertThat(slowRequests()).isEmpty();
     }
