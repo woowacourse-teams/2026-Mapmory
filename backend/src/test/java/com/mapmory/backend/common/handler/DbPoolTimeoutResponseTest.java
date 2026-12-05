@@ -15,6 +15,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.logging.RequestIdFilter;
 import java.sql.SQLNonTransientConnectionException;
+import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
 import org.hibernate.exception.JDBCConnectionException;
 import org.junit.jupiter.api.AfterEach;
@@ -134,6 +135,21 @@ class DbPoolTimeoutResponseTest {
                 .containsExactly("UNHANDLED_EXCEPTION:" + Level.ERROR);
     }
 
+    // HikariCP는 DB가 죽어 새 커넥션을 만들지 못할 때도 같은 SQLTransientConnectionException을 던지고, 마지막으로 커넥션을
+    // 만들다 실패한 원인(드라이버의 연결 오류)을 cause에 담는다. 이건 몰려서가 아니라 DB 장애라 기다려도 풀리지 않으므로
+    // 지금처럼 500이고 ERROR로 남아 알람이 가야 한다. (#793 리뷰)
+    @Test
+    @DisplayName("풀 대기 초과에 DB 연결 실패가 원인으로 담겨 있으면(DB 장애) 503이 아니라 지금처럼 500 UNHANDLED_EXCEPTION이다")
+    void DB_장애로_인한_풀_대기_초과는_500() throws Exception {
+        mockMvc.perform(get("/test/pool-timeout/db-down"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(header().doesNotExist(HttpHeaders.RETRY_AFTER));
+
+        assertThat(logs.list)
+                .extracting(event -> field(event, "event") + ":" + event.getLevel())
+                .containsExactly("UNHANDLED_EXCEPTION:" + Level.ERROR);
+    }
+
     @RestController
     private static class PoolTimeoutController {
 
@@ -152,6 +168,18 @@ class DbPoolTimeoutResponseTest {
         @GetMapping("/test/pool-timeout/members/{memberId}")
         void member(@PathVariable Long memberId) {
             begin();
+        }
+
+        // HikariPool.createTimeoutException과 같은 모양: 대기 초과 예외의 cause에 마지막 커넥션 생성 실패를 담는다.
+        @GetMapping("/test/pool-timeout/db-down")
+        void dbDown() {
+            SQLRecoverableException lastConnectionFailure =
+                    new SQLRecoverableException("Communications link failure", "08S01");
+            SQLTransientConnectionException timeout = new SQLTransientConnectionException(
+                    HIKARI_TIMEOUT_MESSAGE, "08S01", 0, lastConnectionFailure);
+            timeout.setNextException(lastConnectionFailure);
+            throw new CannotCreateTransactionException("Could not open JPA EntityManager for transaction",
+                    hibernateConnectionFailure(timeout));
         }
 
         @GetMapping("/test/connection-lost")
