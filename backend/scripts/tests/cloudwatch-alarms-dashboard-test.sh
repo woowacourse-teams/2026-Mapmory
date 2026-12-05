@@ -329,6 +329,30 @@ else
   fail "5xx 알람이 쓰는 요청 건수(outcome 차원)는 v1·v2를 모두 보낸다"
 fi
 
+# 6-7. Agent가 EC2 CPU steal을 10초 간격으로 수집한다(#798). 정시 steal은 1~3초짜리라 60초 평균에서는 거의 보이지 않는다.
+if jq -e '.metrics.metrics_collected.cpu
+    | select(.totalcpu == true and .metrics_collection_interval == 10)
+    | select(.measurement | index("usage_steal"))' \
+    "${CLOUDWATCH_DIR}/agent.json.tmpl" > /dev/null; then
+  pass "Agent가 EC2 CPU steal을 10초 간격으로 수집한다"
+else
+  fail "Agent가 EC2 CPU steal을 10초 간격으로 수집한다"
+fi
+
+# 6-8. 대시보드의 "EC2 CPU steal" 패널이 수집하는 지표(전체 CPU 합계)를 1분 최댓값으로 그린다(#798). 평균이면 짧은 튐이 묻힌다.
+steal_widget=$(jq -c '.widgets[] | select(.properties.title == "EC2 CPU steal")' "${CLOUDWATCH_DIR}/dashboard.json.tmpl")
+if [[ $(grep -c . <<< "$steal_widget") == 1 ]] \
+  && jq -e 'select(.properties.stat == "Maximum" and .properties.period == 60)
+      | .properties.metrics[0][0:2] == ["Mapmory/EC2", "cpu_usage_steal"]
+        and (.properties.metrics[0] | index("InstanceId")) != null
+        and (.properties.metrics[0] | index("cpu")) != null
+        and (.properties.metrics[0] | index("cpu-total")) != null' <<< "$steal_widget" > /dev/null; then
+  pass "대시보드 EC2 CPU steal 패널이 전체 CPU steal을 1분 최댓값으로 그린다"
+else
+  printf '%s\n' "$steal_widget"
+  fail "대시보드 EC2 CPU steal 패널이 전체 CPU steal을 1분 최댓값으로 그린다"
+fi
+
 # 7. 공개 저장소에 계정 번호·인스턴스 ID·계정이 박힌 ARN을 남기지 않는다.
 leaks=$(grep -rnE '[0-9]{12}|i-[0-9a-f]{8,}|arn:aws:[a-z0-9-]+:[a-z0-9-]*:[0-9]' "${BACKEND_DIR}/observability" || true)
 if [[ -z $leaks ]]; then
