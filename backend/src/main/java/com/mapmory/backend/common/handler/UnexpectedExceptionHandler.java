@@ -3,11 +3,9 @@ package com.mapmory.backend.common.handler;
 import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.exception.DbPoolTimeouts;
 import com.mapmory.backend.common.http.RequestPaths;
-import com.mapmory.backend.common.logging.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -49,7 +47,6 @@ public class UnexpectedExceptionHandler {
                     .addKeyValue("status", HttpStatus.SERVICE_UNAVAILABLE.value())
                     .addKeyValue("httpMethod", request.getMethod())
                     .addKeyValue("uri", uri)
-                    .addKeyValue("requestId", MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))
                     .addKeyValue("exception", exception.getClass().getSimpleName())
                     .setCause(exception)
                     .log("DB 커넥션 풀에서 커넥션을 얻지 못해 다시 시도하라고 응답했다");
