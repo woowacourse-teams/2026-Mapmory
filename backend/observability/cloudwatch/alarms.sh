@@ -222,7 +222,7 @@ build_alarms() {
   api_5xx_ratio_alarm
 
   latency_slo_alarm "mapmory-${ENV_NAME}-api-read-latency" \
-    "[참고] 최근 1시간 조회 API(지도 요약·목록·상세·Presigned URL·여행 통계·내 정보) 성공 요청 중 ${SLO_READ_LE}초를 넘긴 비율이 ${SLO_READ_SLOW_PERCENT}%를 넘는다(${SLO_READ_MIN_REQUESTS}건 이상일 때만). 먼저 대시보드 \"Map & Upload API p95\"와 \"Travel Record API p95\"에서 어느 API인지 보고, \"DB 커넥션 풀\"과 \"RDS CPU\"를 본다." \
+    "[참고] 최근 1시간 조회 API(지도 요약·목록·상세·Presigned URL·여행 통계·내 정보) 성공 요청 중 ${SLO_READ_LE}초를 넘긴 비율이 ${SLO_READ_SLOW_PERCENT}%를 넘는다(${SLO_READ_MIN_REQUESTS}건 이상일 때만). 먼저 대시보드 \"Map & Upload API p95\"(내 정보 포함)와 \"Travel Record API p95\"(통계 포함)에서 어느 API인지 보고, \"DB 커넥션 풀\"과 \"RDS CPU\"를 본다." \
     read "$SLO_READ_LE" "$SLO_READ_MIN_REQUESTS" "$SLO_READ_SLOW_PERCENT"
 
   latency_slo_alarm "mapmory-${ENV_NAME}-api-write-latency" \
