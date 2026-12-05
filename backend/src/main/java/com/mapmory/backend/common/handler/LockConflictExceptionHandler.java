@@ -5,11 +5,9 @@ import com.mapmory.backend.common.exception.AcceptedLockConflictException;
 import com.mapmory.backend.common.exception.CommonErrorCode;
 import com.mapmory.backend.common.exception.LockWaitTimeouts;
 import com.mapmory.backend.common.http.RequestPaths;
-import com.mapmory.backend.common.logging.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.slf4j.event.Level;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -74,7 +72,6 @@ public class LockConflictExceptionHandler {
                 .addKeyValue("status", HttpStatus.SERVICE_UNAVAILABLE.value())
                 .addKeyValue("httpMethod", request.getMethod())
                 .addKeyValue("uri", RequestPaths.patternOf(request))
-                .addKeyValue("requestId", MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))
                 .addKeyValue("exception", lockFailure.getClass().getSimpleName())
                 .setCause(lockFailure)
                 .log("요청이 겹쳐 DB 잠금 충돌로 처리하지 못해 다시 시도하라고 응답했다");
