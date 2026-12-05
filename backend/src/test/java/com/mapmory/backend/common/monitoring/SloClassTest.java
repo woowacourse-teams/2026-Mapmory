@@ -12,13 +12,15 @@ class SloClassTest {
     // ADR 0031 "SLI와 SLO" 표의 조회·저장·인증 지연 대상이 각 class로 가는지 본다.
     @ParameterizedTest(name = "{0} {1} → {2}")
     @CsvSource({
-            // 조회 지연: 지도 요약, 기록 목록·상세, Presigned URL
+            // 조회 지연: 지도 요약, 기록 목록·상세, Presigned URL, 여행 통계, 내 정보(#794)
             "GET, /api/v1/travel-records/map-summary/regions/roots, READ",
             "GET, /api/v1/travel-records/map-summary/regions/{regionId}/children, READ",
             "GET, /api/v1/travel-records/map-summary, READ",
             "GET, /api/v1/travel-records, READ",
             "GET, /api/v1/travel-records/{travelRecordId}, READ",
             "POST, /api/v1/uploads/presigned-urls, READ",
+            "GET, /api/v1/travel-records/statistics, READ",
+            "GET, /api/v1/members/me, READ",
             // 저장 지연: 기록 생성·수정(v1, v2)
             "POST, /api/v1/travel-records, WRITE",
             "PUT, /api/v1/travel-records/{travelRecordId}, WRITE",
@@ -32,7 +34,7 @@ class SloClassTest {
             "POST, /api/v1/auth/token/refresh, AUTH",
             // 표에 없는 API, 같은 경로의 다른 메서드
             "DELETE, /api/v1/travel-records/{travelRecordId}, OTHER",
-            "GET, /api/v1/travel-records/statistics, OTHER",
+            "DELETE, /api/v1/members/me, OTHER",
             "POST, /api/v1/auth/logout, OTHER",
             "POST, /api/v1/admin/auth/login, OTHER",
             "GET, /api/v1/invitations/{tokenOrCode}, OTHER",
