@@ -2099,7 +2099,43 @@
       "type": "metric",
       "x": 0,
       "y": 75,
-      "width": 12,
+      "width": 8,
+      "height": 4,
+      "properties": {
+        "metrics": [
+          [
+            "Mapmory/EC2",
+            "cpu_usage_steal",
+            "InstanceId",
+            "${INSTANCE_ID}",
+            "cpu",
+            "cpu-total",
+            {
+              "region": "ap-northeast-2",
+              "label": "steal (1분 최댓값, 10초 수집)"
+            }
+          ]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "ap-northeast-2",
+        "title": "EC2 CPU steal",
+        "period": 60,
+        "stat": "Maximum",
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "label": "%",
+            "showUnits": false
+          }
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 75,
+      "width": 8,
       "height": 4,
       "properties": {
         "metrics": [
@@ -2147,9 +2183,9 @@
     },
     {
       "type": "metric",
-      "x": 12,
+      "x": 16,
       "y": 75,
-      "width": 12,
+      "width": 8,
       "height": 4,
       "properties": {
         "metrics": [

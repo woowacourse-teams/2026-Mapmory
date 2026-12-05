@@ -185,6 +185,13 @@
       "InstanceId": "${aws:InstanceId}"
     },
     "metrics_collected": {
+      "cpu": {
+        "measurement": [
+          "usage_steal"
+        ],
+        "totalcpu": true,
+        "metrics_collection_interval": 10
+      },
       "mem": {
         "measurement": ["used_percent"]
       },
