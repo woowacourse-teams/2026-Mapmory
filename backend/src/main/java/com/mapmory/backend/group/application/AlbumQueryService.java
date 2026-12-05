@@ -103,10 +103,17 @@ public class AlbumQueryService {
     }
 
     /**
-     * 이미 읽은 앨범으로 상세를 만든다. 앨범 쓰기가 같은 트랜잭션에서 응답을 만들 때 쓴다. 멤버인지는 부르는 쪽이 확인한다.
+     * 앨범 쓰기가 커밋된 뒤 응답을 만든다. 멤버인지는 쓰기가 그룹 잠금 아래에서 이미 확인했다.
+     * 그 사이 앨범이 지워졌으면(마지막 멤버가 나감) ALBUM_NOT_FOUND다(#800).
      */
     @Transactional(readOnly = true)
-    public AlbumDetail detailOf(Album album, Long memberId) {
+    public AlbumDetail detailAfterWrite(Long memberId, Long groupId, Long albumId) {
+        Album album = albumRepository.findByIdAndGroupId(albumId, groupId)
+                .orElseThrow(() -> new BusinessException(GroupErrorCode.ALBUM_NOT_FOUND));
+        return detailOf(album, memberId);
+    }
+
+    private AlbumDetail detailOf(Album album, Long memberId) {
         Map<Long, RecordView> records = travelRecordQuery.viewsOf(album.travelRecordIds()).stream()
                 .collect(Collectors.toMap(RecordView::id, Function.identity()));
         // 여행 순서로 읽히게 기록의 시작일 순이다. 시작일이 같으면 담은 순서다(정렬이 안정적이다).
