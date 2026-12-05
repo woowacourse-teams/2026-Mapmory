@@ -115,7 +115,8 @@ class DbPoolTimeoutResponseTest {
                 .extracting(event -> field(event, "event") + ":" + event.getLevel())
                 .containsExactly("DB_POOL_TIMEOUT:" + Level.WARN);
         ILoggingEvent event = logs.list.getFirst();
-        assertThat(field(event, "requestId")).isEqualTo(REQUEST_ID);
+        // requestId는 MDC에서 구조화 로그로 들어간다. key-value로 또 넣으면 로그 줄이 버려진다(#796).
+        assertThat(event.getMDCPropertyMap()).containsEntry(RequestIdFilter.REQUEST_ID_MDC_KEY, REQUEST_ID);
         assertThat(field(event, "httpMethod")).isEqualTo("GET");
         assertThat(field(event, "uri")).isEqualTo("/test/pool-timeout/members/{memberId}");
         assertThat(field(event, "status")).isEqualTo(503);
