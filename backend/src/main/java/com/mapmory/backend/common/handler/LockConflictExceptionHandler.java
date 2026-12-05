@@ -16,7 +16,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -46,8 +45,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
 @RestControllerAdvice
 public class LockConflictExceptionHandler {
-
-    static final int RETRY_AFTER_SECONDS = 1;
 
     private static final Logger log = LoggerFactory.getLogger(LockConflictExceptionHandler.class);
 
@@ -84,15 +81,7 @@ public class LockConflictExceptionHandler {
     }
 
     private ResponseEntity<ProblemDetail> retryLater(HttpServletRequest request) {
-        CommonErrorCode errorCode = CommonErrorCode.RETRY_LATER;
-        ResponseEntity<ProblemDetail> response = problemDetailFactory.from(
-                HttpStatus.SERVICE_UNAVAILABLE, errorCode, errorCode.detail(), request);
-        ProblemDetail problem = response.getBody();
-        problem.setProperty("retryAfterSeconds", RETRY_AFTER_SECONDS);
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .headers(response.getHeaders())
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(RETRY_AFTER_SECONDS))
-                .body(problem);
+        return RetryLaterResponses.of(problemDetailFactory, CommonErrorCode.RETRY_LATER.detail(), request);
     }
 
     private static String eventOf(DataAccessException lockFailure) {
