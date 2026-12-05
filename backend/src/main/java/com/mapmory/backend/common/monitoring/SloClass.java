@@ -10,7 +10,7 @@ import java.util.Map;
  * SLO 대상 API를 더하거나 빼면 ADR 0031 표와 이 목록을 함께 고친다.
  */
 public enum SloClass {
-    /** 조회 지연(300ms): 지도 요약, 기록 목록·상세, Presigned URL. */
+    /** 조회 지연(300ms): 지도 요약, 기록 목록·상세, Presigned URL, 여행 통계, 내 정보. */
     READ("read", Duration.ofMillis(300)),
     /** 저장 지연(2초): 기록 생성·수정(v1, v2). */
     WRITE("write", Duration.ofSeconds(2)),
@@ -26,6 +26,8 @@ public enum SloClass {
             Map.entry("GET /api/v1/travel-records", READ),
             Map.entry("GET /api/v1/travel-records/{travelRecordId}", READ),
             Map.entry("POST /api/v1/uploads/presigned-urls", READ),
+            Map.entry("GET /api/v1/travel-records/statistics", READ),
+            Map.entry("GET /api/v1/members/me", READ),
 
             Map.entry("POST /api/v1/travel-records", WRITE),
             Map.entry("PUT /api/v1/travel-records/{travelRecordId}", WRITE),
