@@ -523,18 +523,18 @@ delete from travel_record where id=?                          -- 연결은 DB가
 
 - 데이터는 네이티브 SQL로 `travel_record`, `record_media`, `travel_record_tag`, `region` 테이블을 직접 읽는다.
   `TravelRecord`는 `JpaRepository<TravelRecord, Long>`의 타입 인자로만 쓰고, 애그리거트의 규칙은 하나도 쓰지 않는다.
-- 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 있다고 해서
-  2026-10-22 보완의 "`api` 창구로만 읽는다"를 지키고 있지 않다.
+- 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 둔다고 해서
+  다른 기능과의 경계가 지켜지고 있지는 않다.
 - 변경은 `TravelRecordChangedEvent`, `TagChangedEvent`를 받아 캐시만 비운다. 기록의 쓰기 흐름과 묶여 있지 않다.
 
 애그리거트 안의 것이라면 `travelrecord/application`, `travelrecord/web`에 완전히 섞어 넣어야 하고,
 아니라면 밖에 둬야 한다. 지금처럼 `travelrecord` 아래 별도 폴더로 두면 둘 중 어느 쪽인지 패키지로 읽히지 않는다.
 두 모듈은 애그리거트 밖이므로 최상위로 뺀다. 그러면 `travelrecord` 패키지는 기록의 쓰기와 그 규칙만 담는다.
 
-조회 전용 모듈이 다른 기능의 테이블을 SQL로 읽는 것은 2026-10-22 보완의 예외로 둔다.
-단, 다른 기능의 `domain` 클래스를 새로 import하지 않는다(지금 있는 `region.domain.RegionType` 등은 따로 정리한다).
+이 보완은 위치만 정한다. 다른 기능을 어디까지 직접 읽어도 되는지(`api` 패키지로만 읽을지)는
+2026-10-22 보완에 `group` 기준으로 한 줄 적혀 있을 뿐 팀이 기능 전체 규칙으로 합의한 적이 없어서, 여기서 정하지 않는다.
 
 ### 이 보완에서 정하지 않은 것
 
-- 다른 기능(`sharevideo`, `admin`)이 `api` 창구를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
+- 기능 사이를 어디까지 직접 읽어도 되는지(위 문단). 지금 `sharevideo`, `admin`이 `api` 패키지를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
   `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
