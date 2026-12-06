@@ -4,18 +4,16 @@ import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.exception.AcceptedLockConflictException;
 import com.mapmory.backend.common.exception.CommonErrorCode;
 import com.mapmory.backend.common.exception.LockWaitTimeouts;
-import com.mapmory.backend.common.logging.RequestIdFilter;
+import com.mapmory.backend.common.http.RequestPaths;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.slf4j.event.Level;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -46,8 +44,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class LockConflictExceptionHandler {
 
-    static final int RETRY_AFTER_SECONDS = 1;
-
     private static final Logger log = LoggerFactory.getLogger(LockConflictExceptionHandler.class);
 
     private final ProblemDetailFactory problemDetailFactory;
@@ -75,23 +71,14 @@ public class LockConflictExceptionHandler {
                 .addKeyValue("decision", decision)
                 .addKeyValue("status", HttpStatus.SERVICE_UNAVAILABLE.value())
                 .addKeyValue("httpMethod", request.getMethod())
-                .addKeyValue("uri", request.getRequestURI())
-                .addKeyValue("requestId", MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))
+                .addKeyValue("uri", RequestPaths.patternOf(request))
                 .addKeyValue("exception", lockFailure.getClass().getSimpleName())
                 .setCause(lockFailure)
                 .log("요청이 겹쳐 DB 잠금 충돌로 처리하지 못해 다시 시도하라고 응답했다");
     }
 
     private ResponseEntity<ProblemDetail> retryLater(HttpServletRequest request) {
-        CommonErrorCode errorCode = CommonErrorCode.RETRY_LATER;
-        ResponseEntity<ProblemDetail> response = problemDetailFactory.from(
-                HttpStatus.SERVICE_UNAVAILABLE, errorCode, errorCode.detail(), request);
-        ProblemDetail problem = response.getBody();
-        problem.setProperty("retryAfterSeconds", RETRY_AFTER_SECONDS);
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .headers(response.getHeaders())
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(RETRY_AFTER_SECONDS))
-                .body(problem);
+        return RetryLaterResponses.of(problemDetailFactory, CommonErrorCode.RETRY_LATER.detail(), request);
     }
 
     private static String eventOf(DataAccessException lockFailure) {
