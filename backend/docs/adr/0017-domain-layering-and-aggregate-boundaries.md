@@ -496,18 +496,32 @@ delete from travel_record where id=?                          -- 연결은 DB가
 | 위치 | 지금 | 맞출 이름 |
 |---|---|---|
 | 기록 본체 | `web` / `application` / `domain` / `infrastructure` | 그대로 |
-| `mapsummary` (ADR 0009) | `controller` / `service` / `repository` / `dto` / `cache` / `policy` | `web` / `application` / `infrastructure` |
-| `statistics` (ADR 0016) | `controller` / `service` / `repository` / `dto` / `model` / `cache` | `web` / `application` / `infrastructure` |
+| `mapsummary` (ADR 0009) | `travelrecord/mapsummary` 아래 `controller` / `service` / `repository` / `dto` / `cache` / `policy` | 최상위 `mapsummary` + `web` / `application` / `infrastructure` |
+| `statistics` (ADR 0016) | `travelrecord/statistics` 아래 `controller` / `service` / `repository` / `dto` / `model` / `cache` | 최상위 `statistics` + `web` / `application` / `infrastructure` |
 | `thumbnail` | 하위 폴더 없이 8개 | `application`(워커) / `infrastructure`(S3, 프로세스 실행, 설정) |
 
 - 의존 방향은 `group`과 같은 `web → application → domain`이다.
 - `RecordMedia`, `ObjectKey`는 애그리거트 내부라 `travelrecord/domain`에 둔다(결정 6 마지막 문단은 그대로 유효하다).
   `recordmedia`에는 URL 서명만 남는다.
 
+### `mapsummary`, `statistics`는 `travelrecord` 밖으로 뺀다
+
+두 모듈은 `TravelRecord` 애그리거트의 일부가 아니라, 여러 기능의 테이블을 모아 읽는 조회 전용 모듈이다.
+
+- 데이터는 네이티브 SQL로 `travel_record`, `record_media`, `travel_record_tag`, `region` 테이블을 직접 읽는다.
+  `TravelRecord`는 `JpaRepository<TravelRecord, Long>`의 타입 인자로만 쓰고, 애그리거트의 규칙은 하나도 쓰지 않는다.
+- 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 있다고 해서
+  2026-10-22 보완의 "`api` 창구로만 읽는다"를 지키고 있지 않다.
+- 변경은 `TravelRecordChangedEvent`, `TagChangedEvent`를 받아 캐시만 비운다. 기록의 쓰기 흐름과 묶여 있지 않다.
+
+애그리거트 안의 것이라면 `travelrecord/application`, `travelrecord/web`에 완전히 섞어 넣어야 하고,
+아니라면 밖에 둬야 한다. 지금처럼 `travelrecord` 아래 별도 폴더로 두면 둘 중 어느 쪽인지 패키지로 읽히지 않는다.
+두 모듈은 애그리거트 밖이므로 최상위로 뺀다. 그러면 `travelrecord` 패키지는 기록의 쓰기와 그 규칙만 담는다.
+
+조회 전용 모듈이 다른 기능의 테이블을 SQL로 읽는 것은 2026-10-22 보완의 예외로 둔다.
+단, 다른 기능의 `domain` 클래스를 새로 import하지 않는다(지금 있는 `region.domain.RegionType` 등은 따로 정리한다).
+
 ### 이 보완에서 정하지 않은 것
 
-- **`mapsummary`, `statistics`를 `travelrecord` 안에 둘지 최상위로 뺄지.**
-  안에 두면 `TravelRecord` 리포지토리를 그대로 쓸 수 있다. 밖으로 빼면 기록 패키지가 기록만 담지만,
-  두 모듈이 다른 기능의 `domain`을 직접 import하게 된다(2026-10-22 보완은 다른 기능은 `api` 창구로만 읽게 했다).
 - 다른 기능(`sharevideo`, `admin`)이 `api` 창구를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
   `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
