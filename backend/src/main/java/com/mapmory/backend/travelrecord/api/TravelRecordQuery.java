@@ -16,9 +16,9 @@ import java.util.Optional;
 public interface TravelRecordQuery {
 
     /**
-     * 내 기록이면 요약을, 없거나 남의 기록이면 빈 값을 준다. 앨범 열기와 담기에서 쓴다.
+     * 내 기록이면 확인 결과를, 없거나 남의 기록이면 빈 값을 준다. 앨범 열기와 담기에서 쓴다. 사진 주소는 서명하지 않는다.
      */
-    Optional<RecordBrief> findOwned(Long travelRecordId, Long memberId);
+    Optional<OwnedRecord> findOwned(Long travelRecordId, Long memberId);
 
     /**
      * 앨범 목록 카드용 요약.
@@ -26,7 +26,18 @@ public interface TravelRecordQuery {
     List<RecordBrief> briefsOf(Collection<Long> travelRecordIds);
 
     /**
-     * 앨범 상세용. 사진 보기 주소까지 서명한다.
+     * 앨범 상세용. 사진 보기 주소까지 서명한다. 트랜잭션 안에서 서명하므로, 커넥션을 쥔 채 서명하지 않으려면
+     * {@link #snapshotsOf}로 읽고 트랜잭션 밖에서 {@link #sign}한다.
      */
     List<RecordView> viewsOf(Collection<Long> travelRecordIds);
+
+    /**
+     * 앨범 상세용. DB에서 읽기만 하고 서명하지 않는다.
+     */
+    List<RecordSnapshot> snapshotsOf(Collection<Long> travelRecordIds);
+
+    /**
+     * 사진 보기 주소를 서명한다. DB를 읽지 않고 트랜잭션도 열지 않는다. 결과는 받은 순서다.
+     */
+    List<RecordView> sign(List<RecordSnapshot> snapshots);
 }

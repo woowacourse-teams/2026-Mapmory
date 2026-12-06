@@ -9,7 +9,7 @@ import com.mapmory.backend.group.exception.GroupErrorCode;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionRepository;
 import com.mapmory.backend.region.exception.RegionErrorCode;
-import com.mapmory.backend.travelrecord.api.RecordBrief;
+import com.mapmory.backend.travelrecord.api.OwnedRecord;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import com.mapmory.backend.travelrecord.exception.TravelRecordErrorCode;
 import org.springframework.context.ApplicationEventPublisher;
@@ -71,7 +71,7 @@ public class AlbumService {
     public AlbumDetail open(Long memberId, Long groupId, Long travelRecordId, String name, Long regionId) {
         Long albumId = transactionTemplate.execute(status -> {
             TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
-            RecordBrief record = findOwnedRecord(travelRecordId, memberId);
+            OwnedRecord record = findOwnedRecord(travelRecordId, memberId);
             Region region = findRegion(regionId == null ? record.regionId() : regionId);
             String albumName = Album.nameFor(name, record.title(), region);
             Album album = albumRepository.save(Album.open(groupId, albumName, region, memberId, record.id()));
@@ -120,7 +120,7 @@ public class AlbumService {
     private boolean add(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
         TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
         Album album = findAlbum(albumId, groupId);
-        RecordBrief record = findOwnedRecord(travelRecordId, memberId);
+        OwnedRecord record = findOwnedRecord(travelRecordId, memberId);
         boolean created = album.addEntry(memberId, record.id());
         // 같은 기록을 다시 담았으면 알리지 않는다. 재시도로 롤백된 트랜잭션의 이벤트는 커밋되지 않아 버려진다.
         if (created) {
@@ -140,7 +140,7 @@ public class AlbumService {
                 .orElseThrow(() -> new BusinessException(GroupErrorCode.ALBUM_NOT_FOUND));
     }
 
-    private RecordBrief findOwnedRecord(Long travelRecordId, Long memberId) {
+    private OwnedRecord findOwnedRecord(Long travelRecordId, Long memberId) {
         return travelRecordQuery.findOwned(travelRecordId, memberId)
                 .orElseThrow(() -> new BusinessException(TravelRecordErrorCode.TRAVEL_RECORD_NOT_FOUND));
     }

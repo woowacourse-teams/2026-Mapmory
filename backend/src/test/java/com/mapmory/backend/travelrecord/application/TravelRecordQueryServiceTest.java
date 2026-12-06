@@ -71,7 +71,6 @@ class TravelRecordQueryServiceTest extends IntegrationTest {
             assertThat(brief.memberId()).isEqualTo(jisu.getId());
             assertThat(brief.regionId()).isEqualTo(region.getId());
             assertThat(brief.photoCount()).isEqualTo(2);
-            assertThat(brief.cover()).isNotNull();
         });
         assertThat(travelRecordQuery.findOwned(record.getId(), minho.getId())).isEmpty();
         assertThat(travelRecordQuery.findOwned(Long.MAX_VALUE, jisu.getId())).isEmpty();
