@@ -19,9 +19,12 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: 10
-      # 풀에서 커넥션을 기다리는 한도다. DB가 같은 VPC에 있어 새 연결도 평소 수십 ms라, 0.5초를 넘게 기다리면 이미 비정상이다.
+      # 풀에서 커넥션을 기다리는 한도다. 넘으면 503 + Retry-After 1초(#793). 평소 대기는 수 ms다.
+      # 몰릴 때(잠긴 행 대기, 순간 멈춤) 상관없는 API가 바로 실패하지 않게 1초 기다린다. 12/6 dev 측정에서 0.5초 대비
+      # 잠금 몰림 중 다른 API 실패가 절반 넘게 줄고(초당 5번 4.25% -> 0.05%, 10번 8.7% -> 3.6%), 그동안 p99는 약 1초다(#809).
+      # 대기 1초 + Retry-After 1초 + 다시 대기 1초로 약 3초 멈칫까지 재시도 한 번으로 버틴다. 더 길면 몰릴 때 모든 API가 그만큼 느려진다.
       # Hikari가 이 값을 초 단위로 올려(최소 1초) 드라이버 로그인 타임아웃으로 넘기므로 TCP 연결·인증 대기도 1초에 끊긴다.
-      connection-timeout: 500
+      connection-timeout: 1000
   flyway:
     # 마이그레이션은 socketTimeout과 잠금 대기 한도를 걸지 않은 주소로 따로 붙는다. ALTER TABLE처럼 3초를 넘는 문장이 배포 중에 끊기면 안 된다.
     url: jdbc:mysql://${DB_HOST}:3306/mapmory?serverTimezone=UTC&characterEncoding=UTF-8
