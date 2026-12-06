@@ -39,8 +39,10 @@ class DatabaseTimeoutConfigurationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"dev", "prod"})
-    void 풀에서_커넥션은_500밀리까지만_기다린다(String profile) throws IOException {
-        assertThat(property(profile, "spring.datasource.hikari.connection-timeout")).isEqualTo("500");
+    void 풀에서_커넥션은_1초까지만_기다린다(String profile) throws IOException {
+        // 몰릴 때 상관없는 API가 바로 실패하지 않게 1초 기다린다. 넘으면 503 + Retry-After 1초(#793).
+        // 1초 + Retry-After 1초 + 다시 1초로 약 3초 멈칫까지 재시도 한 번으로 버틴다(#809).
+        assertThat(property(profile, "spring.datasource.hikari.connection-timeout")).isEqualTo("1000");
     }
 
     @ParameterizedTest
