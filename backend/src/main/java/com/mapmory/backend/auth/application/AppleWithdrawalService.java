@@ -4,13 +4,11 @@ import com.mapmory.backend.auth.application.model.AppleReauthentication;
 import com.mapmory.backend.auth.application.port.AppleRevocationPort;
 import com.mapmory.backend.auth.exception.AuthErrorCode;
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.common.logging.RequestIdFilter;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.application.MemberService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 /**
@@ -63,7 +61,6 @@ public class AppleWithdrawalService {
             log.atError()
                     .addKeyValue("event", "APPLE_WITHDRAWAL_LOCAL_FAILED")
                     .addKeyValue("memberId", memberId)
-                    .addKeyValue("requestId", MDC.get(RequestIdFilter.REQUEST_ID_MDC_KEY))
                     .addKeyValue("stage", "MEMBER_WITHDRAWAL")
                     .addKeyValue("failureType", exception.getClass().getSimpleName())
                     .log("Apple revocation succeeded but member withdrawal failed");

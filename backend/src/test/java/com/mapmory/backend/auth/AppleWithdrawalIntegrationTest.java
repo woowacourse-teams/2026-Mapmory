@@ -219,7 +219,14 @@ class AppleWithdrawalIntegrationTest extends IntegrationTest {
         }).given(refreshTokenService).revokeAll(memberId);
 
         Logger logger = (Logger) LoggerFactory.getLogger(AppleWithdrawalService.class);
-        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        // 요청이 끝나면 MDC가 지워지므로, 로그를 남기는 순간의 MDC를 이벤트에 고정해 둔다.
+        ListAppender<ILoggingEvent> logs = new ListAppender<>() {
+            @Override
+            protected void append(ILoggingEvent event) {
+                event.prepareForDeferredProcessing();
+                super.append(event);
+            }
+        };
         logs.start();
         logger.addAppender(logs);
         try {
@@ -236,10 +243,10 @@ class AppleWithdrawalIntegrationTest extends IntegrationTest {
                 }).anySatisfy(pair -> {
                     assertThat(pair.key).isEqualTo("memberId");
                     assertThat(pair.value).isEqualTo(memberId);
-                }).anySatisfy(pair -> {
-                    assertThat(pair.key).isEqualTo("requestId");
-                    assertThat(pair.value).isEqualTo("2d61f3d8-8643-4d2a-a992-6350bb004554");
                 });
+                // requestId는 MDC에서 구조화 로그로 들어간다. key-value로 또 넣으면 로그 줄이 버려진다(#796).
+                assertThat(event.getMDCPropertyMap())
+                        .containsEntry("requestId", "2d61f3d8-8643-4d2a-a992-6350bb004554");
                 assertThat(event.getFormattedMessage()).doesNotContain("auth-code", "apple-identity-token");
                 assertThat(event.getThrowableProxy()).isNull();
             });

@@ -2,7 +2,9 @@ package com.mapmory.backend.travelrecord.application;
 
 import com.mapmory.backend.recordmedia.ExpiringUrl;
 import com.mapmory.backend.recordmedia.RecordMediaUrlService;
+import com.mapmory.backend.travelrecord.api.OwnedRecord;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
+import com.mapmory.backend.travelrecord.api.RecordSnapshot;
 import com.mapmory.backend.travelrecord.api.RecordView;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import com.mapmory.backend.travelrecord.domain.RecordMedia;
@@ -15,12 +17,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * {@link TravelRecordQuery}의 구현. 기록은 한 번, 사진은 {@code findMediaByTravelRecordIdIn} 한 번으로 묶어 읽는다.
  *
  * <p>서명은 서버 안의 계산이라 쿼리가 아니다. 썸네일 규칙은 기록 목록 화면과 같다(썸네일 키가 없으면 원본).
+ * 서명은 CPU를 쓰므로 커넥션을 쥔 채 하지 않도록 {@link #snapshotsOf}(읽기)와 {@link #sign}(서명)을 나눠 둔다(#802).
  */
 @Service
 @Transactional(readOnly = true)
@@ -36,10 +40,14 @@ public class TravelRecordQueryService implements TravelRecordQuery {
     }
 
     @Override
-    public Optional<RecordBrief> findOwned(Long travelRecordId, Long memberId) {
+    public Optional<OwnedRecord> findOwned(Long travelRecordId, Long memberId) {
         return travelRecordRepository.findByIdAndMemberId(travelRecordId, memberId)
-                .map(travelRecord -> toBrief(travelRecord,
-                        travelRecordRepository.findMediaByTravelRecordIdIn(List.of(travelRecord.getId()))));
+                .map(travelRecord -> new OwnedRecord(
+                        travelRecord.getId(),
+                        travelRecord.memberId(),
+                        travelRecord.getTitle(),
+                        travelRecord.getRegion().getId(),
+                        travelRecordRepository.findMediaByTravelRecordIdIn(List.of(travelRecord.getId())).size()));
     }
 
     @Override
@@ -56,14 +64,26 @@ public class TravelRecordQueryService implements TravelRecordQuery {
 
     @Override
     public List<RecordView> viewsOf(Collection<Long> travelRecordIds) {
+        return sign(snapshotsOf(travelRecordIds));
+    }
+
+    @Override
+    public List<RecordSnapshot> snapshotsOf(Collection<Long> travelRecordIds) {
         if (travelRecordIds.isEmpty()) {
             return List.of();
         }
         List<TravelRecord> travelRecords = travelRecordRepository.findAllByIdIn(travelRecordIds);
         Map<Long, List<RecordMedia>> media = mediaByTravelRecordId(travelRecordIds);
         return travelRecords.stream()
-                .map(travelRecord -> toView(travelRecord, media.getOrDefault(travelRecord.getId(), List.of())))
+                .map(travelRecord -> toSnapshot(travelRecord, media.getOrDefault(travelRecord.getId(), List.of())))
                 .toList();
+    }
+
+    // 클래스의 읽기 트랜잭션을 열지 않는다. 트랜잭션 안에서 부르면(viewsOf) 그 트랜잭션에서 그대로 서명한다.
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<RecordView> sign(List<RecordSnapshot> snapshots) {
+        return snapshots.stream().map(this::toView).toList();
     }
 
     // 쿼리가 기록 id, sortOrder 순으로 정렬해 주므로 기록마다 묶은 목록도 sortOrder 순이다.
@@ -88,9 +108,9 @@ public class TravelRecordQueryService implements TravelRecordQuery {
         );
     }
 
-    private RecordView toView(TravelRecord travelRecord, List<RecordMedia> media) {
+    private static RecordSnapshot toSnapshot(TravelRecord travelRecord, List<RecordMedia> media) {
         RecordedPlace place = travelRecord.getPlace();
-        return new RecordView(
+        return new RecordSnapshot(
                 travelRecord.getId(),
                 travelRecord.memberId(),
                 travelRecord.getTitle(),
@@ -99,10 +119,32 @@ public class TravelRecordQueryService implements TravelRecordQuery {
                 travelRecord.getEndDate(),
                 place == null ? null : place.name(),
                 media.stream()
-                        .map(recordMedia -> new RecordView.PhotoView(
+                        .map(recordMedia -> new RecordSnapshot.PhotoKeys(
                                 recordMedia.getId(),
-                                recordMediaUrlService.createViewUrl(recordMedia.getObjectKey()),
-                                recordMedia.getSortOrder()))
+                                recordMedia.getObjectKey(),
+                                recordMedia.getThumbnailObjectKey(),
+                                recordMedia.getSortOrder(),
+                                recordMedia.getCapturedDate()))
+                        .toList()
+        );
+    }
+
+    private RecordView toView(RecordSnapshot snapshot) {
+        return new RecordView(
+                snapshot.id(),
+                snapshot.memberId(),
+                snapshot.title(),
+                snapshot.content(),
+                snapshot.startDate(),
+                snapshot.endDate(),
+                snapshot.placeName(),
+                snapshot.photos().stream()
+                        .map(photo -> new RecordView.PhotoView(
+                                photo.id(),
+                                recordMediaUrlService.createViewUrl(photo.objectKey()),
+                                recordMediaUrlService.createViewUrl(photo.thumbnailObjectKey()),
+                                photo.sortOrder(),
+                                photo.capturedDate()))
                         .toList()
         );
     }

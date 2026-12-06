@@ -1,22 +1,30 @@
 package com.mapmory.backend.travelrecord.statistics.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.RegionType;
+import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCache;
+import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCacheProperties;
 import com.mapmory.backend.travelrecord.statistics.model.TopRegionStatistics;
 import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
 import com.mapmory.backend.travelrecord.statistics.repository.TopRegionQueryResult;
 import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsRepository;
 import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsSummaryQueryResult;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("여행 통계 서비스")
@@ -27,6 +35,9 @@ class TravelStatisticsServiceTest {
 
     @Mock
     private TravelStatisticsRepository travelStatisticsRepository;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
 
     @Test
     @DisplayName("조회 결과를 국가 코드와 인기 지역을 포함한 응답으로 변환한다")
@@ -53,8 +64,31 @@ class TravelStatisticsServiceTest {
         );
     }
 
+    @Test
+    @DisplayName("같은 회원이 다시 부르면 캐시에서 돌려주고 쿼리를 다시 돌지 않는다")
+    void returnsCachedStatisticsWithoutQueryingAgain() {
+        TravelStatisticsService service = service();
+        when(member.getId()).thenReturn(10L);
+        when(travelStatisticsRepository.findSummary(10L, Region.KOREA)).thenReturn(summary(1L, 1L, 1L));
+        when(travelStatisticsRepository.findVisitedCountryCodes(10L)).thenReturn(List.of("KR"));
+        when(travelStatisticsRepository.findTopRegions(10L, Region.KOREA)).thenReturn(List.of());
+
+        TravelStatistics first = service.getStatistics(member);
+        TravelStatistics second = service.getStatistics(member);
+
+        assertThat(second).isEqualTo(first);
+        verify(travelStatisticsRepository, times(1)).findSummary(10L, Region.KOREA);
+        verify(travelStatisticsRepository, times(1)).findVisitedCountryCodes(10L);
+        verify(travelStatisticsRepository, times(1)).findTopRegions(10L, Region.KOREA);
+    }
+
     private TravelStatisticsService service() {
-        return new TravelStatisticsService(travelStatisticsRepository);
+        TravelStatisticsCache cache = new TravelStatisticsCache(
+                new TravelStatisticsCacheProperties(100, Duration.ofMinutes(30)),
+                new SimpleMeterRegistry(),
+                new DeploymentCacheControl(DeploymentCacheControl.Mode.NORMAL)
+        );
+        return new TravelStatisticsService(travelStatisticsRepository, cache, transactionManager);
     }
 
     private static TravelStatisticsSummaryQueryResult summary(
