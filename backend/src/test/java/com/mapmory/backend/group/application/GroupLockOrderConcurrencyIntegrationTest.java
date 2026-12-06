@@ -8,6 +8,7 @@ import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.group.domain.TravelGroup;
 import com.mapmory.backend.group.domain.TravelGroupRepository;
+import com.mapmory.backend.group.exception.GroupErrorCode;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -46,6 +48,7 @@ class GroupLockOrderConcurrencyIntegrationTest extends IntegrationTest {
 
     private static final int ROUNDS = 20;
     private static final String OK = "OK";
+    private static final Set<String> ACCEPT_OUTCOMES = Set.of(OK, GroupErrorCode.GROUP_NOT_FOUND.toString());
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 17);
 
     @Autowired
@@ -139,7 +142,11 @@ class GroupLockOrderConcurrencyIntegrationTest extends IntegrationTest {
                         return null;
                     }));
 
-            recordIfFailed(failures, round, outcomes);
+            // 수락은 커밋한 뒤 응답을 읽는다(#800). 그 틈에 나가기가 커밋되면 수락 응답은 GROUP_NOT_FOUND다.
+            // 데드락이나 시간 초과가 아니면 된다.
+            if (!ACCEPT_OUTCOMES.contains(outcomes.get(0)) || !OK.equals(outcomes.get(1))) {
+                failures.add("round " + round + ": " + outcomes);
+            }
         }
 
         assertThat(failures).as("%d번 중 실패한 경우", ROUNDS).isEmpty();

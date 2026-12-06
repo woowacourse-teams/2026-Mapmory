@@ -16,7 +16,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -32,6 +31,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>앨범을 열거나 담으면 회원을 가리키는 행(album.opener_member_id, album_entry.member_id)을 넣어 FK 확인이 회원 행을
  * 공유 잠금한다. 그룹 흐름은 모두 그룹 → 회원 순서다(초대 수락의 멤버 INSERT, 나가기의 방장·앨범 연 사람 넘기기도 같다).
  * 회원 행을 먼저 잠그면 이 순서와 반대가 되어 나가기와 데드락이 나므로 회원은 잠그지 않는다(ADR 0028).
+ *
+ * <p>응답(앨범 상세)은 쓰기를 커밋해 그룹 잠금을 푼 뒤 따로 읽는다. 상세는 기록·사진 URL·닉네임을 읽느라 쓰기보다 오래 걸려,
+ * 잠금 안에서 만들면 같은 그룹의 다른 요청이 그만큼 더 기다린다(#800). 그래서 공개 메서드는 트랜잭션을 걸지 않고
+ * 쓰기 트랜잭션과 읽기 트랜잭션을 차례로 연다.
  *
  * <p>남의 기록이거나 없는 기록이면 여행 기록과 같은 TRAVEL_RECORD_NOT_FOUND다. 남의 기록이 있다는 것도 알려 주지 않는다.
  */
@@ -65,15 +68,17 @@ public class AlbumService {
     /**
      * 내 기록 하나로 새 앨범을 연다. 지역을 보내지 않으면 그 기록의 지역이다.
      */
-    @Transactional
     public AlbumDetail open(Long memberId, Long groupId, Long travelRecordId, String name, Long regionId) {
-        TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
-        RecordBrief record = findOwnedRecord(travelRecordId, memberId);
-        Region region = findRegion(regionId == null ? record.regionId() : regionId);
-        String albumName = Album.nameFor(name, record.title(), region);
-        Album album = albumRepository.save(Album.open(groupId, albumName, region, memberId, record.id()));
-        publishUpdated(group, album, memberId);
-        return albumQueryService.detailOf(album, memberId);
+        Long albumId = transactionTemplate.execute(status -> {
+            TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
+            RecordBrief record = findOwnedRecord(travelRecordId, memberId);
+            Region region = findRegion(regionId == null ? record.regionId() : regionId);
+            String albumName = Album.nameFor(name, record.title(), region);
+            Album album = albumRepository.save(Album.open(groupId, albumName, region, memberId, record.id()));
+            publishUpdated(group, album, memberId);
+            return album.getId();
+        });
+        return albumQueryService.detailAfterWrite(memberId, groupId, albumId);
     }
 
     /**
@@ -82,33 +87,37 @@ public class AlbumService {
      * 한 번 더 들어와 같은 응답을 준다. 그래서 이 메서드는 트랜잭션을 직접 연다(GroupInvitationService.accept와 같다).
      */
     public AlbumEntryResult addEntry(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
+        boolean created;
         try {
-            return transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            created = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
         } catch (DataIntegrityViolationException exception) {
-            return transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            created = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
         }
+        return new AlbumEntryResult(albumQueryService.detailAfterWrite(memberId, groupId, albumId), created);
     }
 
     /**
      * 보낸 값만 바꾼다. 둘 다 보내지 않으면 400이다.
      */
-    @Transactional
     public AlbumDetail update(Long memberId, Long groupId, Long albumId, String name, Long regionId) {
         if (name == null && regionId == null) {
             throw new BusinessException(GroupErrorCode.EMPTY_ALBUM_UPDATE);
         }
-        groupMembership.lockGroupOf(groupId, memberId);
-        Album album = findAlbum(albumId, groupId);
-        if (name != null) {
-            album.rename(name);
-        }
-        if (regionId != null) {
-            album.changeRegion(findRegion(regionId));
-        }
-        return albumQueryService.detailOf(album, memberId);
+        transactionTemplate.executeWithoutResult(status -> {
+            groupMembership.lockGroupOf(groupId, memberId);
+            Album album = findAlbum(albumId, groupId);
+            if (name != null) {
+                album.rename(name);
+            }
+            if (regionId != null) {
+                album.changeRegion(findRegion(regionId));
+            }
+        });
+        return albumQueryService.detailAfterWrite(memberId, groupId, albumId);
     }
 
-    private AlbumEntryResult add(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
+    // 새로 담았으면 true, 이미 담은 기록이면 false다.
+    private boolean add(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
         TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
         Album album = findAlbum(albumId, groupId);
         RecordBrief record = findOwnedRecord(travelRecordId, memberId);
@@ -117,9 +126,7 @@ public class AlbumService {
         if (created) {
             publishUpdated(group, album, memberId);
         }
-        // 새 항목의 담은 시각(created_at)은 저장할 때 정해진다. 응답에 넣으려고 여기서 저장한다.
-        albumRepository.flush();
-        return new AlbumEntryResult(albumQueryService.detailOf(album, memberId), created);
+        return created;
     }
 
     // 알림은 커밋된 뒤 따로 보낸다(ADR 0022 결정 7). 받을 멤버는 그룹 잠금 아래에서 정한다.
