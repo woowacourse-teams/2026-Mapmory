@@ -502,7 +502,20 @@ delete from travel_record where id=?                          -- 연결은 DB가
 
 - 의존 방향은 `group`과 같은 `web → application → domain`이다.
 - `RecordMedia`, `ObjectKey`는 애그리거트 내부라 `travelrecord/domain`에 둔다(결정 6 마지막 문단은 그대로 유효하다).
-  `recordmedia`에는 URL 서명만 남는다.
+
+### `recordmedia` 패키지를 없앤다 (결정 6의 "`recordmedia`에 남는다" 철회)
+
+결정 6은 URL 서명을 "인프라 관심사"라서 `recordmedia`에 남겼다. 지금은 그 이유가 맞지 않는다.
+
+- 서명 서비스 `RecordMediaUrlService`를 부르는 곳은 `travelrecord/application`의
+  `TravelRecordQueryService`, `TravelRecordAssembler`뿐이다.
+- `group`은 서명기를 쓰지 않는다. 결과 타입 `ExpiringUrl`만 쓰고, URL은 `travelrecord/api`의 `RecordView`로 받는다.
+- 인프라 코드는 기능 밖이 아니라 그 기능의 `infrastructure`에 두는 것이 이 보완의 계층 규칙이다.
+- 패키지 이름이 `recordmedia`인데 `RecordMedia`는 없고 URL 서명기만 있어서, 이름으로 코드를 찾을 수 없다.
+
+그래서 서명기(`RecordMediaUrlService`, `MediaViewUrlSigner`와 구현 2개, 설정 3개)는 `travelrecord/infrastructure`로,
+다른 기능에 나가는 `ExpiringUrl`은 `travelrecord/api`로 옮기고 `recordmedia` 패키지는 지운다.
+결정 6이 끊은 순환(서명기가 `RecordMedia` 리포지토리를 쓰던 것)은 이미 끊겨 있어 다시 생기지 않는다.
 
 ### `mapsummary`, `statistics`는 `travelrecord` 밖으로 뺀다
 
