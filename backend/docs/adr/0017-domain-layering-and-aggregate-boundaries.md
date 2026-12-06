@@ -479,3 +479,62 @@ delete from travel_record where id=?                          -- 연결은 DB가
 `TravelRecordTagRepository`가 그랬다(2026-10-28 앞 보완).
 
 `group`의 `TravelGroup`, `Album`도 `CascadeType.ALL`이다. 이 보완은 `travelrecord`에만 적용하고, `group`은 따로 본다.
+
+## 2026-12-06 보완: `travelrecord`도 계층으로 나눈다 (결정 6과 2026-10-22 보완의 단서 철회)
+
+결정 6은 `travelrecord`를 평평하게 두기로 했고, 2026-10-22 보완도 "`travelrecord`, `tag`는 결정 6대로 평평하게 둔다"고 적었다.
+그런데 PR #500(2026-10-26)이 `travelrecord`를 `web` / `application` / `domain`으로 나눴고 이 ADR은 고치지 않았다.
+지금 문서와 코드가 다르다. 코드가 맞다고 보고 문서를 코드에 맞춘다.
+
+#500이 든 이유는 "루트에 컨트롤러·서비스·엔티티·DTO가 섞여 어느 계층의 코드인지 패키지로 구분되지 않는다"였고,
+2026-10-22 보완이 `group`을 나눈 이유와 같다. 지금 `travelrecord` 아래 main 클래스는 82개다.
+결정 6이 걱정한 "diff가 크고 다른 브랜치와 충돌한다"는 비용은 여전하므로, 이동은 하위 기능 하나씩 나눠
+이동과 import만 바꾸는 PR로 한다.
+
+### 남은 불일치: 같은 기능 안에 층 이름 규칙이 두 가지다
+
+| 위치 | 지금 | 맞출 이름 |
+|---|---|---|
+| 기록 본체 | `web` / `application` / `domain` / `infrastructure` | 그대로 |
+| `mapsummary` (ADR 0009) | `travelrecord/mapsummary` 아래 `controller` / `service` / `repository` / `dto` / `cache` / `policy` | 최상위 `mapsummary` + `web` / `application` / `infrastructure` |
+| `statistics` (ADR 0016) | `travelrecord/statistics` 아래 `controller` / `service` / `repository` / `dto` / `model` / `cache` | 최상위 `statistics` + `web` / `application` / `infrastructure` |
+| `thumbnail` | 하위 폴더 없이 8개 | `application`(워커) / `infrastructure`(S3, 프로세스 실행, 설정) |
+
+- 의존 방향은 `group`과 같은 `web → application → domain`이다.
+- `RecordMedia`, `ObjectKey`는 애그리거트 내부라 `travelrecord/domain`에 둔다(결정 6 마지막 문단은 그대로 유효하다).
+
+### `recordmedia` 패키지를 없앤다 (결정 6의 "`recordmedia`에 남는다" 철회)
+
+결정 6은 URL 서명을 "인프라 관심사"라서 `recordmedia`에 남겼다. 지금은 그 이유가 맞지 않는다.
+
+- 서명 서비스 `RecordMediaUrlService`를 부르는 곳은 `travelrecord/application`의
+  `TravelRecordQueryService`, `TravelRecordAssembler`뿐이다.
+- `group`은 서명기를 쓰지 않는다. 결과 타입 `ExpiringUrl`만 쓰고, URL은 `travelrecord/api`의 `RecordView`로 받는다.
+- 인프라 코드는 기능 밖이 아니라 그 기능의 `infrastructure`에 두는 것이 이 보완의 계층 규칙이다.
+- 패키지 이름이 `recordmedia`인데 `RecordMedia`는 없고 URL 서명기만 있어서, 이름으로 코드를 찾을 수 없다.
+
+그래서 서명기(`RecordMediaUrlService`, `MediaViewUrlSigner`와 구현 2개, 설정 3개)는 `travelrecord/infrastructure`로,
+다른 기능에 나가는 `ExpiringUrl`은 `travelrecord/api`로 옮기고 `recordmedia` 패키지는 지운다.
+결정 6이 끊은 순환(서명기가 `RecordMedia` 리포지토리를 쓰던 것)은 이미 끊겨 있어 다시 생기지 않는다.
+
+### `mapsummary`, `statistics`는 `travelrecord` 밖으로 뺀다
+
+두 모듈은 `TravelRecord` 애그리거트의 일부가 아니라, 여러 기능의 테이블을 모아 읽는 조회 전용 모듈이다.
+
+- 데이터는 네이티브 SQL로 `travel_record`, `record_media`, `travel_record_tag`, `region` 테이블을 직접 읽는다.
+  `TravelRecord`는 `JpaRepository<TravelRecord, Long>`의 타입 인자로만 쓰고, 애그리거트의 규칙은 하나도 쓰지 않는다.
+- 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 둔다고 해서
+  다른 기능과의 경계가 지켜지고 있지는 않다.
+- 변경은 `TravelRecordChangedEvent`, `TagChangedEvent`를 받아 캐시만 비운다. 기록의 쓰기 흐름과 묶여 있지 않다.
+
+애그리거트 안의 것이라면 `travelrecord/application`, `travelrecord/web`에 완전히 섞어 넣어야 하고,
+아니라면 밖에 둬야 한다. 지금처럼 `travelrecord` 아래 별도 폴더로 두면 둘 중 어느 쪽인지 패키지로 읽히지 않는다.
+두 모듈은 애그리거트 밖이므로 최상위로 뺀다. 그러면 `travelrecord` 패키지는 기록의 쓰기와 그 규칙만 담는다.
+
+이 보완은 위치만 정한다. 다른 기능을 어디까지 직접 읽어도 되는지(`api` 패키지로만 읽을지)는
+2026-10-22 보완에 `group` 기준으로 한 줄 적혀 있을 뿐 팀이 기능 전체 규칙으로 합의한 적이 없어서, 여기서 정하지 않는다.
+
+### 이 보완에서 정하지 않은 것
+
+- 기능 사이를 어디까지 직접 읽어도 되는지(위 문단). 지금 `sharevideo`, `admin`이 `api` 패키지를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
+  `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
