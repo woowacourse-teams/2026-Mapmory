@@ -479,3 +479,35 @@ delete from travel_record where id=?                          -- 연결은 DB가
 `TravelRecordTagRepository`가 그랬다(2026-10-28 앞 보완).
 
 `group`의 `TravelGroup`, `Album`도 `CascadeType.ALL`이다. 이 보완은 `travelrecord`에만 적용하고, `group`은 따로 본다.
+
+## 2026-12-06 보완: `travelrecord`도 계층으로 나눈다 (결정 6과 2026-10-22 보완의 단서 철회)
+
+결정 6은 `travelrecord`를 평평하게 두기로 했고, 2026-10-22 보완도 "`travelrecord`, `tag`는 결정 6대로 평평하게 둔다"고 적었다.
+그런데 PR #500(2026-10-26)이 `travelrecord`를 `web` / `application` / `domain`으로 나눴고 이 ADR은 고치지 않았다.
+지금 문서와 코드가 다르다. 코드가 맞다고 보고 문서를 코드에 맞춘다.
+
+#500이 든 이유는 "루트에 컨트롤러·서비스·엔티티·DTO가 섞여 어느 계층의 코드인지 패키지로 구분되지 않는다"였고,
+2026-10-22 보완이 `group`을 나눈 이유와 같다. 지금 `travelrecord` 아래 main 클래스는 82개다.
+결정 6이 걱정한 "diff가 크고 다른 브랜치와 충돌한다"는 비용은 여전하므로, 이동은 하위 기능 하나씩 나눠
+이동과 import만 바꾸는 PR로 한다.
+
+### 남은 불일치: 같은 기능 안에 층 이름 규칙이 두 가지다
+
+| 위치 | 지금 | 맞출 이름 |
+|---|---|---|
+| 기록 본체 | `web` / `application` / `domain` / `infrastructure` | 그대로 |
+| `mapsummary` (ADR 0009) | `controller` / `service` / `repository` / `dto` / `cache` / `policy` | `web` / `application` / `infrastructure` |
+| `statistics` (ADR 0016) | `controller` / `service` / `repository` / `dto` / `model` / `cache` | `web` / `application` / `infrastructure` |
+| `thumbnail` | 하위 폴더 없이 8개 | `application`(워커) / `infrastructure`(S3, 프로세스 실행, 설정) |
+
+- 의존 방향은 `group`과 같은 `web → application → domain`이다.
+- `RecordMedia`, `ObjectKey`는 애그리거트 내부라 `travelrecord/domain`에 둔다(결정 6 마지막 문단은 그대로 유효하다).
+  `recordmedia`에는 URL 서명만 남는다.
+
+### 이 보완에서 정하지 않은 것
+
+- **`mapsummary`, `statistics`를 `travelrecord` 안에 둘지 최상위로 뺄지.**
+  안에 두면 `TravelRecord` 리포지토리를 그대로 쓸 수 있다. 밖으로 빼면 기록 패키지가 기록만 담지만,
+  두 모듈이 다른 기능의 `domain`을 직접 import하게 된다(2026-10-22 보완은 다른 기능은 `api` 창구로만 읽게 했다).
+- 다른 기능(`sharevideo`, `admin`)이 `api` 창구를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
+  `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
