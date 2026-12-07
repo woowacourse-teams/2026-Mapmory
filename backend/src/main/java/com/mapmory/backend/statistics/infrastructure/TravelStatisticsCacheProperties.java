@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.cache;
+package com.mapmory.backend.statistics.infrastructure;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

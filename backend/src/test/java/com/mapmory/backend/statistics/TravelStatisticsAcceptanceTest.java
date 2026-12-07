@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics;
+package com.mapmory.backend.statistics;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;

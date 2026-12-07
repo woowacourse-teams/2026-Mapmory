@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.model;
+package com.mapmory.backend.statistics.application;
 
 import java.util.List;
 

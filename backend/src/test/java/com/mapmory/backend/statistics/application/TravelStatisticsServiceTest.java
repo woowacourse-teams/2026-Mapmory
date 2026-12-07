@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.service;
+package com.mapmory.backend.statistics.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
@@ -9,13 +9,11 @@ import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCache;
-import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCacheProperties;
-import com.mapmory.backend.travelrecord.statistics.model.TopRegionStatistics;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
-import com.mapmory.backend.travelrecord.statistics.repository.TopRegionQueryResult;
-import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsRepository;
-import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsSummaryQueryResult;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsCache;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsCacheProperties;
+import com.mapmory.backend.statistics.infrastructure.TopRegionQueryResult;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsRepository;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsSummaryQueryResult;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
