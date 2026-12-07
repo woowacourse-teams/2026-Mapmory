@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.domain;
+package com.mapmory.backend.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,6 +6,8 @@ import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.support.MySqlTestContainerSupport;
+import com.mapmory.backend.travelrecord.domain.RecordMedia;
+import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
