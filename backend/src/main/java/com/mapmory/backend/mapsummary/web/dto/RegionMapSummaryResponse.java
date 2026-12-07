@@ -1,8 +1,8 @@
-package com.mapmory.backend.travelrecord.mapsummary.dto;
+package com.mapmory.backend.mapsummary.web.dto;
 
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
-import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
+import com.mapmory.backend.mapsummary.application.RegionMapSummary;
+import com.mapmory.backend.mapsummary.application.MapColorLevel;
 import java.util.List;
 
 public record RegionMapSummaryResponse(

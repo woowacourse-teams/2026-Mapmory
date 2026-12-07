@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.controller;
+package com.mapmory.backend.mapsummary.web;
 
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,9 +19,9 @@ import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.region.exception.RegionErrorCode;
 import com.mapmory.backend.tag.TagErrorCode;
-import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
-import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
-import com.mapmory.backend.travelrecord.mapsummary.service.RegionMapSummaryService;
+import com.mapmory.backend.mapsummary.application.RegionMapSummary;
+import com.mapmory.backend.mapsummary.application.MapColorLevel;
+import com.mapmory.backend.mapsummary.application.RegionMapSummaryService;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;

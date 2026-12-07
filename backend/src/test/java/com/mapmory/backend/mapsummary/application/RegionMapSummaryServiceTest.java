@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.service;
+package com.mapmory.backend.mapsummary.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,13 +18,10 @@ import com.mapmory.backend.region.exception.RegionErrorCode;
 import com.mapmory.backend.tag.Tag;
 import com.mapmory.backend.tag.TagService;
 import com.mapmory.backend.tag.TagErrorCode;
-import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
-import com.mapmory.backend.travelrecord.mapsummary.cache.MapSummaryCache;
-import com.mapmory.backend.travelrecord.mapsummary.cache.MapSummaryCacheProperties;
-import com.mapmory.backend.travelrecord.mapsummary.policy.LevelPolicy;
-import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
-import com.mapmory.backend.travelrecord.mapsummary.repository.RegionMapSummaryQueryResult;
-import com.mapmory.backend.travelrecord.mapsummary.repository.RegionMapSummaryRepository;
+import com.mapmory.backend.mapsummary.infrastructure.MapSummaryCache;
+import com.mapmory.backend.mapsummary.infrastructure.MapSummaryCacheProperties;
+import com.mapmory.backend.mapsummary.infrastructure.RegionMapSummaryQueryResult;
+import com.mapmory.backend.mapsummary.infrastructure.RegionMapSummaryRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;

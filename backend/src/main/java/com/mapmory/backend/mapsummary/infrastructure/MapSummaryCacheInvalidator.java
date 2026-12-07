@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.cache;
+package com.mapmory.backend.mapsummary.infrastructure;
 
 import com.mapmory.backend.tag.TagChangedEvent;
 import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;

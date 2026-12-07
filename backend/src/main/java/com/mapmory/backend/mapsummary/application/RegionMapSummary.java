@@ -1,7 +1,6 @@
-package com.mapmory.backend.travelrecord.mapsummary;
+package com.mapmory.backend.mapsummary.application;
 
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
 
 /**
  * 지도에 칠할 지역 하나의 요약이다.

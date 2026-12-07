@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.policy;
+package com.mapmory.backend.mapsummary.application;
 
 public record LevelPolicy(long lowMaxRecordCount, long mediumMaxRecordCount) {
 

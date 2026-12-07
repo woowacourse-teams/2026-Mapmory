@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.policy;
+package com.mapmory.backend.mapsummary.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

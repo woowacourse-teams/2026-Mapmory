@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.repository;
+package com.mapmory.backend.mapsummary.infrastructure;
 
 public interface RegionMapSummaryQueryResult {
 
