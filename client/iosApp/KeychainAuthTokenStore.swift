@@ -6,11 +6,13 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
     private let service: String
     private let account = "guest_tokens"
     private let legacyKey: String
+    private let recoverySubjectKey: String
 
     init(apiBaseUrl: String) {
         let key = AuthEnvironmentKt.authTokenStorageKey(apiBaseUrl: apiBaseUrl)
         service = key == "production" ? "com.mapmory.ios.auth" : "com.mapmory.ios.auth.\(key)"
         legacyKey = key == "production" ? "mapmory_auth_tokens" : "mapmory_auth_tokens_\(key)"
+        recoverySubjectKey = key == "production" ? "mapmory_auth_recovery_subject" : "mapmory_auth_recovery_subject_\(key)"
         super.init()
     }
 
@@ -64,6 +66,25 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
         UserDefaults.standard.set(provider, forKey: legacyKey + "_session_provider")
     }
 
+    func readRecoverySubject() throws -> AuthRecoverySubjectRead {
+        AuthRecoverySubjectRead(subject: UserDefaults.standard.string(forKey: recoverySubjectKey))
+    }
+
+    func discardTokensForRecovery(subject: String) throws {
+        UserDefaults.standard.set(subject, forKey: recoverySubjectKey)
+        let status = SecItemDelete(baseQuery() as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: "Mapmory.AuthStorage", code: Int(status),
+                          userInfo: [NSLocalizedDescriptionKey: "만료된 로그인 정보를 삭제하지 못했습니다. 다시 시도해 주세요."])
+        }
+        UserDefaults.standard.removeObject(forKey: legacyKey)
+    }
+
+    func saveRecoveredTokens(tokens: AuthTokens) throws {
+        try save(tokens: tokens)
+        UserDefaults.standard.removeObject(forKey: recoverySubjectKey)
+    }
+
     func clear() throws {
         let status = SecItemDelete(baseQuery() as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
@@ -72,6 +93,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
         }
         UserDefaults.standard.removeObject(forKey: legacyKey)
         UserDefaults.standard.removeObject(forKey: legacyKey + "_session_provider")
+        UserDefaults.standard.removeObject(forKey: recoverySubjectKey)
     }
 
     private func loadFromKeychain() throws -> AuthTokens? {

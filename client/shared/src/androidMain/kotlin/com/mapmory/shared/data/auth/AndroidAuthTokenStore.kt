@@ -43,8 +43,22 @@ class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenSto
         }
     }
 
+    override fun readRecoverySubject() = AuthRecoverySubjectRead(preferences.getString(RecoverySubjectKey, null))
+
+    override fun discardTokensForRecovery(subject: String) {
+        check(preferences.edit().putString(RecoverySubjectKey, subject).remove(TokensKey).commit()) {
+            "복구에 필요한 계정 정보를 저장하지 못했습니다."
+        }
+    }
+
+    override fun saveRecoveredTokens(tokens: AuthTokens) {
+        check(preferences.edit().putString(TokensKey, tokens.toPayload()).remove(RecoverySubjectKey).commit()) {
+            "복구한 로그인 정보를 저장하지 못했습니다."
+        }
+    }
+
     override fun clear() {
-        check(preferences.edit().remove(TokensKey).commit()) {
+        check(preferences.edit().remove(TokensKey).remove(RecoverySubjectKey).commit()) {
             "인증 토큰을 삭제하지 못했습니다."
         }
         check(preferences.edit().remove(SessionProviderKey).commit()) {
@@ -64,3 +78,4 @@ private fun String.toAuthTokensOrNull(): AuthTokens? {
 private const val PreferencesName = "mapmory_auth"
 private const val TokensKey = "tokens"
 private const val SessionProviderKey = "session_provider"
+private const val RecoverySubjectKey = "recovery_subject"

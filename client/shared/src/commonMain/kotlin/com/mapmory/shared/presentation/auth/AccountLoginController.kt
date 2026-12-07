@@ -121,7 +121,7 @@ class AccountLoginController(
     ) {
         if (!mutableState.compareAndSet(mutableState.value.takeIf { !it.busy } ?: return, LoginUiState(busy = true))) return
         val expected = session.state.value.sessionProvider
-        if (expected == null || expected == MemberProvider.GUEST || expected.name != provider.name) {
+        if (expected == MemberProvider.GUEST || expected != null && expected.name != provider.name) {
             mutableState.value = LoginUiState(message = "현재 계정과 같은 로그인 방식을 확인할 수 없어요.")
             return
         }
@@ -170,21 +170,6 @@ class AccountLoginController(
                 } else finish("failure", "provider_auth", started, parameters,
                     "로그인 화면을 열지 못했어요. 다시 시도해 주세요.")
             }
-        }
-    }
-
-    fun retryExistingCredentials() {
-        if (!mutableState.compareAndSet(mutableState.value.takeIf { !it.busy } ?: return, LoginUiState(busy = true))) return
-        scope.launch {
-            val result = session.retryExistingCredentials()
-            result.fold(
-                { mutableState.value = LoginUiState(message = "저장된 연결을 확인했어요. 원래 작업을 다시 눌러 주세요.") },
-                { error -> mutableState.value = LoginUiState(message = when {
-                    error is MapmoryApiException && error.statusCode in 500..599 -> "서버에 연결할 수 없어요. 기존 기록은 이 기기에 보관되어 있어요. 연결을 확인하고 다시 시도해 주세요."
-                    error is MapmoryApiException && error.statusCode == 401 -> "저장된 연결을 복구하지 못했어요. 기록과 작성 내용은 보관 중이며 새 계정은 만들지 않았어요."
-                    else -> "기존 연결을 확인하지 못했어요. 기록과 작성 내용은 보관 중이에요. 연결을 확인하고 다시 시도해 주세요."
-                }) },
-            )
         }
     }
 

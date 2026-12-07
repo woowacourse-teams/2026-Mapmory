@@ -33,8 +33,6 @@ interface AccountSession {
     suspend fun login(provider: MemberProvider, idToken: String, recoverInvalidSession: Boolean = false): Result<AccountMember>
     suspend fun reauthenticateSameAccount(provider: MemberProvider, idToken: String): Result<AccountMember> =
         Result.failure(UnsupportedOperationException())
-    suspend fun retryExistingCredentials(): Result<Unit> =
-        Result.failure(UnsupportedOperationException())
     fun requestRecoveryPrompt() = Unit
     suspend fun resumeLogin(): Result<AccountMember>
     suspend fun leaveWithdrawalRecovery(): Result<Unit> = Result.failure(UnsupportedOperationException())
