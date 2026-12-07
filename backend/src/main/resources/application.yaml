@@ -142,6 +142,13 @@ travel-record:
     cache:
       maximum-weight: 50000
       time-to-live: 30m
+  statistics:
+    # 회원별 여행 통계를 서버 메모리에 둔다. 일지 생성·수정(사진 포함)·삭제가 커밋되면 그 회원 것을 지운다. 태그는 통계에 없다.
+    # 캐시가 켜진 상태에서 앱 열기 조회의 DB 시간 약 92%가 통계였다(dev 측정 2026-12-04). 쿼리는 인덱스만 읽지만 회원 데이터 양에 비례한다.
+    # TTL은 지도 요약·목록과 같은 30분. 상한은 항목 수다. 회원 1명에 항목 1개, 약 1~2KB라 1만 명 ≈ 10~20MB.
+    cache:
+      maximum-size: 10000
+      time-to-live: 30m
 
 place:
   # 회원별 한도. 서버 여러 대가 함께 세도록 DB(place_rate_limit_bucket)에서 센다.
@@ -169,6 +176,16 @@ upload:
   # 시간 한도(300장)는 몰아서 정리하는 사용자를 막아 없앴다(2026-11-12). 재시도로 다시 받은 URL도 같이 센다.
   rate-limit:
     files-per-member-per-day: 2000
+  # 기록 저장 때 사진이 S3에 있는지 확인(HEAD)하는 방식(ADR 0018, #480).
+  # 한 장씩 차례로 확인하면 dev에서 장당 약 20ms씩 늘어 100장이 2.2초였다(2026-12-01). 요청 하나에서 동시에 확인할 수를 concurrency로,
+  # 서버 전체 동시 확인 수를 max-in-flight로 묶는다. S3 연결 풀(SDK 기본 50)은 사진 정리 배치·공유 영상 업로드와 같이 쓴다.
+  # concurrency를 1로 두면 예전처럼 차례로 확인한다(재배포 없이 되돌릴 때).
+  # timeout은 사진 전체를 확인하는 한도다. 넘으면 기록을 저장하지 않고 503으로 끝낸다. Android 앱은 응답을 10초 기다리고(OkHttp 기본),
+  # 저장 요청을 보낸 뒤에는 자동 재시도하지 않는다. 앱이 먼저 끊고 서버가 저장하는 일을 막으려고 그보다 넉넉히 짧은 5초로 둔다.
+  verify:
+    concurrency: ${UPLOAD_VERIFY_CONCURRENCY:8}
+    max-in-flight: ${UPLOAD_VERIFY_MAX_IN_FLIGHT:32}
+    timeout: ${UPLOAD_VERIFY_TIMEOUT:5s}
   storage:
     s3:
       bucket: ${AWS_S3_BUCKET:mapmory-local}

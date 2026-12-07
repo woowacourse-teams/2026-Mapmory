@@ -12,6 +12,9 @@ import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
 import com.mapmory.backend.travelrecord.mapsummary.cache.MapSummaryCache;
 import com.mapmory.backend.travelrecord.mapsummary.cache.MapSummaryCacheProperties;
 import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
+import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCache;
+import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCacheProperties;
+import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
@@ -35,6 +38,8 @@ class DeploymentCacheTest {
             new TravelRecordListCacheProperties(100, Duration.ofMinutes(30)), registry, control);
     private final MapSummaryCache mapCache = new MapSummaryCache(
             new MapSummaryCacheProperties(100, Duration.ofMinutes(30)), registry, control);
+    private final TravelStatisticsCache statisticsCache = new TravelStatisticsCache(
+            new TravelStatisticsCacheProperties(100, Duration.ofMinutes(30)), registry, control);
 
     @ParameterizedTest
     @EnumSource(CacheType.class)
@@ -87,16 +92,19 @@ class DeploymentCacheTest {
     }
 
     @Test
-    @DisplayName("하나의 명령으로 두 캐시의 모드를 함께 바꾼다")
-    void changesBothCachesTogether() {
+    @DisplayName("하나의 명령으로 모든 캐시의 모드를 함께 바꾼다")
+    void changesAllCachesTogether() {
         AtomicLong loads = new AtomicLong();
         get(CacheType.LIST, loads::incrementAndGet);
         get(CacheType.MAP, loads::incrementAndGet);
+        get(CacheType.STATISTICS, loads::incrementAndGet);
         endpoint.changeMode(BYPASS);
-        assertThat(get(CacheType.LIST, loads::incrementAndGet)).isEqualTo(3);
-        assertThat(get(CacheType.MAP, loads::incrementAndGet)).isEqualTo(4);
-        assertThat(get(CacheType.LIST, loads::incrementAndGet)).isEqualTo(5);
-        assertThat(get(CacheType.MAP, loads::incrementAndGet)).isEqualTo(6);
+        assertThat(get(CacheType.LIST, loads::incrementAndGet)).isEqualTo(4);
+        assertThat(get(CacheType.MAP, loads::incrementAndGet)).isEqualTo(5);
+        assertThat(get(CacheType.STATISTICS, loads::incrementAndGet)).isEqualTo(6);
+        assertThat(get(CacheType.LIST, loads::incrementAndGet)).isEqualTo(7);
+        assertThat(get(CacheType.MAP, loads::incrementAndGet)).isEqualTo(8);
+        assertThat(get(CacheType.STATISTICS, loads::incrementAndGet)).isEqualTo(9);
     }
 
     @Test
@@ -129,6 +137,8 @@ class DeploymentCacheTest {
             case MAP -> mapCache.get(1L, null, null, () -> List.of(new RegionMapSummary(
                     1L, null, "KR", RegionType.COUNTRY, "대한민국", loader.getAsLong(), MapColorLevel.LOW)))
                     .getFirst().recordCount();
+            case STATISTICS -> statisticsCache.get(1L, () -> new TravelStatistics(
+                    loader.getAsLong(), 0, 0, 0, List.of(), List.of())).recordCount();
         };
     }
 
@@ -140,5 +150,5 @@ class DeploymentCacheTest {
         return new TravelRecordListPage(List.of(), 0, 20, count, 1, false);
     }
 
-    enum CacheType { LIST, MAP }
+    enum CacheType { LIST, MAP, STATISTICS }
 }

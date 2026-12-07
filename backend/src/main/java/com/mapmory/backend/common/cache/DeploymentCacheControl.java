@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** 배포 중 두 로컬 캐시가 함께 사용할 모드와 세대. 프로세스마다 따로 제어한다. */
+/** 배포 중 로컬 캐시들(지도 요약, 일지 목록, 여행 통계)이 함께 사용할 모드와 세대. 프로세스마다 따로 제어한다. */
 @Component
 public class DeploymentCacheControl {
 
