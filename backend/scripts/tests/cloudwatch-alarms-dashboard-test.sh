@@ -302,8 +302,8 @@ fi
 # 6-4. 캐시 적중률은 hit+miss가 0이면 빈칸이다. 0/0을 그리면 NaN이 되어 경고 표시가 뜬다.
 ratio_expressions=$(jq -r '.widgets[] | select(.properties.title == "캐시 적중률 (%)") | .properties.metrics[][0] | select(.visible != false) | .expression' \
   "${CLOUDWATCH_DIR}/dashboard.json.tmpl")
-if [[ $(grep -c . <<< "$ratio_expressions") == 2 ]] \
-  && ! grep -vqE '^IF\(FILL\(h[12], 0\) \+ FILL\(m[12], 0\) > 0, 100 \* FILL\(h[12], 0\) / \(FILL\(h[12], 0\) \+ FILL\(m[12], 0\)\)\)$' <<< "$ratio_expressions"; then
+if [[ $(grep -c . <<< "$ratio_expressions") == 3 ]] \
+  && ! grep -vqE '^IF\(FILL\(h[123], 0\) \+ FILL\(m[123], 0\) > 0, 100 \* FILL\(h[123], 0\) / \(FILL\(h[123], 0\) \+ FILL\(m[123], 0\)\)\)$' <<< "$ratio_expressions"; then
   pass "캐시 적중률은 분모가 0이면 값을 내지 않는다"
 else
   printf '%s\n' "$ratio_expressions"
@@ -357,7 +357,7 @@ fi
 reset_fake; FAKE_DB_ID=mapmory-db
 if run dashboard.sh prod --yes --db-id mapmory-db \
   && grep -qF '"mapmory-db"' "${WORK_DIR}/log/dashboard" \
-  && ! grep -qF 'mapmory-prod-db' "${WORK_DIR}/log/dashboard" \
+  && ! grep -qF '"mapmory-prod-db"' "${WORK_DIR}/log/dashboard" \
   && grep -qF -- '--db-instance-identifier mapmory-db' "${WORK_DIR}/log/calls"; then
   pass "--db-id로 준 RDS를 확인하고 대시보드의 RDS 위젯에 넣는다"
 else
@@ -396,8 +396,8 @@ fi
 
 # 6-13. 캐시 적중률 패널에 통계 캐시(travelStatistics, #786)의 적중률이 있다.
 cache_widget=$(jq -c '.widgets[] | select(.properties.title == "캐시 적중률 (%)")' "${CLOUDWATCH_DIR}/dashboard.json.tmpl")
-statistics_hit=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\\\"travelStatistics\\\" result=\\\"hit\\\"")) | .id' <<< "$cache_widget")
-statistics_miss=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\\\"travelStatistics\\\" result=\\\"miss\\\"")) | .id' <<< "$cache_widget")
+statistics_hit=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\"travelStatistics\" result=\"hit\"")) | .id' <<< "$cache_widget")
+statistics_miss=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\"travelStatistics\" result=\"miss\"")) | .id' <<< "$cache_widget")
 if [[ -n $statistics_hit && -n $statistics_miss ]] \
   && jq -e --arg hit "$statistics_hit" --arg miss "$statistics_miss" \
     'any(.properties.metrics[][0]; .visible != false and ((.expression // "") | contains($hit) and contains($miss)))' \
