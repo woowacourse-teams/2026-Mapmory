@@ -1,7 +1,7 @@
 package com.mapmory.backend.group.application;
 
 import com.mapmory.backend.group.domain.GroupSummary;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 
 /**
  * 내 그룹 목록 한 줄과 그 대표 사진.

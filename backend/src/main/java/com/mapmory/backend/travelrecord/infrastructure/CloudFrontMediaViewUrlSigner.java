@@ -1,7 +1,8 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.infrastructure;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.net.URI;
 import java.security.PrivateKey;
 import java.time.Clock;
