@@ -73,6 +73,13 @@ public class OrphanedMediaCleanup {
         return orphanedMediaRepository.count();
     }
 
+    /**
+     * @return 지워도 되는 시각이 지났는데 큐에 남은 키 수. 0보다 크면 지우지 못하는 키가 있다는 뜻이다. (#822)
+     */
+    public long overdue() {
+        throw new UnsupportedOperationException("#822 구현 전");
+    }
+
     private int cleanUp(List<String> keys) {
         Set<String> inUse = new HashSet<>(travelRecordRepository.findObjectKeysIn(keys));
         inUse.addAll(travelRecordRepository.findThumbKeysIn(keys));
