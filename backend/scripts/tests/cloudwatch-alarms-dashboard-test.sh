@@ -353,6 +353,60 @@ else
   fail "대시보드 EC2 CPU steal 패널이 전체 CPU steal을 1분 최댓값으로 그린다"
 fi
 
+# 6-9. RDS 이름이 mapmory-<env>-db가 아닌 환경(prod는 mapmory-db)은 --db-id로 준다(#819).
+reset_fake; FAKE_DB_ID=mapmory-db
+if run dashboard.sh prod --yes --db-id mapmory-db \
+  && grep -qF '"mapmory-db"' "${WORK_DIR}/log/dashboard" \
+  && ! grep -qF 'mapmory-prod-db' "${WORK_DIR}/log/dashboard" \
+  && grep -qF -- '--db-instance-identifier mapmory-db' "${WORK_DIR}/log/calls"; then
+  pass "--db-id로 준 RDS를 확인하고 대시보드의 RDS 위젯에 넣는다"
+else
+  fail "--db-id로 준 RDS를 확인하고 대시보드의 RDS 위젯에 넣는다"
+fi
+
+# 6-10. --db-id가 없으면 지금처럼 mapmory-<env>-db를 쓴다.
+reset_fake
+if run dashboard.sh dev --yes \
+  && grep -qF '"mapmory-dev-db"' "${WORK_DIR}/log/dashboard" \
+  && grep -qF -- '--db-instance-identifier mapmory-dev-db' "${WORK_DIR}/log/calls"; then
+  pass "--db-id가 없으면 mapmory-<env>-db를 쓴다"
+else
+  fail "--db-id가 없으면 mapmory-<env>-db를 쓴다"
+fi
+
+# 6-11. --db-id 뒤에 값이 없으면 멈춘다(--name-tag와 같은 방식).
+reset_fake
+if ! run dashboard.sh prod --yes --db-id < /dev/null \
+  && [[ ! -f ${WORK_DIR}/log/dashboard ]] \
+  && grep -qF -- '--db-id 뒤에 값이 필요합니다' "${WORK_DIR}/log/stderr"; then
+  pass "--db-id 뒤에 값이 없으면 멈춘다"
+else
+  fail "--db-id 뒤에 값이 없으면 멈춘다"
+fi
+
+# 6-12. --db-id로 준 RDS가 없으면 대시보드를 만들지 않는다.
+reset_fake; FAKE_DB_ID="None"
+if ! run dashboard.sh prod --yes --db-id mapmory-db < /dev/null \
+  && [[ ! -f ${WORK_DIR}/log/dashboard ]] \
+  && grep -qF "RDS 인스턴스 'mapmory-db'" "${WORK_DIR}/log/stderr"; then
+  pass "--db-id로 준 RDS가 없으면 대시보드를 만들지 않는다"
+else
+  fail "--db-id로 준 RDS가 없으면 대시보드를 만들지 않는다"
+fi
+
+# 6-13. 캐시 적중률 패널에 통계 캐시(travelStatistics, #786)의 적중률이 있다.
+cache_widget=$(jq -c '.widgets[] | select(.properties.title == "캐시 적중률 (%)")' "${CLOUDWATCH_DIR}/dashboard.json.tmpl")
+statistics_hit=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\\\"travelStatistics\\\" result=\\\"hit\\\"")) | .id' <<< "$cache_widget")
+statistics_miss=$(jq -r '.properties.metrics[][0] | select((.expression // "") | contains("cache=\\\"travelStatistics\\\" result=\\\"miss\\\"")) | .id' <<< "$cache_widget")
+if [[ -n $statistics_hit && -n $statistics_miss ]] \
+  && jq -e --arg hit "$statistics_hit" --arg miss "$statistics_miss" \
+    'any(.properties.metrics[][0]; .visible != false and ((.expression // "") | contains($hit) and contains($miss)))' \
+    <<< "$cache_widget" > /dev/null; then
+  pass "캐시 적중률 패널에 통계 캐시 적중률이 있다"
+else
+  fail "캐시 적중률 패널에 통계 캐시 적중률이 있다"
+fi
+
 # 7. 공개 저장소에 계정 번호·인스턴스 ID·계정이 박힌 ARN을 남기지 않는다.
 leaks=$(grep -rnE '[0-9]{12}|i-[0-9a-f]{8,}|arn:aws:[a-z0-9-]+:[a-z0-9-]*:[0-9]' "${BACKEND_DIR}/observability" || true)
 if [[ -z $leaks ]]; then
