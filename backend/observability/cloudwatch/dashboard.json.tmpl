@@ -1681,6 +1681,32 @@
               "id": "e2",
               "region": "ap-northeast-2"
             }
+          ],
+          [
+            {
+              "expression": "SUM(SEARCH('Namespace=\"Mapmory/Backend\" MetricName=\"cache_gets_total\" environment=\"${ENV}\" cache=\"travelStatistics\" result=\"hit\"', 'Sum', 300))",
+              "label": "travelStatistics hit",
+              "id": "h3",
+              "visible": false,
+              "region": "ap-northeast-2"
+            }
+          ],
+          [
+            {
+              "expression": "SUM(SEARCH('Namespace=\"Mapmory/Backend\" MetricName=\"cache_gets_total\" environment=\"${ENV}\" cache=\"travelStatistics\" result=\"miss\"', 'Sum', 300))",
+              "label": "travelStatistics miss",
+              "id": "m3",
+              "visible": false,
+              "region": "ap-northeast-2"
+            }
+          ],
+          [
+            {
+              "expression": "IF(FILL(h3, 0) + FILL(m3, 0) > 0, 100 * FILL(h3, 0) / (FILL(h3, 0) + FILL(m3, 0)))",
+              "label": "travelStatistics 적중률 (%)",
+              "id": "e3",
+              "region": "ap-northeast-2"
+            }
           ]
         ],
         "view": "timeSeries",

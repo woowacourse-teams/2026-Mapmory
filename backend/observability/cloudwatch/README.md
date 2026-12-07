@@ -36,13 +36,14 @@ jq --version || sudo dnf install -y jq
 ./dashboard.sh dev
 ```
 
-prod는 `dev` 자리에 `prod`를 쓴다. 순서는 `alarms.sh` → `dashboard.sh`다. 대시보드의 알람 위젯이 알람을 가리키기 때문이다.
+prod는 `dev` 자리에 `prod`를 쓴다. prod RDS는 이름이 `mapmory-db`라 대시보드는 `./dashboard.sh prod --db-id mapmory-db`로 만든다. 순서는 `alarms.sh` → `dashboard.sh`다. 대시보드의 알람 위젯이 알람을 가리키기 때문이다.
 
 | 옵션 | 뜻 |
 |---|---|
 | `--dry-run` | AWS에서 읽기만 하고 쓰지 않는다. 만들 내용을 출력한다 |
 | `--yes` | 확인을 묻지 않는다 |
 | `--name-tag <값>` | EC2를 찾을 Name 태그. 기본값은 `ec2-mapmory-<env>-new` |
+| `--db-id <값>` | (`dashboard.sh`) RDS 식별자. 기본값은 `mapmory-<env>-db`. 있는지 확인한 뒤 쓴다 |
 
 다음 경우에는 아무것도 쓰지 않고 멈춘다.
 - Name 태그가 같고 실행 중인 인스턴스가 0개거나 2개 이상이다
