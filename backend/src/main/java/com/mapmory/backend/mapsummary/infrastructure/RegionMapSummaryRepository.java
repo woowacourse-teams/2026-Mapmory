@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.repository;
+package com.mapmory.backend.mapsummary.infrastructure;
 
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import java.util.List;

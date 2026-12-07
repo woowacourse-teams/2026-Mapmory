@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.service;
+package com.mapmory.backend.mapsummary.application;
 
 import com.mapmory.backend.common.monitoring.MonitoredOperation;
 import com.mapmory.backend.common.monitoring.OperationTimer;
@@ -6,11 +6,9 @@ import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.application.RegionResolver;
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.tag.TagService;
-import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
-import com.mapmory.backend.travelrecord.mapsummary.cache.MapSummaryCache;
-import com.mapmory.backend.travelrecord.mapsummary.policy.LevelPolicy;
-import com.mapmory.backend.travelrecord.mapsummary.repository.RegionMapSummaryQueryResult;
-import com.mapmory.backend.travelrecord.mapsummary.repository.RegionMapSummaryRepository;
+import com.mapmory.backend.mapsummary.infrastructure.MapSummaryCache;
+import com.mapmory.backend.mapsummary.infrastructure.RegionMapSummaryQueryResult;
+import com.mapmory.backend.mapsummary.infrastructure.RegionMapSummaryRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 

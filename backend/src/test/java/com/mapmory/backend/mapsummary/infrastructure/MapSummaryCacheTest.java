@@ -1,12 +1,12 @@
-package com.mapmory.backend.travelrecord.mapsummary.cache;
+package com.mapmory.backend.mapsummary.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.common.cache.DeploymentCacheEndpoint;
-import com.mapmory.backend.travelrecord.mapsummary.RegionMapSummary;
-import com.mapmory.backend.travelrecord.mapsummary.policy.MapColorLevel;
+import com.mapmory.backend.mapsummary.application.RegionMapSummary;
+import com.mapmory.backend.mapsummary.application.MapColorLevel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;

@@ -1,11 +1,11 @@
-package com.mapmory.backend.travelrecord.mapsummary.controller;
+package com.mapmory.backend.mapsummary.web;
 
 import com.mapmory.backend.auth.security.LoginMember;
 import com.mapmory.backend.common.dto.ApiResponse;
 import com.mapmory.backend.member.Member;
-import com.mapmory.backend.travelrecord.mapsummary.dto.MapSummaryRegionResponse;
-import com.mapmory.backend.travelrecord.mapsummary.dto.RegionMapSummaryResponse;
-import com.mapmory.backend.travelrecord.mapsummary.service.RegionMapSummaryService;
+import com.mapmory.backend.mapsummary.web.dto.MapSummaryRegionResponse;
+import com.mapmory.backend.mapsummary.web.dto.RegionMapSummaryResponse;
+import com.mapmory.backend.mapsummary.application.RegionMapSummaryService;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
 import org.springframework.validation.annotation.Validated;

@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.mapsummary.policy;
+package com.mapmory.backend.mapsummary.application;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
