@@ -1,6 +1,6 @@
 package com.mapmory.backend.travelrecord.api;
 
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.time.LocalDate;
 import java.util.List;
 

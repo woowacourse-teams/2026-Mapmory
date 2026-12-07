@@ -18,7 +18,7 @@ import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.dto.ApiResponse;
 import com.mapmory.backend.common.handler.ValidationExceptionHandler;
 import com.mapmory.backend.member.Member;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.travelrecord.application.MediaView;

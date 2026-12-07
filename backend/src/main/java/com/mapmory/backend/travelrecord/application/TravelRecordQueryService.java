@@ -1,7 +1,6 @@
 package com.mapmory.backend.travelrecord.application;
 
-import com.mapmory.backend.recordmedia.ExpiringUrl;
-import com.mapmory.backend.recordmedia.RecordMediaUrlService;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.travelrecord.api.MemberRecordCount;
 import com.mapmory.backend.travelrecord.api.OwnedRecord;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
@@ -16,6 +15,7 @@ import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.infrastructure.AdminRecordReader;
 import com.mapmory.backend.travelrecord.infrastructure.RecordMediaCounter;
+import com.mapmory.backend.travelrecord.infrastructure.RecordMediaUrlService;
 import com.mapmory.backend.travelrecord.infrastructure.RegionRecordCounter;
 import java.time.LocalDateTime;
 import java.util.Collection;

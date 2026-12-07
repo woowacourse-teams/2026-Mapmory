@@ -1,4 +1,4 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.api;
 
 import java.net.URI;
 import java.time.Duration;

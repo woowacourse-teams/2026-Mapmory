@@ -1,8 +1,9 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
