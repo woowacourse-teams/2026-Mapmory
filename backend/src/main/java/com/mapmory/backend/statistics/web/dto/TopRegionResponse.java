@@ -1,7 +1,7 @@
-package com.mapmory.backend.travelrecord.statistics.dto;
+package com.mapmory.backend.statistics.web.dto;
 
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.statistics.model.TopRegionStatistics;
+import com.mapmory.backend.statistics.application.TopRegionStatistics;
 
 public record TopRegionResponse(
         Long regionId,

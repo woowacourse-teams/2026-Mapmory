@@ -1,10 +1,10 @@
-package com.mapmory.backend.travelrecord.statistics.cache;
+package com.mapmory.backend.statistics.infrastructure;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.common.cache.MemberCacheGenerations;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
+import com.mapmory.backend.statistics.application.TravelStatistics;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.cache.CaffeineCacheMetrics;
 import java.util.function.Supplier;

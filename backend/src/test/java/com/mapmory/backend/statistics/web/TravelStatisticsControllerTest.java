@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.controller;
+package com.mapmory.backend.statistics.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
@@ -13,9 +13,9 @@ import com.mapmory.backend.auth.token.jwt.JwtProvider;
 import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.statistics.model.TopRegionStatistics;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
-import com.mapmory.backend.travelrecord.statistics.service.TravelStatisticsService;
+import com.mapmory.backend.statistics.application.TopRegionStatistics;
+import com.mapmory.backend.statistics.application.TravelStatistics;
+import com.mapmory.backend.statistics.application.TravelStatisticsService;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.UUID;

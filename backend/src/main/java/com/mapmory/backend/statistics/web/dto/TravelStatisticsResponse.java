@@ -1,6 +1,6 @@
-package com.mapmory.backend.travelrecord.statistics.dto;
+package com.mapmory.backend.statistics.web.dto;
 
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
+import com.mapmory.backend.statistics.application.TravelStatistics;
 import java.util.List;
 
 public record TravelStatisticsResponse(

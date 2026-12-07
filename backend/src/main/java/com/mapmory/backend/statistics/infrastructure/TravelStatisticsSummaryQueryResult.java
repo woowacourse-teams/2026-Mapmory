@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.repository;
+package com.mapmory.backend.statistics.infrastructure;
 
 public interface TravelStatisticsSummaryQueryResult {
 

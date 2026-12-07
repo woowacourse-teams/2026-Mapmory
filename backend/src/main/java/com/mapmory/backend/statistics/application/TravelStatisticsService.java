@@ -1,14 +1,12 @@
-package com.mapmory.backend.travelrecord.statistics.service;
+package com.mapmory.backend.statistics.application;
 
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionType;
-import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCache;
-import com.mapmory.backend.travelrecord.statistics.model.TopRegionStatistics;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
-import com.mapmory.backend.travelrecord.statistics.repository.TopRegionQueryResult;
-import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsRepository;
-import com.mapmory.backend.travelrecord.statistics.repository.TravelStatisticsSummaryQueryResult;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsCache;
+import com.mapmory.backend.statistics.infrastructure.TopRegionQueryResult;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsRepository;
+import com.mapmory.backend.statistics.infrastructure.TravelStatisticsSummaryQueryResult;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;

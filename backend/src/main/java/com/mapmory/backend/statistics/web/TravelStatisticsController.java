@@ -1,11 +1,11 @@
-package com.mapmory.backend.travelrecord.statistics.controller;
+package com.mapmory.backend.statistics.web;
 
 import com.mapmory.backend.auth.security.LoginMember;
 import com.mapmory.backend.common.dto.ApiResponse;
 import com.mapmory.backend.member.Member;
-import com.mapmory.backend.travelrecord.statistics.dto.TravelStatisticsResponse;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
-import com.mapmory.backend.travelrecord.statistics.service.TravelStatisticsService;
+import com.mapmory.backend.statistics.web.dto.TravelStatisticsResponse;
+import com.mapmory.backend.statistics.application.TravelStatistics;
+import com.mapmory.backend.statistics.application.TravelStatisticsService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
