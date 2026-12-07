@@ -5,7 +5,7 @@ import com.mapmory.backend.group.domain.GroupSummary;
 import com.mapmory.backend.group.domain.TravelGroup;
 import com.mapmory.backend.group.domain.TravelGroupRepository;
 import com.mapmory.backend.member.api.MemberQuery;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;

@@ -1,5 +1,6 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.infrastructure;
 
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import org.springframework.stereotype.Service;
 
 /**
