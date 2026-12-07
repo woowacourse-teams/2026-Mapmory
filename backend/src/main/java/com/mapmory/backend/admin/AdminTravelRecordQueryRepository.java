@@ -1,5 +1,6 @@
-package com.mapmory.backend.travelrecord.domain;
+package com.mapmory.backend.admin;
 
+import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -15,7 +16,7 @@ import org.springframework.data.repository.query.Param;
  * <p>여행 기록 애그리거트의 상태를 바꾸지 않고 읽기만 하므로(개수 집계, 회원별 기록·사진 수 목록),
  * ADR 0017 결정 3의 조회 전용 리포지토리 예외에 따라 TravelRecordRepository와 따로 둔다.
  * 쓰기 메서드가 없도록 JpaRepository가 아닌 Repository를 상속한다.
- * 애그리거트 내부 엔티티(RecordMedia)를 쿼리하므로 travelrecord 패키지에 둔다.
+ * 관리자 화면만 쓰므로 admin 패키지에 둔다.
  */
 public interface AdminTravelRecordQueryRepository extends Repository<TravelRecord, Long> {
 

@@ -9,7 +9,7 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.time.ServiceTime;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.travelrecord.domain.AdminTravelRecordQueryRepository;
+import com.mapmory.backend.admin.AdminTravelRecordQueryRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
