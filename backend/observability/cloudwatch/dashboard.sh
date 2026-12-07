@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dashboard.json.tmpl을 채워 mapmory-<env>-v2 대시보드를 만들거나 덮어쓴다.
 #
-#   ./dashboard.sh <dev|prod> [--dry-run] [--yes] [--name-tag <EC2 Name 태그>]
+#   ./dashboard.sh <dev|prod> [--dry-run] [--yes] [--name-tag <EC2 Name 태그>] [--db-id <RDS 식별자>]
 #
 # 알람 위젯이 알람을 가리키므로 alarms.sh를 먼저 실행한다.
 set -euo pipefail
@@ -47,7 +47,7 @@ main() {
 
   local account instance_id disk device fstype db_id body result name
   name="mapmory-${ENV_NAME}-v2"
-  db_id="mapmory-${ENV_NAME}-db"
+  db_id=${DB_ID:-mapmory-${ENV_NAME}-db}
   account=$(account_id)
   instance_id=$(find_instance_id)
   disk=$(find_root_disk "$instance_id")

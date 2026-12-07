@@ -11,6 +11,8 @@ ENV_NAME=""
 DRY_RUN=false
 ASSUME_YES=false
 NAME_TAG=""
+# dashboard.sh의 RDS 식별자. 비면 mapmory-<env>-db다(prod RDS는 mapmory-db라 --db-id로 준다, #819).
+DB_ID=""
 
 log() {
   printf '[cloudwatch] %s\n' "$*" >&2
@@ -22,10 +24,11 @@ die() {
 }
 
 usage() {
-  printf '사용법: %s <dev|prod> [--dry-run] [--yes] [--name-tag <EC2 Name 태그>]\n' "$(basename "$0")" >&2
+  printf '사용법: %s <dev|prod> [--dry-run] [--yes] [--name-tag <EC2 Name 태그>] [--db-id <RDS 식별자>]\n' "$(basename "$0")" >&2
   printf '  --dry-run   AWS에 쓰지 않고 만들 내용만 출력한다(읽기는 한다).\n' >&2
   printf '  --yes       실행 전 확인을 묻지 않는다.\n' >&2
   printf '  --name-tag  EC2를 찾을 Name 태그. 기본값은 ec2-mapmory-<env>-new.\n' >&2
+  printf '  --db-id     (dashboard.sh) RDS 식별자. 기본값은 mapmory-<env>-db.\n' >&2
 }
 
 parse_args() {
@@ -40,6 +43,12 @@ parse_args() {
       --name-tag)
         (($# >= 2)) || { usage; die "--name-tag 뒤에 값이 필요합니다."; }
         NAME_TAG=$2
+        shift
+        ;;
+      --db-id)
+        (($# >= 2)) || { usage; die "--db-id 뒤에 값이 필요합니다."; }
+        # shellcheck disable=SC2034 # dashboard.sh가 쓴다.
+        DB_ID=$2
         shift
         ;;
       -h|--help) usage; exit 0 ;;
