@@ -7,10 +7,14 @@ import com.mapmory.backend.group.domain.AlbumRepository;
 import com.mapmory.backend.group.exception.GroupErrorCode;
 import com.mapmory.backend.member.api.MemberQuery;
 import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
+import com.mapmory.backend.travelrecord.api.RecordSnapshot;
 import com.mapmory.backend.travelrecord.api.RecordView;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -26,11 +30,16 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 앨범 목록과 상세(T5). 남의 기록은 여행 기록 창구로, 닉네임은 회원 창구로 읽는다(ADR 0022 결정 5).
  * 두 조회 모두 앨범·기록 수와 상관없이 쿼리 수가 일정하다. 기록과 닉네임은 한 번에 묶어 읽는다.
+ *
+ * <p>상세의 사진 주소 서명(CloudFront RSA)은 DB가 필요 없으므로, 읽기 트랜잭션에서 데이터만 읽고 커넥션을 돌려준 뒤 한다(#802).
+ * 기록 목록의 {@code TravelRecordAssembler.signThumbnails}와 같은 방식이다.
  *
  * <p>album_entry.travel_record_id에는 FK가 없고 기록 삭제 연쇄(T7)가 아직 없어서, 지워진 기록을 가리키는 항목이 남을 수 있다.
  * 창구가 돌려주지 않은 기록은 응답에서 뺀다.
@@ -48,15 +57,18 @@ public class AlbumQueryService {
     private final GroupMembership groupMembership;
     private final TravelRecordQuery travelRecordQuery;
     private final MemberQuery memberQuery;
+    private final TransactionTemplate readOnlyTransactionTemplate;
 
     public AlbumQueryService(AlbumRepository albumRepository, SocialMemberGuard socialMemberGuard,
                              GroupMembership groupMembership, TravelRecordQuery travelRecordQuery,
-                             MemberQuery memberQuery) {
+                             MemberQuery memberQuery, PlatformTransactionManager transactionManager) {
         this.albumRepository = albumRepository;
         this.socialMemberGuard = socialMemberGuard;
         this.groupMembership = groupMembership;
         this.travelRecordQuery = travelRecordQuery;
         this.memberQuery = memberQuery;
+        this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
+        this.readOnlyTransactionTemplate.setReadOnly(true);
     }
 
     /**
@@ -92,23 +104,36 @@ public class AlbumQueryService {
 
     /**
      * 기록 수와 상관없이 쿼리 6번이다. 소셜 회원 확인, 멤버 확인, 앨범과 항목, 기록과 사진(창구 2번), 닉네임.
+     * 사진 주소는 트랜잭션이 끝난 뒤 서명한다.
      */
-    @Transactional(readOnly = true)
     public AlbumDetail detail(Long memberId, Long groupId, Long albumId) {
-        socialMemberGuard.require(memberId);
-        groupMembership.validateMember(groupId, memberId);
-        Album album = albumRepository.findByIdAndGroupId(albumId, groupId)
-                .orElseThrow(() -> new BusinessException(GroupErrorCode.ALBUM_NOT_FOUND));
-        return detailOf(album, memberId);
+        UnsignedDetail unsigned = readOnlyTransactionTemplate.execute(status -> {
+            socialMemberGuard.require(memberId);
+            groupMembership.validateMember(groupId, memberId);
+            return unsignedDetailOf(findAlbum(albumId, groupId), memberId);
+        });
+        return sign(unsigned);
     }
 
     /**
-     * 이미 읽은 앨범으로 상세를 만든다. 앨범 쓰기가 같은 트랜잭션에서 응답을 만들 때 쓴다. 멤버인지는 부르는 쪽이 확인한다.
+     * 앨범 쓰기가 커밋된 뒤 응답을 만든다. 멤버인지는 쓰기가 그룹 잠금 아래에서 이미 확인했다.
+     * 그 사이 앨범이 지워졌으면(마지막 멤버가 나감) ALBUM_NOT_FOUND다(#800). 사진 주소는 트랜잭션이 끝난 뒤 서명한다.
      */
-    @Transactional(readOnly = true)
-    public AlbumDetail detailOf(Album album, Long memberId) {
-        Map<Long, RecordView> records = travelRecordQuery.viewsOf(album.travelRecordIds()).stream()
-                .collect(Collectors.toMap(RecordView::id, Function.identity()));
+    public AlbumDetail detailAfterWrite(Long memberId, Long groupId, Long albumId) {
+        UnsignedDetail unsigned = readOnlyTransactionTemplate.execute(
+                status -> unsignedDetailOf(findAlbum(albumId, groupId), memberId));
+        return sign(unsigned);
+    }
+
+    private Album findAlbum(Long albumId, Long groupId) {
+        return albumRepository.findByIdAndGroupId(albumId, groupId)
+                .orElseThrow(() -> new BusinessException(GroupErrorCode.ALBUM_NOT_FOUND));
+    }
+
+    // 트랜잭션 안에서 부른다. 서명 말고는 상세를 모두 만든다.
+    private UnsignedDetail unsignedDetailOf(Album album, Long memberId) {
+        Map<Long, RecordSnapshot> records = travelRecordQuery.snapshotsOf(album.travelRecordIds()).stream()
+                .collect(Collectors.toMap(RecordSnapshot::id, Function.identity()));
         // 여행 순서로 읽히게 기록의 시작일 순이다. 시작일이 같으면 담은 순서다(정렬이 안정적이다).
         List<AlbumEntry> entries = album.getEntries().stream()
                 .filter(entry -> records.containsKey(entry.getTravelRecordId()))
@@ -120,25 +145,55 @@ public class AlbumQueryService {
         entries.forEach(entry -> memberIds.add(entry.getMemberId()));
         Map<Long, String> nicknames = memberQuery.nicknamesOf(memberIds);
 
-        List<AlbumDetail.Entry> entryViews = entries.stream()
-                .map(entry -> new AlbumDetail.Entry(
+        List<UnsignedEntry> entryViews = entries.stream()
+                .map(entry -> new UnsignedEntry(
                         records.get(entry.getTravelRecordId()),
                         contributor(entry.getMemberId(), nicknames, memberId),
                         entry.getCreatedAt()))
                 .toList();
-        List<RecordView> shown = entryViews.stream().map(AlbumDetail.Entry::record).toList();
+        List<RecordSnapshot> shown = entryViews.stream().map(UnsignedEntry::record).toList();
 
-        return new AlbumDetail(
+        return new UnsignedDetail(
                 album.getId(),
                 album.getGroupId(),
                 album.getName(),
                 album.getRegion(),
-                shown.stream().map(RecordView::startDate).min(Comparator.naturalOrder()).orElse(null),
+                shown.stream().map(RecordSnapshot::startDate).min(Comparator.naturalOrder()).orElse(null),
                 shown.stream().map(AlbumQueryService::lastDay).max(Comparator.naturalOrder()).orElse(null),
                 contributor(album.getOpenerMemberId(), nicknames, memberId),
                 album.travelRecordIdsOf(memberId).stream().filter(records::containsKey).toList(),
                 entryViews
         );
+    }
+
+    // 트랜잭션 밖에서 부른다. 기록마다 사진 주소를 서명해 상세를 마친다.
+    private AlbumDetail sign(UnsignedDetail unsigned) {
+        List<RecordView> signed = travelRecordQuery.sign(
+                unsigned.entries().stream().map(UnsignedEntry::record).toList());
+        List<AlbumDetail.Entry> entries = new ArrayList<>(signed.size());
+        for (int i = 0; i < signed.size(); i++) {
+            UnsignedEntry entry = unsigned.entries().get(i);
+            entries.add(new AlbumDetail.Entry(signed.get(i), entry.owner(), entry.addedAt()));
+        }
+        return new AlbumDetail(
+                unsigned.id(),
+                unsigned.groupId(),
+                unsigned.name(),
+                unsigned.region(),
+                unsigned.startDate(),
+                unsigned.endDate(),
+                unsigned.opener(),
+                unsigned.myTravelRecordIds(),
+                entries
+        );
+    }
+
+    private record UnsignedDetail(Long id, Long groupId, String name, Region region, LocalDate startDate,
+                                  LocalDate endDate, AlbumDetail.Contributor opener, List<Long> myTravelRecordIds,
+                                  List<UnsignedEntry> entries) {
+    }
+
+    private record UnsignedEntry(RecordSnapshot record, AlbumDetail.Contributor owner, LocalDateTime addedAt) {
     }
 
     /**
@@ -228,7 +283,7 @@ public class AlbumQueryService {
     }
 
     // 종료일이 없는 기록(당일 여행)은 시작일에 끝난다.
-    private static LocalDate lastDay(RecordView record) {
+    private static LocalDate lastDay(RecordSnapshot record) {
         return Objects.requireNonNullElse(record.endDate(), record.startDate());
     }
 }

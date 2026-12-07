@@ -84,7 +84,9 @@ public class GroupInvitationService {
      */
     public GroupDetail accept(Long memberId, String tokenOrCode) {
         try {
-            return transactionTemplate.execute(status -> join(memberId, tokenOrCode));
+            Long groupId = transactionTemplate.execute(status -> join(memberId, tokenOrCode));
+            // 응답은 커밋해 그룹 잠금을 푼 뒤 읽는다(#800).
+            return groupService.get(memberId, groupId);
         } catch (DataIntegrityViolationException exception) {
             Long groupId = findValid(tokenOrCode).getGroupId();
             if (!travelGroupRepository.existsMember(groupId, memberId)) {
@@ -94,7 +96,8 @@ public class GroupInvitationService {
         }
     }
 
-    private GroupDetail join(Long memberId, String tokenOrCode) {
+    // 들어간 그룹 id를 돌려준다.
+    private Long join(Long memberId, String tokenOrCode) {
         socialMemberGuard.require(memberId);
         GroupInvitation invitation = findValid(tokenOrCode);
         TravelGroup group = travelGroupRepository.findByIdForUpdate(invitation.getGroupId())
@@ -103,7 +106,7 @@ public class GroupInvitationService {
             groupMembership.validateCanJoinAnother(memberId);
         }
         group.join(memberId, LocalDateTime.now(clock));
-        return groupService.get(memberId, group.getId());
+        return group.getId();
     }
 
     private GroupInvitation findValid(String tokenOrCode) {

@@ -71,7 +71,6 @@ class TravelRecordQueryServiceTest extends IntegrationTest {
             assertThat(brief.memberId()).isEqualTo(jisu.getId());
             assertThat(brief.regionId()).isEqualTo(region.getId());
             assertThat(brief.photoCount()).isEqualTo(2);
-            assertThat(brief.cover()).isNotNull();
         });
         assertThat(travelRecordQuery.findOwned(record.getId(), minho.getId())).isEmpty();
         assertThat(travelRecordQuery.findOwned(Long.MAX_VALUE, jisu.getId())).isEmpty();
@@ -97,6 +96,20 @@ class TravelRecordQueryServiceTest extends IntegrationTest {
         RecordBrief brief = travelRecordQuery.briefsOf(List.of(record.getId())).getFirst();
 
         assertThat(brief.cover().url()).contains("thumbs/a.jpg");
+    }
+
+    @Test
+    void 사진마다_썸네일_주소는_썸네일이_있으면_썸네일을_없으면_원본을_서명하고_보기_주소는_원본이다() {
+        TravelRecord record = record(jisu, LocalDate.of(2026, 3, 1), null, "a.jpg", "b.jpg");
+        jdbcTemplate.update("UPDATE record_media SET thumb_key = 'thumbs/a.webp' WHERE travel_record_id = ? AND sort_order = 0",
+                record.getId());
+
+        RecordView view = travelRecordQuery.viewsOf(List.of(record.getId())).getFirst();
+
+        assertThat(view.photos().get(0).viewUrl().url()).contains("a.jpg").doesNotContain("thumbs");
+        assertThat(view.photos().get(0).thumbnailUrl().url()).contains("thumbs/a.webp");
+        assertThat(view.photos().get(1).viewUrl().url()).contains("b.jpg");
+        assertThat(view.photos().get(1).thumbnailUrl().url()).contains("b.jpg");
     }
 
     @Test

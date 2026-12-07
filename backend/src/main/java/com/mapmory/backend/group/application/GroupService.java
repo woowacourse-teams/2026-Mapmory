@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 그룹 만들기, 내 그룹 목록, 그룹 조회, 이름 바꾸기(T1).
@@ -28,16 +30,22 @@ public class GroupService {
     private final GroupMembership groupMembership;
     private final AlbumQueryService albumQueryService;
     private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
+    private final TransactionTemplate readOnlyTransactionTemplate;
 
     public GroupService(TravelGroupRepository travelGroupRepository, MemberQuery memberQuery,
                         SocialMemberGuard socialMemberGuard, GroupMembership groupMembership,
-                        AlbumQueryService albumQueryService, Clock clock) {
+                        AlbumQueryService albumQueryService, Clock clock,
+                        PlatformTransactionManager transactionManager) {
         this.travelGroupRepository = travelGroupRepository;
         this.memberQuery = memberQuery;
         this.socialMemberGuard = socialMemberGuard;
         this.groupMembership = groupMembership;
         this.albumQueryService = albumQueryService;
         this.clock = clock;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
+        this.readOnlyTransactionTemplate.setReadOnly(true);
     }
 
     @Transactional
@@ -65,12 +73,19 @@ public class GroupService {
         return toDetail(groupMembership.findGroupOf(groupId, memberId), memberId);
     }
 
-    @Transactional
+    /**
+     * 그룹 행을 잠그고 바꾼다. 그룹을 바꾸는 다른 흐름(수락·나가기·앨범)과 같이 그룹 행을 먼저 잠근다.
+     * 소셜 회원 확인도 잠금 뒤에 {@link GroupMembership#lockGroupOf}가 한다.
+     *
+     * <p>응답(멤버와 닉네임)은 커밋해 잠금을 푼 뒤 따로 읽는다(#800). 그 사이 내가 나갔으면 GROUP_NOT_FOUND다.
+     */
     public GroupDetail rename(Long memberId, Long groupId, String name) {
-        socialMemberGuard.require(memberId);
-        TravelGroup group = groupMembership.findGroupOf(groupId, memberId);
-        group.rename(name);
-        return toDetail(group, memberId);
+        transactionTemplate.executeWithoutResult(status -> {
+            TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
+            group.rename(name);
+        });
+        return readOnlyTransactionTemplate.execute(status ->
+                toDetail(groupMembership.findGroupOf(groupId, memberId), memberId));
     }
 
     private GroupDetail toDetail(TravelGroup group, Long myMemberId) {
