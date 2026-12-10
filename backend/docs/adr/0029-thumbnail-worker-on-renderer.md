@@ -31,7 +31,7 @@ iPhone HEIC는 방향 정보가 HEIF `irot`와 EXIF 방향 두 군데에 있다.
 ```
 
 - 워커가 쓰고 지우는 곳을 `derived/` 아래로 묶어 원본을 덮어쓸 수 없게 한다(`S3ThumbnailStorage`가 막는다).
-- 고아 객체 대조 배치(#186)는 `travel-records/`만 읽으므로 썸네일과 겹치지 않는다.
+- 고아 객체 대조 배치(#186, `UnattachedUploadReconciliation`)는 `travel-records/`만 읽으므로 썸네일과 겹치지 않는다.
 - 접두사를 붙이기 전에 저장된 옛 키처럼 이 형식이 아닌 원본은 썸네일을 만들지 않는다. `DerivedObjectKeys#thumbnailOf`가 빈 값을 돌려주고, 워커는 건너뛰며 한 번만 센다.
 
 ### thumb_key에는 S3에 올라간 것을 확인한 키만 넣는다

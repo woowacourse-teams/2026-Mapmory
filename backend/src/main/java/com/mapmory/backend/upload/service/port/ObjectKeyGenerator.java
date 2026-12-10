@@ -15,4 +15,9 @@ public interface ObjectKeyGenerator {
      * 이 회원에게 발급한 형식의 키인가. 다른 회원이나 다른 용도의 경로면 false다.
      */
     boolean isIssuedTo(Long memberId, String objectKey);
+
+    /**
+     * 어느 회원에게든 발급한 형식의 키인가. 회원을 모른 채 저장소를 나열해 찾은 키를 거를 때 쓴다(#186).
+     */
+    boolean isIssued(String objectKey);
 }

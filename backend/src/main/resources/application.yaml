@@ -172,7 +172,8 @@ upload:
     max-file-size: 10MB
     max-files-per-request: 100
   # 회원별 업로드 URL 발급 한도. 파일 수로 세고 서버마다 메모리에서 센다.
-  # 하루 한도만 둔다. 이 값으로 회원 한 명이 하루에 쓸 수 있는 저장량은 최대 20GB다(장당 10MB). S3 Standard 서울 기준 한 달 꽉 채우면 회원 한 명당 월 약 $15이고, 지우지 않으므로(#186) 계속하면 달마다 그만큼 늘어난다.
+  # 하루 한도만 둔다. 이 값으로 회원 한 명이 하루에 쓸 수 있는 저장량은 최대 20GB다(장당 10MB). S3 Standard 서울 기준 한 달 꽉 채우면 회원 한 명당 월 약 $15다.
+  # 기록에 붙이지 않은 업로드는 media.unattached-upload 대조 배치가 유예 기간 뒤 정리 큐에 넣어 지운다(#186). dry-run인 동안에는 지우지 않으므로 그만큼 쌓인다.
   # 시간 한도(300장)는 몰아서 정리하는 사용자를 막아 없앴다(2026-11-12). 재시도로 다시 받은 URL도 같이 센다.
   rate-limit:
     files-per-member-per-day: 2000
@@ -219,6 +220,16 @@ media:
       origin-path: ${CLOUDFRONT_ORIGIN_PATH:mapmory}
       key-pair-id: ${CLOUDFRONT_KEY_PAIR_ID:}
       private-key-path: ${CLOUDFRONT_PRIVATE_KEY_PATH:}
+  # 기록에 한 번도 붙지 않은 업로드를 하루 한 번(19:00 UTC) 찾아 정리 큐에 넣는다(#186, ADR 0018). 지우는 것은 19:30 정리 배치다.
+  # 원본 경로(travel-records/)만 나열하고, 올린 지 grace-period가 지났고 기록에 붙지 않았으며 큐에 없는 키만 넣는다.
+  # grace-period는 업로드 URL 유효시간(5분)과 앱의 저장 재시도보다 충분히 길게 둔다. 하루보다 짧으면 기동이 실패한다.
+  # dry-run이면 후보 수와 예시 키만 로그(UNATTACHED_UPLOAD_RECONCILE_DONE)로 남긴다. 환경 변수를 빠뜨려도 지우지 않게 기본값을 true로 둔다.
+  # max-keys-per-run은 한 번에 큐에 넣는 키 수의 상한이다. 남은 키는 다음 날 이어서 넣는다.
+  unattached-upload:
+    enabled: ${UNATTACHED_UPLOAD_RECONCILE_ENABLED:true}
+    dry-run: ${UNATTACHED_UPLOAD_RECONCILE_DRY_RUN:true}
+    grace-period: ${UNATTACHED_UPLOAD_GRACE_PERIOD:7d}
+    max-keys-per-run: ${UNATTACHED_UPLOAD_MAX_KEYS_PER_RUN:1000}
   thumbnail:
     # 사진 썸네일을 만들어 record_media.thumb_key를 채운다(#631, ADR 0029). 렌더러 서버에서만 true로 켠다.
     # 썸네일이 없는 사진을 10초마다 20장씩 읽고, 영상을 만드는 동안에는 쉰다. 배포하면 기존 사진도 차례로 채운다.
