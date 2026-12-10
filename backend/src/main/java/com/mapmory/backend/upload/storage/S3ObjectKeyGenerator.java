@@ -44,4 +44,21 @@ public class S3ObjectKeyGenerator implements ObjectKeyGenerator {
         return !fileName.isEmpty() && !fileName.contains("/");
     }
 
+    /**
+     * 회원 번호 경로 바로 아래의 파일 이름이어야 한다. 썸네일(derived/), 접두사 밖, 접두사를 붙이기 전의 옛 키는 아니다.
+     */
+    @Override
+    public boolean isIssued(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith(travelRecordsDirectory)) {
+            return false;
+        }
+        String rest = objectKey.substring(travelRecordsDirectory.length());
+        int slash = rest.indexOf('/');
+        if (slash <= 0 || !rest.substring(0, slash).chars().allMatch(Character::isDigit)) {
+            return false;
+        }
+        String fileName = rest.substring(slash + 1);
+        return !fileName.isEmpty() && !fileName.contains("/") && !fileName.contains("..");
+    }
+
 }
