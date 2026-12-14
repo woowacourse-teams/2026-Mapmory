@@ -1,0 +1,39 @@
+<resources>
+    <string name="detail_back_to_list">Volver a la lista</string>
+    <string name="detail_delete_title">Eliminar entrada de viaje</string>
+    <string name="detail_delete_description">Las entradas eliminadas no se pueden recuperar.</string>
+    <string name="detail_share_preview">Vista previa de la entrada compartida</string>
+    <string name="detail_expand_cover">Ampliar la portada de %1$s</string>
+    <string name="detail_daily_note">Notas de ese día</string>
+    <string name="detail_record_photo_count">Fotos: %1$s</string>
+    <string name="detail_notes">Notas de la entrada</string>
+    <string name="detail_chronology">Cronología</string>
+    <string name="detail_view_by_year">Ver por año</string>
+    <string name="detail_year">%1$s</string>
+    <string name="detail_group_photo_count">Fotos: %1$s</string>
+    <string name="detail_expand_group_photo">Ampliar foto del viaje del %1$s</string>
+    <string name="detail_expand_photo">Ampliar foto del viaje del %1$s</string>
+    <string name="detail_album_title">Álbum de %1$s</string>
+    <string name="detail_travel">Viajes</string>
+    <string name="detail_album_description">Fotos de viaje organizadas por fecha.</string>
+    <string name="detail_album_empty">No se han añadido fotos a esta entrada.</string>
+    <string name="detail_back_to_album">Volver al álbum</string>
+    <string name="detail_enlarged_photo">Foto %2$s ampliada de %1$s</string>
+    <string name="detail_more">Más opciones</string>
+    <string name="detail_edit">Editar entrada</string>
+    <string name="detail_delete">Eliminar entrada</string>
+    <string name="detail_location_date_photo_count">%1$s · %2$s · Fotos: %3$s</string>
+    <string name="detail_all_years">Todos</string>
+    <string name="detail_date_unknown">Fecha desconocida</string>
+    <string name="detail_album_format">%3$s/%2$s/%1$s (%4$s)</string>
+    <string name="editor_suggestion_limit">En esta pantalla puedes seleccionar hasta %1$s fotos.</string>
+    <string-array name="detail_weekdays">
+        <item>lun</item>
+        <item>mar</item>
+        <item>mié</item>
+        <item>jue</item>
+        <item>vie</item>
+        <item>sáb</item>
+        <item>dom</item>
+    </string-array>
+</resources>

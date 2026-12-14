@@ -1,5 +1,9 @@
 package com.mapmory.shared.presentation.triprecord.share
 
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.platform_desktop_image_save
+import mapmoryclient.shared.generated.resources.platform_desktop_external_share
+import org.jetbrains.compose.resources.getString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
@@ -8,10 +12,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 internal actual fun rememberShareImageExporter(): ShareImageExporter = remember {
     object : ShareImageExporter {
         override suspend fun save(image: ImageBitmap) {
-            error("이미지 저장은 Android와 iOS 앱에서 사용할 수 있어요.")
+            error(getString(Res.string.platform_desktop_image_save))
         }
         override suspend fun share(image: ImageBitmap) {
-            error("외부 공유는 Android와 iOS 앱에서 사용할 수 있어요.")
+            error(getString(Res.string.platform_desktop_external_share))
         }
     }
 }

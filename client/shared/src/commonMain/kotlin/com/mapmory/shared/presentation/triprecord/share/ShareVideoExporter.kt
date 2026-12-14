@@ -39,6 +39,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.video_fullscreen
+import mapmoryclient.shared.generated.resources.video_pause
+import mapmoryclient.shared.generated.resources.video_play
+import org.jetbrains.compose.resources.stringResource
 
 internal data class ShareVideoFile(val path: String)
 
@@ -72,7 +77,7 @@ internal fun TripTimelineVideoPreview(
                 onClick = onExpand,
                 modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
             ) {
-                Text("전체 화면", color = Color.White, fontSize = 12.sp)
+                Text(stringResource(Res.string.video_fullscreen), color = Color.White, fontSize = 12.sp)
             }
         }
         Row(
@@ -166,12 +171,13 @@ internal class TripTimelineVideoPlaybackController {
 
 @Composable
 private fun PlaybackButton(isPlaying: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val playbackAction = stringResource(if (isPlaying) Res.string.video_pause else Res.string.video_play)
     Box(
         modifier = Modifier.size(36.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = if (enabled) 0.18f else 0.1f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = if (isPlaying) "일시정지" else "재생" },
+            .semantics { contentDescription = playbackAction },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(15.dp)) {

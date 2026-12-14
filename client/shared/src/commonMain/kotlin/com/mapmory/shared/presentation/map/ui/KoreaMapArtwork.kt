@@ -62,6 +62,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun KoreaMapArtwork(
@@ -357,8 +359,8 @@ fun KoreaMapArtwork(
 
     if (isProvinceOverview && overviewProvinces == null) {
         KoreaMapStatusMessage(
-            message = if (overviewLoadFailed) "지도를 불러오지 못했습니다." else "지도를 불러오는 중...",
-            actionLabel = if (overviewLoadFailed) "다시 시도" else null,
+            message = if (overviewLoadFailed) stringResource(Res.string.map_artwork_failed) else stringResource(Res.string.map_artwork_loading),
+            actionLabel = if (overviewLoadFailed) stringResource(Res.string.common_retry) else null,
             onAction = { overviewLoadAttempt++ },
             modifier = modifier,
         )
@@ -771,7 +773,7 @@ fun KoreaMapArtworkPreview() {
 fun KoreaMapStatusMessagePreview() {
     KoreaMapStatusMessage(
         message = "시·군·구 지도를 불러오는 중...",
-        actionLabel = "다시 시도",
+        actionLabel = stringResource(Res.string.common_retry),
     )
 }
 

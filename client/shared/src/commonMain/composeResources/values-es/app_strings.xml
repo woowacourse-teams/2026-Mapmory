@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">No se pudo confirmar la eliminación de la cuenta</string>
+    <string name="app_withdrawal_unconfirmed_message">Tu sesión caducó y no se pudo confirmar la eliminación de la cuenta. Vuelve a iniciar sesión desde la pestaña Grupos para comprobar tu cuenta y, si es necesario, volver a eliminarla.</string>
+    <string name="app_finish_withdrawal">Completa la eliminación de la cuenta</string>
+    <string name="app_finish_signout">Completa el cierre de sesión</string>
+    <string name="app_withdrawal_interrupted">Se interrumpió la eliminación de la cuenta. Puedes volver a intentarlo o cerrar. Al cerrar se borrarán de este dispositivo los datos de acceso. Vuelve a iniciar sesión para comprobar el resultado.</string>
+    <string name="app_signout_interrupted">Se están borrando los datos de acceso y cerrando las pantallas de la cuenta. Inténtalo de nuevo.</string>
+    <string name="app_retry_withdrawal">Volver a eliminar la cuenta</string>
+    <string name="app_retry_signout">Volver a cerrar sesión</string>
+    <string name="app_withdrawal_busy">Eliminando tu cuenta</string>
+    <string name="app_signout_busy">Cerrando sesión</string>
+    <string name="app_checking_account">Comprobando tu cuenta</string>
+    <string name="flow_update_entry">Guardar cambios</string>
+    <string name="journal_saved_cover">Foto de viaje guardada</string>
+    <string name="journal_saved_named">Se ha guardado tu entrada de %1$s.</string>
+    <string name="journal_saved">Entrada guardada.</string>
+    <string name="journal_saved_count">Fotos: %1$s</string>
+    <string name="journal_view_saved">Ver</string>
+    <string name="journal_skeleton_photo_caption">Fotos de este viaje</string>
+    <string name="journal_skeleton_photo_count">Fotos: %1$s</string>
+</resources>

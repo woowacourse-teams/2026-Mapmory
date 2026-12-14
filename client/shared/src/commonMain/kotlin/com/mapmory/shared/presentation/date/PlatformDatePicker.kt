@@ -15,6 +15,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Opens the platform date picker when [visible] is true.
@@ -98,7 +100,7 @@ internal fun MaterialDatePickerFallback(
                         onDismiss()
                     },
                 ) {
-                    Text("확인")
+                    Text(stringResource(Res.string.common_confirm))
                 }
             },
         ) {

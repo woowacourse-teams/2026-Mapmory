@@ -38,6 +38,9 @@ import com.mapmory.shared.domain.model.ServiceFeedbackCategory
 import com.mapmory.shared.domain.model.ServiceFeedbackPlatform
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
 import kotlinx.coroutines.launch
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ServiceFeedbackDialog(
@@ -57,15 +60,15 @@ internal fun ServiceFeedbackDialog(
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
         containerColor = TripRecordPalette.current.surface,
-        title = { Text("의견 보내기", color = TripRecordPalette.current.headingText) },
+        title = { Text(stringResource(Res.string.feedback_title), color = TripRecordPalette.current.headingText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (platform == ServiceFeedbackPlatform.IOS) "iOS 앱에서 보내는 의견" else "Android 앱에서 보내는 의견",
+                    text = if (platform == ServiceFeedbackPlatform.IOS) stringResource(Res.string.feedback_ios) else stringResource(Res.string.feedback_android),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 12.sp,
                 )
-                Text("카테고리", color = TripRecordPalette.current.bodyText, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.feedback_category), color = TripRecordPalette.current.bodyText, fontWeight = FontWeight.SemiBold)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ServiceFeedbackCategory.entries.chunked(2).forEach { rowCategories ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -73,7 +76,14 @@ internal fun ServiceFeedbackDialog(
                                 val selected = category == option
                                 val shape = RoundedCornerShape(12.dp)
                                 Text(
-                                    text = option.label,
+                                    text = stringResource(
+                                        when (option) {
+                                            ServiceFeedbackCategory.BUG_REPORT -> Res.string.feedback_bug
+                                            ServiceFeedbackCategory.FEATURE_REQUEST -> Res.string.feedback_feature
+                                            ServiceFeedbackCategory.USABILITY -> Res.string.feedback_usability
+                                            ServiceFeedbackCategory.OTHER -> Res.string.feedback_other
+                                        },
+                                    ),
                                     color = if (selected) TripRecordPalette.current.primary else TripRecordPalette.current.bodyText,
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -101,7 +111,7 @@ internal fun ServiceFeedbackDialog(
                         }
                     }
                 }
-                Text("내용", color = TripRecordPalette.current.bodyText, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.feedback_message), color = TripRecordPalette.current.bodyText, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = content,
                     onValueChange = { value ->
@@ -109,7 +119,7 @@ internal fun ServiceFeedbackDialog(
                         errorMessage = null
                     },
                     enabled = !isSubmitting && !submitted,
-                    placeholder = { Text("불편한 점이나 바라는 점을 적어주세요.") },
+                    placeholder = { Text(stringResource(Res.string.feedback_hint)) },
                     minLines = 4,
                     maxLines = 6,
                     supportingText = { Text("${content.length}/$MaxServiceFeedbackLength") },
@@ -121,14 +131,14 @@ internal fun ServiceFeedbackDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 when {
-                    submitted -> Text("의견을 보냈어요. 소중한 의견 감사합니다.", color = TripRecordPalette.current.primary, fontSize = 13.sp)
+                    submitted -> Text(stringResource(Res.string.feedback_submitted), color = TripRecordPalette.current.primary, fontSize = 13.sp)
                     errorMessage != null -> Text(errorMessage.orEmpty(), color = TripRecordPalette.current.danger, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
             if (submitted) {
-                TextButton(onClick = onDismiss) { Text("완료", color = TripRecordPalette.current.primary) }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.feedback_done), color = TripRecordPalette.current.primary) }
             } else {
                 TextButton(
                     enabled = content.isNotBlank() && !isSubmitting,
@@ -137,7 +147,7 @@ internal fun ServiceFeedbackDialog(
                             isSubmitting = true
                             onSubmit(category, content.trim())
                                 .onSuccess { submitted = true }
-                                .onFailure { errorMessage = it.message ?: "의견을 보내지 못했어요. 다시 시도해 주세요." }
+                                .onFailure { errorMessage = it.message ?: getString(Res.string.feedback_error) }
                             isSubmitting = false
                         }
                     },
@@ -148,14 +158,14 @@ internal fun ServiceFeedbackDialog(
                             color = TripRecordPalette.current.primary,
                         )
                     }
-                    Text("보내기", color = TripRecordPalette.current.primary)
+                    Text(stringResource(Res.string.feedback_send), color = TripRecordPalette.current.primary)
                 }
             }
         },
         dismissButton = {
             if (!submitted) {
                 TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                    Text("취소", color = TripRecordPalette.current.secondaryText)
+                    Text(stringResource(Res.string.common_cancel), color = TripRecordPalette.current.secondaryText)
                 }
             }
         },

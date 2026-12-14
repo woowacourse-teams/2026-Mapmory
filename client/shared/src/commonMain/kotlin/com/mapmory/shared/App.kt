@@ -44,6 +44,9 @@ import com.mapmory.shared.update.ForceUpdateState
 import com.mapmory.shared.update.ForceUpdateGate
 import com.mapmory.shared.update.awaitSplashUpdateCheck
 import kotlin.time.TimeSource
+import com.mapmory.shared.presentation.auth.localizedAuthStatus
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MapmoryApp(
@@ -230,11 +233,11 @@ fun MapmoryApp(
                 if (accountState?.withdrawalUnconfirmed == true && !dismissedWithdrawalNotice) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { dismissedWithdrawalNotice = true },
-                        title = { androidx.compose.material3.Text("탈퇴 결과를 확인하지 못했어요") },
-                        text = { androidx.compose.material3.Text("로그인 정보가 만료되어 탈퇴 여부를 확인할 수 없어요. 그룹 탭에서 다시 로그인해 계정을 확인하고, 필요한 경우 탈퇴를 다시 진행해 주세요.") },
+                        title = { androidx.compose.material3.Text(stringResource(Res.string.app_withdrawal_unconfirmed)) },
+                        text = { androidx.compose.material3.Text(stringResource(Res.string.app_withdrawal_unconfirmed_message)) },
                         confirmButton = {
                             androidx.compose.material3.TextButton(onClick = { dismissedWithdrawalNotice = true }) {
-                                androidx.compose.material3.Text("확인")
+                                androidx.compose.material3.Text(stringResource(Res.string.common_confirm))
                             }
                         },
                     )
@@ -251,19 +254,19 @@ fun MapmoryApp(
                         onDismissRequest = {
                             if (accountState.pendingWithdrawal) appContainer.accountLoginController?.leaveWithdrawalRecovery()
                         },
-                        title = { androidx.compose.material3.Text(if (accountState.pendingWithdrawal) "회원 탈퇴를 마무리해 주세요" else "로그아웃을 마무리해 주세요") },
-                        text = { androidx.compose.material3.Text(logoutUi?.message ?: if (accountState.pendingWithdrawal) "탈퇴가 중단됐어요. 다시 시도하거나 닫을 수 있어요. 닫으면 기기의 로그인 정보를 정리해요. 탈퇴 결과는 다시 로그인해 확인해 주세요." else "로그인 정보와 계정 화면을 정리하고 있어요. 다시 시도해 주세요.") },
+                        title = { androidx.compose.material3.Text(if (accountState.pendingWithdrawal) stringResource(Res.string.app_finish_withdrawal) else stringResource(Res.string.app_finish_signout)) },
+                        text = { androidx.compose.material3.Text(localizedAuthStatus(logoutUi?.message) ?: if (accountState.pendingWithdrawal) stringResource(Res.string.app_withdrawal_interrupted) else stringResource(Res.string.app_signout_interrupted)) },
                         confirmButton = {
                             androidx.compose.material3.TextButton(
                                 onClick = { if (accountState.pendingWithdrawal) appContainer.accountLoginController?.withdraw(withdrawalLauncher) else appContainer.accountLoginController?.logout() },
                                 enabled = logoutUi?.busy != true,
-                            ) { androidx.compose.material3.Text(if (accountState.pendingWithdrawal) "회원 탈퇴 다시 시도" else "로그아웃 다시 시도") }
+                            ) { androidx.compose.material3.Text(if (accountState.pendingWithdrawal) stringResource(Res.string.app_retry_withdrawal) else stringResource(Res.string.app_retry_signout)) }
                         },
                         dismissButton = {
                             if (accountState.pendingWithdrawal) androidx.compose.material3.TextButton(
                                 onClick = { appContainer.accountLoginController?.leaveWithdrawalRecovery() },
                                 enabled = logoutUi?.busy != true,
-                            ) { androidx.compose.material3.Text("닫기") }
+                            ) { androidx.compose.material3.Text(stringResource(Res.string.common_close)) }
                         },
                     )
                 }
@@ -272,7 +275,7 @@ fun MapmoryApp(
                         androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)) {
                             androidx.compose.foundation.layout.Column(Modifier.padding(28.dp)) {
                                 androidx.compose.material3.CircularProgressIndicator()
-                                androidx.compose.material3.Text(if (accountState.pendingWithdrawal) "회원 탈퇴를 처리하고 있어요" else if (accountState.pendingLogout) "로그아웃하고 있어요" else "계정을 확인하고 있어요")
+                                androidx.compose.material3.Text(if (accountState.pendingWithdrawal) stringResource(Res.string.app_withdrawal_busy) else if (accountState.pendingLogout) stringResource(Res.string.app_signout_busy) else stringResource(Res.string.app_checking_account))
                             }
                         }
                     }

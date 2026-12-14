@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">Couldn’t confirm account deletion</string>
+    <string name="app_withdrawal_unconfirmed_message">Your sign-in expired, so we couldn’t confirm whether your account was deleted. Sign in again from the Groups tab to check your account and retry deletion if needed.</string>
+    <string name="app_finish_withdrawal">Finish deleting your account</string>
+    <string name="app_finish_signout">Finish signing out</string>
+    <string name="app_withdrawal_interrupted">Account deletion was interrupted. You can retry or close. Closing clears your sign-in details from this device. Sign in again to check whether your account was deleted.</string>
+    <string name="app_signout_interrupted">We’re clearing your sign-in details and closing account screens. Try again.</string>
+    <string name="app_retry_withdrawal">Retry account deletion</string>
+    <string name="app_retry_signout">Retry sign-out</string>
+    <string name="app_withdrawal_busy">Deleting your account</string>
+    <string name="app_signout_busy">Signing you out</string>
+    <string name="app_checking_account">Checking your account</string>
+    <string name="flow_update_entry">Save changes</string>
+    <string name="journal_saved_cover">Saved travel photo</string>
+    <string name="journal_saved_named">Your entry for %1$s was saved.</string>
+    <string name="journal_saved">Entry saved.</string>
+    <string name="journal_saved_count">Photos: %1$s</string>
+    <string name="journal_view_saved">View</string>
+    <string name="journal_skeleton_photo_caption">Photos from this trip</string>
+    <string name="journal_skeleton_photo_count">Photos: %1$s</string>
+</resources>

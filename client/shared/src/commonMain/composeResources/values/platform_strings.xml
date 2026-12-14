@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_desktop_external_share">Sharing to other apps is available in the Android and iOS apps.</string>
+    <string name="platform_desktop_image_save">Saving images is available in the Android and iOS apps.</string>
+    <string name="platform_desktop_location">Current location is available in the mobile app.</string>
+    <string name="platform_desktop_photo_picker">Photo selection is available in the Android and iOS apps.</string>
+    <string name="platform_desktop_privacy_policy">The privacy policy is available in the mobile app.</string>
+    <string name="platform_desktop_video_download">Video downloads are available in the Android and iOS apps.</string>
+    <string name="platform_desktop_video_preview">Preview the video in the Android or iOS app.</string>
+    <string name="platform_desktop_video_save">Saving videos is available in the Android and iOS apps.</string>
+</resources>

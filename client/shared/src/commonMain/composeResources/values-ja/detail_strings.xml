@@ -1,0 +1,39 @@
+<resources>
+    <string name="detail_back_to_list">一覧へ戻る</string>
+    <string name="detail_delete_title">旅行日記を削除</string>
+    <string name="detail_delete_description">削除した日記は復元できません。</string>
+    <string name="detail_share_preview">旅行日記の共有プレビュー</string>
+    <string name="detail_expand_cover">%1$s のカバー写真を拡大</string>
+    <string name="detail_daily_note">その日のメモ</string>
+    <string name="detail_record_photo_count">%1$s 枚</string>
+    <string name="detail_notes">日記のメモ</string>
+    <string name="detail_chronology">時系列の日記</string>
+    <string name="detail_view_by_year">年別で表示</string>
+    <string name="detail_year">%1$s 年</string>
+    <string name="detail_group_photo_count">%1$s 枚</string>
+    <string name="detail_expand_group_photo">%1$s の旅行写真を拡大</string>
+    <string name="detail_expand_photo">%1$s の旅行写真を拡大</string>
+    <string name="detail_album_title">%1$sのアルバム</string>
+    <string name="detail_travel">旅行</string>
+    <string name="detail_album_description">旅行写真を日付ごとにまとめました。</string>
+    <string name="detail_album_empty">この日記には写真がありません。</string>
+    <string name="detail_back_to_album">アルバムに戻る</string>
+    <string name="detail_enlarged_photo">%1$s の拡大写真 %2$s</string>
+    <string name="detail_more">その他の操作</string>
+    <string name="detail_edit">日記を編集</string>
+    <string name="detail_delete">日記を削除</string>
+    <string name="detail_location_date_photo_count">%1$s · %2$s · 写真 %3$s 枚</string>
+    <string name="detail_all_years">すべて</string>
+    <string name="detail_date_unknown">日付不明</string>
+    <string name="detail_album_format">%1$s年%2$s月%3$s日（%4$s）</string>
+    <string name="editor_suggestion_limit">この画面では写真を最大 %1$s 枚選べます。</string>
+    <string-array name="detail_weekdays">
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+        <item>日</item>
+    </string-array>
+</resources>

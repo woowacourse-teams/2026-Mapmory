@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.data.remote
 
+import com.mapmory.shared.localization.localizedPlatformString
 import io.ktor.client.HttpClient
 import io.ktor.http.ContentType
 import kotlinx.cinterop.*
@@ -124,7 +125,7 @@ private class IosBackgroundUploads : NSObject(), NSURLSessionTaskDelegateProtoco
             entries.remove(id)
             NSFileManager.defaultManager.removeItemAtPath(entry.path, null)
             persist()
-            waiter?.resumeWithException(IllegalStateException(didCompleteWithError?.localizedDescription ?: "사진 업로드 실패 ($status)"))
+            waiter?.resumeWithException(IllegalStateException(didCompleteWithError?.localizedDescription ?: localizedPlatformString("photo_upload_failed_status", status.toString())))
         }
     }
 

@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Mapmory uses the camera to take photos you can add to trip records.";
+"NSLocationWhenInUseUsageDescription" = "Mapmory uses your location to center the map or automatically choose an area to find photos.";
+"NSPhotoLibraryAddUsageDescription" = "Mapmory needs permission to save trip photos and share cards to your photo library.";
+"NSPhotoLibraryUsageDescription" = "Mapmory accesses your photo library to find photos taken at trip locations and add them to your records.";

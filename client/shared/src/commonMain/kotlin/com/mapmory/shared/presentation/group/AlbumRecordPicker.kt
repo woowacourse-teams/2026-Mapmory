@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import com.mapmory.shared.domain.model.TripRecordSummary
 import com.mapmory.shared.presentation.components.MapmoryAsyncImage
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordCardLayout
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Identifies records by photo, region and dates using the journal's card layout. */
 @Composable
@@ -22,11 +24,11 @@ internal fun AlbumRecordPicker(
     onSelect: (TripRecordSummary) -> Unit, onMore: () -> Unit, onRetry: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        GroupHeader("내 기록 불러오기", onBack)
+        GroupHeader(stringResource(Res.string.group_import_records), onBack)
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-            Text("앨범에 담을 기록을 선택해 주세요.", Modifier.padding(vertical = 12.dp))
+            Text(stringResource(Res.string.group_record_picker_prompt), Modifier.padding(vertical = 12.dp))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                if (records.isEmpty() && !loading && error == null) item { Text("아직 저장된 기록이 없어요. 새 기록을 추가해 보세요.") }
+                if (records.isEmpty() && !loading && error == null) item { Text(stringResource(Res.string.group_record_picker_empty)) }
                 items(records, key = { it.id }) { record ->
                     val label = status(record)
                     val selectable = enabled && label == null
@@ -34,13 +36,13 @@ internal fun AlbumRecordPicker(
                         modifier = Modifier.alpha(if (selectable) 1f else 0.55f).clickable(enabled = selectable) { onSelect(record) },
                         photo = {
                             MapmoryAsyncImage(imageBytes = record.thumbnailPreviewBytes, imageUri = record.thumbnailUrl,
-                                contentDescription = record.regionName ?: "여행 사진", modifier = Modifier.fillMaxSize())
+                                contentDescription = record.regionName ?: stringResource(Res.string.group_travel_photo), modifier = Modifier.fillMaxSize())
                         },
                         details = {
-                            Text(record.regionName?.takeIf { it.isNotBlank() } ?: "여행 기록", fontWeight = FontWeight.Bold)
+                            Text(record.regionName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.group_travel_record), fontWeight = FontWeight.Bold)
                             Text(listOfNotNull(record.startDate.takeIf { it.isNotBlank() }, record.endDate?.takeIf { it.isNotBlank() })
                                 .distinct().joinToString(" – ").replace('-', '.'), style = MaterialTheme.typography.bodySmall)
-                            record.photoCount?.let { Text("사진 ${it}장", style = MaterialTheme.typography.bodySmall) }
+                            record.photoCount?.let { Text(stringResource(Res.string.group_photo_count, it), style = MaterialTheme.typography.bodySmall) }
                             label?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
                         },
                     )
@@ -48,9 +50,9 @@ internal fun AlbumRecordPicker(
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 if (error != null) item {
                     Text(error, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry, enabled = !loading) { Text("다시 시도") }
+                    TextButton(onClick = onRetry, enabled = !loading) { Text(stringResource(Res.string.group_retry)) }
                 }
-                if (hasMore) item { TextButton(onClick = onMore, enabled = enabled) { Text("기록 더 보기") } }
+                if (hasMore) item { TextButton(onClick = onMore, enabled = enabled) { Text(stringResource(Res.string.group_more_records)) } }
             }
         }
     }

@@ -106,6 +106,9 @@ import kotlin.coroutines.resume
 import com.mapmory.shared.preview.PreviewSurface
 import com.mapmory.shared.preview.previewUiRecords
 import kotlinx.datetime.LocalDate
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TripRecordDetailScreen(
@@ -195,9 +198,9 @@ fun TripRecordDetailScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(notificationEntryError ?: uiState.message, color = TripRecordPalette.current.danger)
-                if (onRetryClick != null) TextButton(onClick = onRetryClick) { Text("다시 시도") }
-                TextButton(onClick = onBackClick) { Text("목록으로") }
+                Text(localizedRecordMessage(notificationEntryError ?: uiState.message).orEmpty(), color = TripRecordPalette.current.danger)
+                if (onRetryClick != null) TextButton(onClick = onRetryClick) { Text(stringResource(Res.string.common_retry)) }
+                TextButton(onClick = onBackClick) { Text(stringResource(Res.string.detail_back_to_list)) }
             }
 
             is TripRecordDetailUiState.Success -> {
@@ -281,8 +284,8 @@ fun TripRecordDetailScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("여행 기록 삭제") },
-            text = { Text("삭제한 기록은 복구할 수 없습니다.") },
+            title = { Text(stringResource(Res.string.detail_delete_title)) },
+            text = { Text(stringResource(Res.string.detail_delete_description)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -290,11 +293,11 @@ fun TripRecordDetailScreen(
                         onDeleteClick()
                     },
                 ) {
-                    Text("삭제", color = TripRecordPalette.current.danger)
+                    Text(stringResource(Res.string.journal_delete), color = TripRecordPalette.current.danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("취소") }
+                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }
@@ -304,7 +307,7 @@ fun TripRecordDetailScreen(
 private fun RecordSharePreviewAction(record: TripRecordItemUiState) {
     var showPreview by rememberSaveable(record.id) { mutableStateOf(false) }
     TripSharePreviewButton(
-        contentDescription = "여행 기록 공유 미리보기",
+        contentDescription = stringResource(Res.string.detail_share_preview),
         onClick = { showPreview = true },
     )
     if (showPreview) {
@@ -377,7 +380,7 @@ private fun TripRecordPhotoAlbum(
                                     cacheKey = "trip-thumbnail:${representativePhoto.id}",
                                     fallbackUri = representativePhoto.fullResolutionUri,
                                     fallbackBytes = representativePhoto.originalBytes?.bytesForDecoding(),
-                                    contentDescription = "${record.locationName} 대표 사진 확대",
+                                    contentDescription = stringResource(Res.string.detail_expand_cover, record.locationName),
                                     modifier = Modifier.fillMaxSize(),
                                     shape = RoundedCornerShape(0.dp),
                                 )
@@ -402,7 +405,7 @@ private fun TripRecordPhotoAlbum(
                             verticalArrangement = Arrangement.spacedBy(7.dp),
                         ) {
                             Text(
-                                "그날의 메모",
+                                stringResource(Res.string.detail_daily_note),
                                 color = TripRecordPalette.current.primary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -423,7 +426,7 @@ private fun TripRecordPhotoAlbum(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "${record.photoCount ?: record.photos.size}장",
+                            stringResource(Res.string.detail_record_photo_count, record.photoCount ?: record.photos.size),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 11.sp,
                         )
@@ -435,7 +438,7 @@ private fun TripRecordPhotoAlbum(
                     groups.forEachIndexed { index, group ->
                         item(key = "date:${group.displayDate}", contentType = "date") {
                             Text(
-                                text = group.displayDate,
+                                text = localizedAlbumDate(group.sortDate),
                                 color = TripRecordPalette.current.headingText,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -451,7 +454,7 @@ private fun TripRecordPhotoAlbum(
                             contentType = { _, _ -> "photos" },
                         ) { _, photos ->
                             AlbumPhotoRow(
-                                photos, group.displayDate, columnCount, { photoSize.value }, onPhotoClick,
+                                photos, localizedAlbumDate(group.sortDate), columnCount, { photoSize.value }, onPhotoClick,
                                 Modifier.animateItem().padding(horizontal = 20.dp),
                             )
                         }
@@ -545,7 +548,7 @@ private fun TripRecordPhotoTimeline(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "${record.locationName} · ${recordDateRange(record)} · 사진 ${record.photoCount ?: record.photos.size}장",
+                        stringResource(Res.string.detail_location_date_photo_count, record.locationName, recordDateRange(record), record.photoCount ?: record.photos.size),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 12.sp,
                         maxLines = 2,
@@ -563,7 +566,7 @@ private fun TripRecordPhotoTimeline(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            "기록 메모",
+                            stringResource(Res.string.detail_notes),
                             color = TripRecordPalette.current.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -579,7 +582,7 @@ private fun TripRecordPhotoTimeline(
             }
             item(key = "timeline-list-heading") {
                 Text(
-                    "시간순 기록",
+                    stringResource(Res.string.detail_chronology),
                     color = TripRecordPalette.current.headingText,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
@@ -593,7 +596,7 @@ private fun TripRecordPhotoTimeline(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            "연도별로 보기",
+                            stringResource(Res.string.detail_view_by_year),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -605,7 +608,11 @@ private fun TripRecordPhotoTimeline(
                             yearOptions.forEach { year ->
                                 val selected = selectedYear == year
                                 val shape = RoundedCornerShape(50)
-                                val label = year.toIntOrNull()?.let { "${year}년" } ?: year
+                                val label = when (year) {
+                                    "전체" -> stringResource(Res.string.detail_all_years)
+                                    "날짜 미정" -> stringResource(Res.string.journal_date_unknown)
+                                    else -> stringResource(Res.string.detail_year, year)
+                                }
                                 Row(
                                     modifier = Modifier
                                         .clip(shape)
@@ -694,7 +701,7 @@ private fun TripRecordPhotoTimeline(
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(
-                                            group.displayDate,
+                                            localizedAlbumDate(group.sortDate),
                                             color = TripRecordPalette.current.headingText,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
@@ -706,7 +713,7 @@ private fun TripRecordPhotoTimeline(
                                         )
                                     }
                                     Text(
-                                        "${group.photos.size}장",
+                                        stringResource(Res.string.detail_group_photo_count, group.photos.size),
                                         color = TripRecordPalette.current.secondaryText,
                                         fontSize = 11.sp,
                                     )
@@ -726,7 +733,7 @@ private fun TripRecordPhotoTimeline(
                                             cacheKey = "trip-thumbnail:${photo.id}",
                                             fallbackUri = photo.fullResolutionUri,
                                             fallbackBytes = photo.originalBytes?.bytesForDecoding(),
-                                            contentDescription = "${group.displayDate} 여행 사진 확대",
+                                            contentDescription = stringResource(Res.string.detail_expand_group_photo, localizedAlbumDate(group.sortDate)),
                                             sharedImageKey = photo.id,
                                             sharedCornerRadius = 0.dp,
                                             onClick = { onPhotoClick(photo) },
@@ -749,6 +756,7 @@ internal fun AlbumHeading(
     locationName: String,
     modifier: Modifier = Modifier,
 ) {
+    val albumLocation = locationName.ifBlank { stringResource(Res.string.detail_travel) }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -756,14 +764,14 @@ internal fun AlbumHeading(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${locationName.takeIf { it.isNotBlank() } ?: "여행"} 사진첩",
+                text = stringResource(Res.string.detail_album_title, albumLocation),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 28.sp,
                 lineHeight = 36.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "날짜별로 모아둔 여행 사진이에요.",
+                text = stringResource(Res.string.detail_album_description),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 10.dp),
@@ -781,7 +789,7 @@ private fun EmptyPhotoAlbum() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "이 기록에 추가된 사진이 없어요.",
+            text = stringResource(Res.string.detail_album_empty),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 14.sp,
         )
@@ -798,6 +806,7 @@ private fun AlbumPhotoRow(
     modifier: Modifier = Modifier,
 ) {
     JournalAlbumPhotoRow(photos, columnCount, photoSize, modifier) { photo, cell ->
+        val expandPhoto = stringResource(Res.string.detail_expand_photo, displayDate)
         MapmoryAsyncImage(
             imageBytes = photo.previewBytes?.bytesForDecoding()
                 ?: photo.originalBytes?.bytesForDecoding(),
@@ -805,13 +814,13 @@ private fun AlbumPhotoRow(
             cacheKey = "trip-thumbnail:${photo.id}",
             fallbackUri = photo.fullResolutionUri,
             fallbackBytes = photo.originalBytes?.bytesForDecoding(),
-            contentDescription = "$displayDate 여행 사진 확대",
+            contentDescription = expandPhoto,
             sharedImageKey = photo.id,
             sharedCornerRadius = 0.dp,
             onClick = { onPhotoClick(photo) },
             modifier = cell
                 .semantics {
-                    contentDescription = "$displayDate 여행 사진 확대"
+                    contentDescription = expandPhoto
                 },
             shape = RectangleShape,
         )
@@ -862,7 +871,7 @@ private fun ExpandedTripPhotoViewer(
         canDragDown = { currentPhotoZoom <= 1f && !pagerState.isScrollInProgress },
         showTopBar = currentPhotoZoom <= 1f,
         onClose = onBackClick,
-        closeContentDescription = "사진첩으로 돌아가기",
+        closeContentDescription = stringResource(Res.string.detail_back_to_album),
         trailingContent = {
             Text(
                 "${pagerState.currentPage + 1} / ${photos.size}",
@@ -923,7 +932,7 @@ private fun ExpandedTripPhotoViewer(
                         else -> photo.thumbnailUri ?: photo.previewUri
                     },
                     fallbackBytes = photo.originalBytes?.bytesForDecoding(),
-                    contentDescription = "$locationName 확대 사진 ${page + 1}",
+                    contentDescription = stringResource(Res.string.detail_enlarged_photo, locationName, page + 1),
                     sharedImageKey = photo.id.takeIf { isCurrent },
                     imageIdentity = photo.id,
                     modifier = Modifier
@@ -970,7 +979,7 @@ private fun DetailMoreButton(
 ) {
     TripIconButton(
         label = "•••",
-        contentDescription = "더보기",
+        contentDescription = stringResource(Res.string.detail_more),
         onClick = onClick,
         containerColor = Color.Transparent,
         contentColor = TripRecordPalette.current.text,
@@ -996,8 +1005,8 @@ private fun DetailActionCardMenu(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        DetailActionCardRow("기록 수정", isDestructive = false, onClick = onEditClick)
-        DetailActionCardRow("기록 삭제", isDestructive = true, onClick = onDeleteClick)
+        DetailActionCardRow(stringResource(Res.string.detail_edit), isDestructive = false, onClick = onEditClick)
+        DetailActionCardRow(stringResource(Res.string.detail_delete), isDestructive = true, onClick = onDeleteClick)
     }
 }
 
@@ -1100,6 +1109,15 @@ internal fun String?.toAlbumDate(): String? {
     return "$year-$month-$day".takeIf { runCatching { LocalDate.parse(it) }.isSuccess }
 }
 
+@Composable
+private fun localizedAlbumDate(sortDate: String?): String {
+    if (sortDate == null) return stringResource(Res.string.detail_date_unknown)
+    val date = LocalDate.parse(sortDate)
+    val weekdays = stringArrayResource(Res.array.detail_weekdays)
+    val (year, month, day) = sortDate.split('-')
+    return stringResource(Res.string.detail_album_format, year, month, day, weekdays[date.dayOfWeek.ordinal])
+}
+
 internal fun String.toAlbumDisplayDate(): String {
     val (year, month, day) = split('-')
     val weekday = runCatching { LocalDate.parse(this).dayOfWeek.ordinal }
@@ -1154,7 +1172,7 @@ fun LoadingTripRecordDetailScreenPreview() {
 fun ErrorTripRecordDetailScreenPreview() {
     PreviewSurface {
         TripRecordDetailScreen(
-            uiState = TripRecordDetailUiState.Error("여행 기록을 불러오지 못했어요."),
+            uiState = TripRecordDetailUiState.Error(stringResource(Res.string.journal_load_failed)),
             onBackClick = {},
             onEditClick = {},
             onDeleteClick = {},

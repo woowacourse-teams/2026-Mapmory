@@ -21,6 +21,7 @@ import com.mapmory.shared.LocalMapmoryTheme
 import mapmoryclient.shared.generated.resources.*
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Brand artwork and source guidelines are documented in docs/social-login-branding.md. */
 @Composable
@@ -64,7 +65,7 @@ internal fun SocialLoginButton(
                 Image(painterResource(Res.drawable.google_sign_in_g), contentDescription = null,
                     modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(if (usesIosSignInSpacing()) 12.dp else 10.dp))
-                Text("Google로 계속하기", style = TextStyle(
+                Text(stringResource(Res.string.auth_google), style = TextStyle(
                     fontFamily = FontFamily(Font(Res.font.google_sans_medium, FontWeight.Medium)),
                     fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp,
                     textAlign = TextAlign.Center,
@@ -74,7 +75,7 @@ internal fun SocialLoginButton(
                 Image(painterResource(Res.drawable.kakao_sign_in_symbol), contentDescription = null,
                     modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("카카오 로그인", style = TextStyle(
+                Text(stringResource(Res.string.auth_kakao), style = TextStyle(
                     fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 20.sp,
                     textAlign = TextAlign.Center,
                 ))
@@ -82,7 +83,7 @@ internal fun SocialLoginButton(
             SocialProvider.APPLE -> {
                 Image(painterResource(if (dark) Res.drawable.apple_sign_in_black else Res.drawable.apple_sign_in_white),
                     contentDescription = null, modifier = Modifier.height(appleHeight).width(appleHeight * (31f / 44f)))
-                Text("Apple로 로그인", style = TextStyle(
+                Text(stringResource(Res.string.auth_apple), style = TextStyle(
                     fontFamily = FontFamily.SansSerif, fontSize = 20.64.sp,
                     textAlign = TextAlign.Center,
                 ))

@@ -1,0 +1,25 @@
+<resources>
+    <string name="auth_status_signout_pending">No se pudo completar el cierre de sesión. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="auth_status_signout_failed">No se pudo iniciar el cierre de sesión. Inténtalo de nuevo.</string>
+    <string name="auth_status_withdrawal_failed">No se pudo eliminar tu cuenta. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="auth_status_apple_unavailable">La verificación con Apple no está disponible. Inténtalo de nuevo.</string>
+    <string name="auth_status_apple_incomplete">No se pudo completar la verificación con Apple. Inténtalo de nuevo.</string>
+    <string name="auth_status_apple_start_failed">No se pudo iniciar la verificación con Apple. Inténtalo de nuevo.</string>
+    <string name="auth_status_missing_token">No se recibió el token de acceso. Comprueba la configuración de Kakao OpenID Connect.</string>
+    <string name="auth_status_open_failed">No se pudo abrir el inicio de sesión. Inténtalo de nuevo.</string>
+    <string name="auth_status_provider_mismatch">No se pudo confirmar un método de acceso que coincida con el de esta cuenta.</string>
+    <string name="auth_status_verification_failed">No se pudieron verificar tus datos de acceso. Inténtalo de nuevo.</string>
+    <string name="auth_status_account_unconfirmed">No se pudo confirmar tu cuenta. No se realizó la acción solicitada.</string>
+    <string name="auth_status_saved_connection_verified">Se ha verificado la conexión guardada. Toca de nuevo para continuar con la acción anterior.</string>
+    <string name="auth_status_recovery_server_failed">No se pudo conectar con el servidor. Tus entradas siguen en este dispositivo. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="auth_status_saved_recovery_failed">No se pudo restablecer la conexión guardada. Tus entradas y borradores siguen guardados. No se creó otra cuenta.</string>
+    <string name="auth_status_existing_connection_failed">No se pudo verificar la conexión existente. Tus entradas y borradores siguen guardados. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="auth_status_sign_in_again">No se pudieron verificar tus datos de acceso. Toca Iniciar sesión para volver a verificarte.</string>
+    <string name="auth_status_rate_limited">Hay demasiadas solicitudes. Inténtalo de nuevo en un momento.</string>
+    <string name="auth_status_session_recovery_failed">No se pudo restablecer la sesión anterior. Toca Iniciar sesión para volver a acceder a tu cuenta.</string>
+    <string name="auth_status_store_failed">Se confirmó el inicio de sesión, pero no se pudo guardar en el dispositivo. Mantén la app abierta y vuelve a tocar Comprobar inicio de sesión.</string>
+    <string name="auth_status_member_check_pending">Se guardaron los datos de acceso. Vuelve a intentar verificar tu cuenta.</string>
+    <string name="auth_status_switch_failed">No se pudo preparar la pantalla de tu cuenta. Vuelve a comprobar el inicio de sesión.</string>
+    <string name="auth_status_result_uncertain">No se pudo confirmar el inicio de sesión. Toca Comprobar inicio de sesión para continuar.</string>
+    <string name="auth_status_unavailable">No se pudieron preparar tus datos de acceso. Comprueba tu conexión e inténtalo de nuevo.</string>
+</resources>

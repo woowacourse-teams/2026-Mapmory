@@ -22,7 +22,7 @@ class AndroidSocialLoginLauncher(private val activity: ComponentActivity) : Soci
             SocialProvider.GOOGLE -> activity.lifecycleScope.launch {
                 val clientId = activity.getString(R.string.mapmory_google_web_client_id)
                 if (clientId.isBlank()) {
-                    onResult(SocialLoginFailure("Google 로그인 설정을 준비 중이에요.")); return@launch
+                    onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_google_not_ready))); return@launch
                 }
                 try {
                     val request = GetCredentialRequest(listOf(GetSignInWithGoogleOption.Builder(clientId).build()))
@@ -34,18 +34,18 @@ class AndroidSocialLoginLauncher(private val activity: ComponentActivity) : Soci
                 } catch (error: CancellationException) {
                     onResult(SocialLoginCancelled)
                     throw error
-                } catch (_: Exception) { onResult(SocialLoginFailure("Google 인증에 실패했어요. 다시 시도해 주세요.")) }
+                } catch (_: Exception) { onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_google_retry))) }
             }
             SocialProvider.KAKAO -> {
                 val key = activity.getString(R.string.mapmory_kakao_native_app_key)
-                if (key.isBlank()) { onResult(SocialLoginFailure("카카오 로그인 설정을 준비 중이에요.")); return }
+                if (key.isBlank()) { onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_kakao_not_ready))); return }
                 KakaoSdk.init(activity.applicationContext, key)
                 val callback: (com.kakao.sdk.auth.model.OAuthToken?, Throwable?) -> Unit = { token, error ->
                     when {
                         error is ClientError && error.reason == ClientErrorCause.Cancelled -> onResult(SocialLoginCancelled)
                         !token?.idToken.isNullOrBlank() -> onResult(SocialLoginSuccess(SocialCredential(provider, idToken = token.idToken)))
-                        token != null && error == null -> onResult(SocialLoginFailure("카카오 ID 토큰을 받지 못했어요. 앱의 OpenID Connect 설정을 확인해 주세요."))
-                        else -> onResult(SocialLoginFailure("카카오 인증에 실패했어요. 다시 시도해 주세요."))
+                        token != null && error == null -> onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_kakao_missing_id)))
+                        else -> onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_kakao_retry)))
                     }
                 }
                 if (UserApiClient.instance.isKakaoTalkLoginAvailable(activity)) {
@@ -56,7 +56,7 @@ class AndroidSocialLoginLauncher(private val activity: ComponentActivity) : Soci
                     }
                 } else UserApiClient.instance.loginWithKakaoAccount(activity, callback = callback)
             }
-            SocialProvider.APPLE -> onResult(SocialLoginFailure("Apple 로그인은 iOS에서 지원돼요."))
+            SocialProvider.APPLE -> onResult(SocialLoginFailure(activity.getString(R.string.platform_auth_apple_ios_only)))
         }
     }
 }

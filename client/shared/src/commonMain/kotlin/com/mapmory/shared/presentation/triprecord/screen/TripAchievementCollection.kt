@@ -54,54 +54,73 @@ import androidx.compose.ui.window.Dialog
 import com.mapmory.shared.domain.model.TripStatistics
 import com.mapmory.shared.presentation.triprecord.state.TripStatisticsUiModel
 import com.mapmory.shared.presentation.triprecord.state.TripStatisticsUiState
-import mapmoryclient.shared.generated.resources.Res
-import mapmoryclient.shared.generated.resources.mori_expression_sheet
+import mapmoryclient.shared.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 internal data class TripAchievementBadge(
     val id: String,
-    val title: String,
-    val description: String,
-    val requirement: String,
+    val title: StringResource,
     val progress: Int,
     val target: Int,
-    val progressUnit: String,
+    val recordBadge: Boolean,
 ) {
     val earned: Boolean get() = progress >= target
 }
+
+@Composable
+internal fun TripAchievementBadge.requirementLabel(): String =
+    badgeRequirementLabel(recordBadge, target.toString())
+
+@Composable
+internal fun TripAchievementBadge.descriptionLabel(): String = stringResource(
+    if (recordBadge) Res.string.stats_badge_records_description else Res.string.stats_badge_regions_description,
+    target,
+)
+
+@Composable
+private fun badgeRequirementLabel(recordBadge: Boolean, target: String): String = stringResource(
+    if (recordBadge) Res.string.stats_badge_records_requirement else Res.string.stats_badge_regions_requirement,
+    target,
+)
 
 internal fun tripAchievementBadges(statistics: TripStatisticsUiModel): List<TripAchievementBadge> {
     // The API includes KR in the country count and reports Korean districts separately.
     val distinctRegionCount = (statistics.koreaVisitedCount + statistics.worldVisitedCount -
         if ("KR" in statistics.visitedCountryCodes) 1 else 0).coerceAtLeast(0)
     return listOf(
-        1 to "첫 여행 기록", 5 to "다섯 번의 추억", 10 to "열 번의 여행",
-        25 to "차곡차곡 여행가", 50 to "추억 수집가", 100 to "백 번의 이야기",
+        1 to Res.string.stats_badge_first_record,
+        5 to Res.string.stats_badge_five_records,
+        10 to Res.string.stats_badge_ten_records,
+        25 to Res.string.stats_badge_twenty_five_records,
+        50 to Res.string.stats_badge_fifty_records,
+        100 to Res.string.stats_badge_hundred_records,
     ).map { (target, title) ->
         TripAchievementBadge(
             id = if (target == 1) "first_record" else "records_$target",
             title = title,
-            description = "여행 기록 ${target}개를 남겼어요.",
-            requirement = "여행 기록 ${target}개",
             progress = statistics.recordCount.coerceIn(0, target),
             target = target,
-            progressUnit = "개",
+            recordBadge = true,
         )
     } + listOf(
-        2 to "두 곳의 기록", 5 to "발걸음이 넓어져요", 10 to "열 곳의 발자국",
-        25 to "여행 반경 확장", 50 to "넓은 세상 수집가", 100 to "백 곳의 발자국",
+        2 to Res.string.stats_badge_two_regions,
+        5 to Res.string.stats_badge_five_regions,
+        10 to Res.string.stats_badge_ten_regions,
+        25 to Res.string.stats_badge_twenty_five_regions,
+        50 to Res.string.stats_badge_fifty_regions,
+        100 to Res.string.stats_badge_hundred_regions,
     ).map { (target, title) ->
         TripAchievementBadge(
             id = if (target == 2) "two_regions" else "regions_$target",
             title = title,
-            description = "서로 다른 지역 ${target}곳에 기록을 남겼어요.",
-            requirement = "서로 다른 지역 ${target}곳",
             progress = distinctRegionCount.coerceIn(0, target),
             target = target,
-            progressUnit = "곳",
+            recordBadge = false,
         )
     }
 }
@@ -140,8 +159,8 @@ internal fun TripAchievementCollection(
 ) {
     val badges = tripAchievementBadges(statistics)
     var selectedBadgeId by rememberSaveable { mutableStateOf<String?>(null) }
-    val visibleBadges = badges.filter { it.progressUnit == "개" }.take(2) +
-        badges.filter { it.progressUnit == "곳" }.take(2)
+    val visibleBadges = badges.filter { it.recordBadge }.take(2) +
+        badges.filterNot { it.recordBadge }.take(2)
 
     StatsCard {
         Row(
@@ -150,9 +169,9 @@ internal fun TripAchievementCollection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
-                Text("여행 업적", color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.stats_achievement_title), color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "기록을 남기고 여행 배지를 모아요",
+                    stringResource(Res.string.stats_achievement_hint),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(top = 4.dp),
@@ -163,7 +182,7 @@ internal fun TripAchievementCollection(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Text(
-                    "${badges.count { it.earned }} / ${badges.size} 획득",
+                    stringResource(Res.string.stats_achievement_progress, badges.count { it.earned }, badges.size),
                     color = TripRecordPalette.current.primary,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -186,7 +205,7 @@ internal fun TripAchievementCollection(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             TextButton(onClick = onShowAll) {
-                Text("전체 업적 보기 (${badges.size})  →", fontSize = 12.sp)
+                Text(stringResource(Res.string.stats_achievement_all, badges.size), fontSize = 12.sp)
             }
         }
     }
@@ -212,9 +231,9 @@ internal fun TripAchievementScreen(
                 modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TripIconButton(label = "←", contentDescription = "뒤로가기", onClick = onBack)
+                TripIconButton(label = "←", contentDescription = stringResource(Res.string.stats_back), onClick = onBack)
                 Text(
-                    "여행 업적",
+                    stringResource(Res.string.stats_achievement_title),
                     color = TripRecordPalette.current.headingText,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
@@ -227,7 +246,7 @@ internal fun TripAchievementScreen(
                     Modifier.fillMaxWidth().weight(1f),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("여행 업적을 불러오고 있어요.", color = TripRecordPalette.current.secondaryText)
+                    Text(stringResource(Res.string.stats_achievement_loading), color = TripRecordPalette.current.secondaryText)
                 }
 
                 is TripStatisticsUiState.Error -> Box(
@@ -235,9 +254,9 @@ internal fun TripAchievementScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(statisticsUiState.message, color = TripRecordPalette.current.secondaryText)
+                        Text(stringResource(statisticsUiState.message), color = TripRecordPalette.current.secondaryText)
                         TextButton(onClick = onRetry) {
-                            Text("다시 시도", color = TripRecordPalette.current.primary)
+                            Text(stringResource(Res.string.stats_retry), color = TripRecordPalette.current.primary)
                         }
                     }
                 }
@@ -282,11 +301,11 @@ private fun AchievementCompanionCard(badges: List<TripAchievementBadge>) {
     val earnedCount = badges.count { it.earned }
     val expression = tripAchievementMoriExpressionIndex(earnedCount, badges.size)
     val message = when (expression) {
-        0 -> "모리와 첫 여행 이야기를 기다려요"
-        1 -> "모리와 여행 업적을 모두 모았어요!"
-        2 -> "첫 기록을 남기고 함께 출발해요"
-        3 -> "기록이 차곡차곡 쌓이고 있어요"
-        else -> "다음 여행 이야기는 어디일까요?"
+        0 -> stringResource(Res.string.stats_achievement_mori_waiting)
+        1 -> stringResource(Res.string.stats_achievement_mori_complete)
+        2 -> stringResource(Res.string.stats_achievement_mori_first)
+        3 -> stringResource(Res.string.stats_achievement_mori_growing)
+        else -> stringResource(Res.string.stats_achievement_mori_next)
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -301,7 +320,7 @@ private fun AchievementCompanionCard(badges: List<TripAchievementBadge>) {
         ) {
             MoriExpressionImage(
                 expressionIndex = expression,
-                description = "여행 업적 진행 상황을 보여주는 모리",
+                description = stringResource(Res.string.stats_achievement_mori_progress),
                 modifier = Modifier.height(92.dp).aspectRatio(0.6f),
             )
             Column(Modifier.weight(1f)) {
@@ -320,7 +339,7 @@ private fun AchievementCompanionCard(badges: List<TripAchievementBadge>) {
                     modifier = Modifier.padding(top = 5.dp),
                 )
                 Text(
-                    "$earnedCount / ${badges.size}개 획득",
+                    stringResource(Res.string.stats_achievement_progress_counted, earnedCount, badges.size),
                     color = palette.secondaryAccent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -362,7 +381,7 @@ internal fun TripAchievementUnlockDialog(
                 ) {
                     MoriExpressionImage(
                         expressionIndex = 1,
-                        description = "새 업적을 축하하는 모리",
+                        description = stringResource(Res.string.stats_achievement_mori_congratulations),
                         modifier = Modifier.height(82.dp).aspectRatio(0.6f),
                     )
                     Column(Modifier.weight(1f)) {
@@ -374,7 +393,7 @@ internal fun TripAchievementUnlockDialog(
                             letterSpacing = 0.6.sp,
                         )
                         Text(
-                            if (badges.size == 1) "새 여행 업적을 달성했어요!" else "새 여행 업적 ${badges.size}개를 달성했어요!",
+                            if (badges.size == 1) stringResource(Res.string.stats_achievement_unlocked) else stringResource(Res.string.stats_achievements_unlocked, badges.size),
                             color = palette.headingText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -383,7 +402,7 @@ internal fun TripAchievementUnlockDialog(
                     }
                 }
                 Text(
-                    "기록을 남기며 새로운 배지를 모았어요.",
+                    stringResource(Res.string.stats_achievement_unlock_hint),
                     color = palette.secondaryText,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 12.dp, bottom = 14.dp),
@@ -401,8 +420,8 @@ internal fun TripAchievementUnlockDialog(
                         ) {
                             TripAchievementBadgeArtwork(badge.id, earned = true, modifier = Modifier.size(46.dp))
                             Column {
-                                Text(badge.title, color = palette.headingText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(badge.requirement, color = palette.secondaryText, fontSize = 11.sp)
+                                Text(stringResource(badge.title), color = palette.headingText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(badge.requirementLabel(), color = palette.secondaryText, fontSize = 11.sp)
                             }
                         }
                     }
@@ -413,7 +432,7 @@ internal fun TripAchievementUnlockDialog(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                 ) {
-                    Text("계속하기", color = palette.onPrimary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.stats_continue), color = palette.onPrimary, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -465,7 +484,7 @@ private fun AchievementTile(
                 modifier = Modifier.size(90.dp),
             )
             Text(
-                badge.title,
+                stringResource(badge.title),
                 color = palette.headingText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -474,7 +493,7 @@ private fun AchievementTile(
                 modifier = Modifier.padding(top = 1.dp),
             )
             Text(
-                badge.requirement,
+                badge.requirementLabel(),
                 color = palette.secondaryText,
                 fontSize = 10.sp,
                 maxLines = 1,
@@ -484,13 +503,17 @@ private fun AchievementTile(
             Spacer(Modifier.height(9.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    if (badge.earned) "달성 완료" else "진행 중",
+                    if (badge.earned) stringResource(Res.string.stats_achievement_earned) else stringResource(Res.string.stats_achievement_in_progress),
                     color = if (badge.earned) palette.primary else palette.secondaryText,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "${badge.progress} / ${badge.target}${badge.progressUnit}",
+                    stringResource(
+                        if (badge.recordBadge) Res.string.stats_badge_records_progress else Res.string.stats_badge_regions_progress,
+                        badge.progress,
+                        badge.target,
+                    ),
                     color = palette.secondaryText,
                     fontSize = 10.sp,
                 )
@@ -516,11 +539,11 @@ private fun AchievementTile(
                         contentColor = palette.onPrimary,
                     ),
                 ) {
-                    Text("업적 공유", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.stats_achievement_share), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Text(
-                    "다음 배지까지 조금만 더",
+                    stringResource(Res.string.stats_achievement_next),
                     color = palette.secondaryText,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -544,11 +567,12 @@ internal fun TripAchievementBadgeArtwork(
         "two_regions" -> "2"
         else -> badgeId.substringAfterLast('_')
     }
-    Box(
-        modifier.semantics {
-            contentDescription = "${if (recordBadge) "여행 기록 ${target}개" else "서로 다른 지역 ${target}곳"} 배지, ${if (earned) "획득" else "미획득"}"
-        },
-    ) {
+    val description = stringResource(
+        Res.string.stats_badge_accessibility,
+        badgeRequirementLabel(recordBadge, target),
+        stringResource(if (earned) Res.string.stats_badge_earned else Res.string.stats_badge_unearned),
+    )
+    Box(modifier.semantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxSize()) {
             val colors = badgePalette(earned)
             val side = minOf(size.width, size.height)

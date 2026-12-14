@@ -33,6 +33,7 @@
     <queries><package android:name="com.kakao.talk" /></queries>
     <application
         android:label="Mapmory"
+        android:localeConfig="@xml/locales_config"
         android:icon="@drawable/mapmory_icon"
         android:roundIcon="@drawable/mapmory_icon"
         android:theme="@style/Theme.Mapmory">

@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Mapmory 使用相机拍摄照片，以便添加到旅行记录。";
+"NSLocationWhenInUseUsageDescription" = "Mapmory 使用位置信息将地图移至你所在的位置，或自动选择查找照片的区域。";
+"NSPhotoLibraryAddUsageDescription" = "Mapmory 需要权限将旅行照片和分享卡片保存到照片图库。";
+"NSPhotoLibraryUsageDescription" = "Mapmory 访问照片图库，以查找在旅行地点拍摄的照片并添加到记录中。";

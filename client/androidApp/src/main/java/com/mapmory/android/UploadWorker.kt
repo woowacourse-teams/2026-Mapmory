@@ -35,14 +35,14 @@ internal class AndroidBackgroundSaveExecution(private val context: Context, name
     override suspend fun <T> run(block: suspend () -> T): T = block()
     override fun onProgress(save: BackgroundTripRecordSave) {
         if (isPhotoRecordCompletionNotificationEnabled(context) && canNotify() && !isMapmoryAppInForeground(context)) {
-            manager().notify(UploadNotificationId, notification(context, save.title, "${save.progressPercent}% 업로드 중", save.progressPercent))
+            manager().notify(UploadNotificationId, notification(context, save.title, context.getString(R.string.platform_photo_upload_progress, save.progressPercent.toString()), save.progressPercent))
         }
     }
     override fun onCompleted(save: BackgroundTripRecordSave, recordId: Long, serverPushRequested: Boolean) {
         if (serverPushRequested) return
         if (isPhotoRecordCompletionNotificationEnabled(context) && canNotify() && !isMapmoryAppInForeground(context)) manager().notify(
             save.id.hashCode(),
-            notification(context, "사진 업로드 완료", "${save.locationName} 기록이 저장됐어요", null, recordId),
+            notification(context, context.getString(R.string.platform_photo_upload_complete), context.getString(R.string.platform_photo_upload_record_saved, save.locationName), null, recordId),
         )
     }
     private fun manager() = context.getSystemService(NotificationManager::class.java)
@@ -61,7 +61,7 @@ class UploadWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         setForeground(ForegroundInfo(
             UploadNotificationId,
-            notification(applicationContext, "사진 업로드", "기록을 업로드하고 있어요", 0),
+            notification(applicationContext, applicationContext.getString(R.string.platform_photo_upload_title), applicationContext.getString(R.string.platform_photo_upload_record_in_progress), 0),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         ))
         val saver = UploadContainer.get(applicationContext).backgroundTripRecordSaver
@@ -80,7 +80,7 @@ private fun notification(
     recordId: Long? = null,
 ): Notification {
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-        NotificationChannel(UploadChannel, "사진 업로드", NotificationManager.IMPORTANCE_LOW),
+        NotificationChannel(UploadChannel, context.getString(R.string.platform_photo_upload_title), NotificationManager.IMPORTANCE_LOW),
     )
     val launchIntent = Intent(context, MainActivity::class.java)
     if (recordId != null) {

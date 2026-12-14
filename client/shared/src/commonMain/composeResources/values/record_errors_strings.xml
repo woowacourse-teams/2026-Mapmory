@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">Couldn’t refresh the list.</string>
+    <string name="journal_error_collection_load">Couldn’t load entries by destination.</string>
+    <string name="journal_error_region_photos_load">Couldn’t load photos for this area.</string>
+    <string name="journal_error_more_entries">Couldn’t load more entries.</string>
+    <string name="journal_error_delete">Couldn’t delete the travel entry.</string>
+    <string name="journal_error_tags_load">Couldn’t load tags.</string>
+    <string name="journal_error_place_search_unavailable">Place search is unavailable right now. Try again shortly.</string>
+    <string name="journal_error_tag_save">Couldn’t save the tag.</string>
+    <string name="journal_error_save">Couldn’t save the travel entry.</string>
+    <string name="journal_error_place_area_unavailable">This place’s region is not available to select yet. Search for a region and choose it manually.</string>
+    <string name="journal_error_jeju_scope">You can’t use the whole of Jeju as an entry region. Search for Jeju City or Seogwipo City.</string>
+    <string name="journal_error_start_date_required">Enter a start date.</string>
+    <string name="journal_error_start_date_invalid">Enter a valid start date.</string>
+    <string name="journal_error_end_date_invalid">Enter a valid end date.</string>
+    <string name="journal_error_date_order">The end date can’t be before the start date.</string>
+    <string name="journal_error_fields_invalid">Check the information you entered.</string>
+    <string name="journal_error_photo_required">Add at least one photo.</string>
+    <string name="journal_error_photo_limit">You can add up to 100 photos per entry.</string>
+    <string name="journal_error_tag_id">Couldn’t verify the selected tag.</string>
+    <string name="journal_error_tag_name_required">Enter a tag name.</string>
+    <string name="journal_error_tag_hash">Enter the tag name without #.</string>
+    <string name="journal_error_tag_name_length">Tag names can have up to 30 characters.</string>
+    <string name="journal_error_tag_spaces">Remove leading, trailing, and repeated spaces from the tag name.</string>
+    <string name="journal_error_tag_account_limit">You can create up to 10 tags.</string>
+    <string name="journal_error_tag_duplicate_name">A tag with this name already exists.</string>
+    <string name="journal_error_tag_entry_limit">You can select up to 5 tags per entry.</string>
+    <string name="journal_error_tag_duplicate_id">Select each tag only once.</string>
+    <string name="journal_error_load">Couldn’t load travel entries.</string>
+    <string name="journal_error_destination_required">Choose a destination.</string>
+    <string name="journal_card_info">%1$s · Photos: %2$s</string>
+    <string name="journal_card_info_with_note">%1$s · Photos: %2$s · Notes</string>
+</resources>

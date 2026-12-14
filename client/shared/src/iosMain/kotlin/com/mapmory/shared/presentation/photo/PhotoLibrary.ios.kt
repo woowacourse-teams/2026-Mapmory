@@ -5,6 +5,7 @@
 
 package com.mapmory.shared.presentation.photo
 
+import com.mapmory.shared.localization.localizedPlatformString
 import com.mapmory.shared.analytics.LocalMapmoryAnalytics
 import com.mapmory.shared.analytics.MapmoryAnalytics
 import com.mapmory.shared.analytics.NoOpMapmoryAnalytics
@@ -196,7 +197,7 @@ internal class IosPhotoLibraryController(
     fun presentPicker() {
         val presenter = topViewController() ?: run {
             analytics.reportFailure("photo_picker_open", IllegalStateException())
-            onMessage("사진 선택 화면을 열지 못했어요.")
+            onMessage(localizedPlatformString("photo_picker_open_failed"))
             return
         }
         val configuration = PHPickerConfiguration(PHPhotoLibrary.sharedPhotoLibrary()).apply {
@@ -240,7 +241,7 @@ internal class IosPhotoLibraryController(
                     analytics.reportFailure("photo_import", kotlinx.io.IOException())
                 }
                 if (loaded.isEmpty()) {
-                    onMessage("선택한 사진을 읽지 못했어요.")
+                    onMessage(localizedPlatformString("photo_selection_read_failed"))
                 } else {
                     onPhotosPicked(loaded)
                 }
@@ -317,7 +318,7 @@ internal class IosPhotoLibraryController(
             url = settingsUrl,
             options = emptyMap<Any?, Any>(),
             completionHandler = { opened ->
-                if (!opened) onMessage("설정 화면을 열지 못했어요.")
+                if (!opened) onMessage(localizedPlatformString("settings_open_failed"))
             },
         )
     }
@@ -379,7 +380,7 @@ internal class IosPhotoLibraryController(
                     logPhotoPerformance(
                         "recommend_total_ms=${elapsedMillis(startedAtMillis)} recommended_photos=0",
                     )
-                    onMessage("사진 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+                    onMessage(localizedPlatformString("photo_recommendations_failed"))
                     finishRecommendationLoading()
                 }
                 return@launch
@@ -477,7 +478,7 @@ internal class IosPhotoLibraryController(
             } catch (error: Throwable) {
                 analytics.reportFailure("photo_recommendation", error)
                 if (generation == recommendationGeneration) {
-                    onMessage("사진 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+                    onMessage(localizedPlatformString("photo_recommendations_failed"))
                 }
             } finally {
                 if (generation == recommendationGeneration) finishRecommendationLoading()
@@ -771,7 +772,7 @@ internal class IosPhotoLibraryController(
         completion(available)
         if (available.size != photos.size) {
             analytics.reportFailure("photo_prepare", kotlinx.io.IOException())
-            onMessage("일부 사진의 원본을 읽지 못했어요.")
+            onMessage(localizedPlatformString("photo_originals_read_failed"))
         }
     }
 

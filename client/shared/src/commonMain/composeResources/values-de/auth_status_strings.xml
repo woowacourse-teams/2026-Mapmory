@@ -1,0 +1,25 @@
+<resources>
+    <string name="auth_status_signout_pending">Die Abmeldung konnte nicht abgeschlossen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="auth_status_signout_failed">Die Abmeldung konnte nicht gestartet werden. Versuche es erneut.</string>
+    <string name="auth_status_withdrawal_failed">Dein Konto konnte nicht gelöscht werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="auth_status_apple_unavailable">Die erneute Bestätigung mit Apple ist nicht verfügbar. Versuche es erneut.</string>
+    <string name="auth_status_apple_incomplete">Die erneute Bestätigung mit Apple konnte nicht abgeschlossen werden. Versuche es erneut.</string>
+    <string name="auth_status_apple_start_failed">Die erneute Bestätigung mit Apple konnte nicht gestartet werden. Versuche es erneut.</string>
+    <string name="auth_status_missing_token">Es wurde kein Anmeldetoken empfangen. Prüfe die OpenID-Connect-Einstellungen für Kakao.</string>
+    <string name="auth_status_open_failed">Die Anmeldung konnte nicht geöffnet werden. Versuche es erneut.</string>
+    <string name="auth_status_provider_mismatch">Für dieses Konto konnte keine passende Anmeldemethode bestätigt werden.</string>
+    <string name="auth_status_verification_failed">Deine Anmeldedaten konnten nicht bestätigt werden. Versuche es erneut.</string>
+    <string name="auth_status_account_unconfirmed">Dein Konto konnte nicht bestätigt werden. Die gewünschte Aktion wurde nicht ausgeführt.</string>
+    <string name="auth_status_saved_connection_verified">Die gespeicherte Verbindung wurde bestätigt. Tippe erneut, um die vorherige Aktion fortzusetzen.</string>
+    <string name="auth_status_recovery_server_failed">Keine Verbindung zum Server. Deine Einträge bleiben auf diesem Gerät. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="auth_status_saved_recovery_failed">Die gespeicherte Verbindung konnte nicht wiederhergestellt werden. Deine Einträge und Entwürfe sind gespeichert. Es wurde kein neues Konto erstellt.</string>
+    <string name="auth_status_existing_connection_failed">Die bestehende Verbindung konnte nicht bestätigt werden. Deine Einträge und Entwürfe sind gespeichert. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="auth_status_sign_in_again">Deine Anmeldedaten konnten nicht bestätigt werden. Tippe auf „Anmelden“, um es erneut zu versuchen.</string>
+    <string name="auth_status_rate_limited">Zu viele Anfragen. Versuche es gleich noch einmal.</string>
+    <string name="auth_status_session_recovery_failed">Die vorherige Sitzung konnte nicht wiederhergestellt werden. Tippe auf „Anmelden“, um dich wieder mit deinem Konto anzumelden.</string>
+    <string name="auth_status_store_failed">Die Anmeldung wurde bestätigt, konnte aber nicht auf dem Gerät gespeichert werden. Lass die App geöffnet und tippe erneut auf „Anmeldung prüfen“.</string>
+    <string name="auth_status_member_check_pending">Deine Anmeldedaten wurden gespeichert. Versuche erneut, dein Konto zu bestätigen.</string>
+    <string name="auth_status_switch_failed">Die Kontoseite konnte nicht vorbereitet werden. Prüfe die Anmeldung erneut.</string>
+    <string name="auth_status_result_uncertain">Das Ergebnis der Anmeldung konnte nicht bestätigt werden. Tippe auf „Anmeldung prüfen“, um fortzufahren.</string>
+    <string name="auth_status_unavailable">Die Anmeldedaten konnten nicht vorbereitet werden. Prüfe deine Verbindung und versuche es erneut.</string>
+</resources>

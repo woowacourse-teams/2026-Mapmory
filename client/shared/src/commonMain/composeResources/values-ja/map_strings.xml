@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">場所を手動で選択</string>
+    <string name="map_back_from">%1$s の地図から戻る</string>
+    <string name="map_hide_labels">地域名を非表示</string>
+    <string name="map_show_labels">地域名を表示</string>
+    <string name="map_search_label">場所を検索</string>
+    <string name="map_clear_search">検索語を消去</string>
+    <string name="map_checking_region">地域情報を確認しています。</string>
+    <string name="map_searching">場所を検索しています。</string>
+    <string name="map_no_matches">場所が見つかりませんでした。</string>
+    <string name="map_locating">現在地を確認しています</string>
+    <string name="map_show_current_location">現在地を表示</string>
+    <string name="map_scope_korea">⌖ 韓国</string>
+    <string name="map_scope_world">◎ 世界</string>
+    <string name="map_my_world">私の世界地図</string>
+    <string name="map_my_region">私の%1$s地図</string>
+    <string name="map_south_korea">韓国</string>
+    <string name="map_completion">%1$s% を記録</string>
+    <string name="map_district_loading">%1$s の市・郡・区の地図を読み込み中…</string>
+    <string name="map_artwork_failed">地図を読み込めませんでした。</string>
+    <string name="map_artwork_loading">地図を読み込み中…</string>
+    <string name="map_place_search_failed">場所を検索できませんでした。</string>
+    <string name="map_place_region_missing">この場所の地域情報が地図で見つかりませんでした。</string>
+    <string name="map_place_failed">場所の情報を読み込めませんでした。</string>
+    <string name="map_entries_failed">地図の日記を読み込めませんでした。</string>
+    <string name="map_korea_entries_failed">韓国の日記を読み込めませんでした。</string>
+    <string name="map_region_entries_failed">この地域の日記を読み込めませんでした。</string>
+    <string name="map_districts_failed">市・郡・区の地図を読み込めませんでした。</string>
+</resources>

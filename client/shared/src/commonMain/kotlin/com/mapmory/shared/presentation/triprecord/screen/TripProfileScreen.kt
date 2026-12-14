@@ -1,5 +1,7 @@
 package com.mapmory.shared.presentation.triprecord.screen
 
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.mapmory.shared.presentation.components.ScrollToTopEffect
 
@@ -79,12 +81,12 @@ fun TripProfileScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            statisticsUiState.message,
+                            stringResource(statisticsUiState.message),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 13.sp,
                         )
                         TextButton(onClick = onRetryClick, modifier = Modifier.padding(top = 6.dp)) {
-                            Text("다시 시도", color = TripRecordPalette.current.primary)
+                            Text(stringResource(Res.string.stats_retry), color = TripRecordPalette.current.primary)
                         }
                     }
                 }
@@ -127,14 +129,14 @@ private fun StatisticsHeader(
     ) {
         Column {
             Text(
-                text = "MY TRAVEL DATA",
+                text = stringResource(Res.string.stats_share_stats_poster_header),
                 color = TripRecordPalette.current.primary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.2.sp,
             )
             Text(
-                text = "여행 통계",
+                text = stringResource(Res.string.stats_title),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold,
@@ -142,7 +144,7 @@ private fun StatisticsHeader(
             )
         }
         TripSharePreviewButton(
-            contentDescription = "나의 여행 공유 미리보기",
+            contentDescription = stringResource(Res.string.stats_share_preview),
             onClick = { showSharePreview = true },
         )
     }
@@ -198,7 +200,10 @@ private fun PassportCard(statistics: TripStatisticsUiModel) {
                     letterSpacing = 0.8.sp,
                 )
                 Text(
-                    text = "${statistics.travelerName}의 방문 지도",
+                    text = stringResource(
+                        Res.string.stats_visit_map,
+                        statistics.travelerName ?: stringResource(Res.string.stats_traveler),
+                    ),
                     color = TripRecordPalette.current.headingText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -216,7 +221,7 @@ private fun PassportCard(statistics: TripStatisticsUiModel) {
                 Box(Modifier.size(10.dp).background(TripRecordPalette.current.primary, RoundedCornerShape(3.dp)))
                 Spacer(Modifier.width(7.dp))
                 Text(
-                    text = "색칠된 국가는 여행 일지가 있는 곳이에요",
+                    text = stringResource(Res.string.stats_visit_map_hint),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -283,16 +288,16 @@ private fun PassportWorldMap(
 @Composable
 private fun VisitProgressCard(statistics: TripStatisticsUiModel) {
     StatsCard {
-        VisitProgress("전세계 방문률", statistics.worldVisitedCount, 195, "개국")
+        VisitProgress(stringResource(Res.string.stats_world_coverage), statistics.worldVisitedCount, 195, stringResource(Res.string.stats_countries_unit))
         Spacer(Modifier.height(21.dp))
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(TripStatisticsPalette.current.divider))
         Spacer(Modifier.height(18.dp))
-        VisitProgress("대한민국 방문률", statistics.koreaVisitedCount, 17, "지역")
+        VisitProgress(stringResource(Res.string.stats_korea_coverage), statistics.koreaVisitedCount, 17, stringResource(Res.string.stats_regions_unit))
         Spacer(Modifier.height(20.dp))
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(TripStatisticsPalette.current.divider))
         Row(modifier = Modifier.fillMaxWidth().padding(top = 17.dp)) {
-            SummaryValue("여행 기록", statistics.recordCount, Modifier.weight(1f))
-            SummaryValue("사진", statistics.photoCount, Modifier.weight(1f))
+            SummaryValue(stringResource(Res.string.stats_record_count_label), statistics.recordCount, Modifier.weight(1f))
+            SummaryValue(stringResource(Res.string.stats_photo_count_label), statistics.photoCount, Modifier.weight(1f))
         }
     }
 }
@@ -339,10 +344,10 @@ private fun SummaryValue(label: String, value: Int, modifier: Modifier = Modifie
 @Composable
 private fun RankingCard(topLocations: List<TopLocationUiModel>) {
     StatsCard {
-        Text("기록을 가장 많이 남긴 곳", color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.stats_top_locations), color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (topLocations.isEmpty()) {
             Text(
-                text = "아직 집계할 여행 기록이 없어요",
+                text = stringResource(Res.string.stats_top_locations_empty),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 17.dp, bottom = 4.dp),
@@ -388,7 +393,7 @@ private fun RankingRow(index: Int, location: TopLocationUiModel) {
             modifier = Modifier.padding(start = 10.dp).weight(1f),
         )
         Text(
-            text = "${location.visitCount}건",
+            text = stringResource(Res.string.stats_location_record_count, location.visitCount),
             color = TripRecordPalette.current.secondaryAccent,
             fontSize = 12.sp,
             fontWeight = FontWeight.ExtraBold,
@@ -456,7 +461,7 @@ fun LoadingTripProfileScreenPreview() {
 fun ErrorTripProfileScreenPreview() {
     PreviewSurface {
         TripProfileScreen(
-            statisticsUiState = TripStatisticsUiState.Error("여행 통계를 불러오지 못했어요."),
+            statisticsUiState = TripStatisticsUiState.Error(Res.string.stats_load_error),
             onMapClick = {},
             onRecordClick = {},
             onCreateClick = {},

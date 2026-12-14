@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.localization.localizedPlatformString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
@@ -47,7 +48,7 @@ private class IosShareImageExporter : ShareImageExporter {
                 else -> status
             }
             if (permission != PHAuthorizationStatusAuthorized) {
-                throw ShareMediaPermissionDeniedException("사진 저장 권한이 필요해요. 설정에서 사진 추가를 허용해 주세요.")
+                throw ShareMediaPermissionDeniedException(localizedPlatformString("photo_save_permission_settings"))
             }
             suspendCancellableCoroutine<Unit> { continuation ->
                 PHPhotoLibrary.sharedPhotoLibrary().performChanges(
@@ -55,7 +56,7 @@ private class IosShareImageExporter : ShareImageExporter {
                     { success, _ ->
                         if (continuation.isActive) {
                             if (success) continuation.resume(Unit)
-                            else continuation.resumeWithException(IllegalStateException("사진을 저장하지 못했어요. 다시 시도해 주세요."))
+                            else continuation.resumeWithException(IllegalStateException(localizedPlatformString("photo_save_failed")))
                         }
                     },
                 )
@@ -66,7 +67,7 @@ private class IosShareImageExporter : ShareImageExporter {
     override suspend fun share(image: ImageBitmap) {
         val nativeImage = image.toUIImage()
         withContext(Dispatchers.Main) {
-            val presenter = checkNotNull(topShareViewController()) { "공유 화면을 열지 못했어요. 다시 시도해 주세요." }
+            val presenter = checkNotNull(topShareViewController()) { localizedPlatformString("share_screen_failed") }
             val activity = UIActivityViewController(listOf(nativeImage), null)
             activity.popoverPresentationController?.apply {
                 sourceView = presenter.view
@@ -85,7 +86,7 @@ private class IosShareImageExporter : ShareImageExporter {
 private suspend fun ImageBitmap.toUIImage(): UIImage = withContext(Dispatchers.Default) {
     val bitmap = Image.makeFromBitmap(asSkiaBitmap())
     val bytes = try {
-        val encoded = checkNotNull(bitmap.encodeToData(EncodedImageFormat.PNG)) { "공유 이미지를 만들지 못했어요." }
+        val encoded = checkNotNull(bitmap.encodeToData(EncodedImageFormat.PNG)) { localizedPlatformString("share_image_failed") }
         try {
             encoded.bytes
         } finally {
@@ -95,7 +96,7 @@ private suspend fun ImageBitmap.toUIImage(): UIImage = withContext(Dispatchers.D
         bitmap.close()
     }
     val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
-    checkNotNull(UIImage.imageWithData(data)) { "공유 이미지를 만들지 못했어요." }
+    checkNotNull(UIImage.imageWithData(data)) { localizedPlatformString("share_image_failed") }
 }
 
 private fun topShareViewController(): UIViewController? {

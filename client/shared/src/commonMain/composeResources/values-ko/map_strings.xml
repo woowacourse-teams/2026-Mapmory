@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">장소 직접 선택</string>
+    <string name="map_back_from">%1$s 지도에서 뒤로가기</string>
+    <string name="map_hide_labels">지역명 숨기기</string>
+    <string name="map_show_labels">지역명 표시</string>
+    <string name="map_search_label">장소 검색</string>
+    <string name="map_clear_search">검색어 지우기</string>
+    <string name="map_checking_region">지역 정보를 확인하고 있어요.</string>
+    <string name="map_searching">장소를 찾고 있어요.</string>
+    <string name="map_no_matches">장소 검색 결과가 없어요.</string>
+    <string name="map_locating">현재 위치 확인 중</string>
+    <string name="map_show_current_location">현재 위치 표시</string>
+    <string name="map_scope_korea">⌖ 대한민국</string>
+    <string name="map_scope_world">◎ 전세계</string>
+    <string name="map_my_world">나의 세계 지도</string>
+    <string name="map_my_region">나의 %1$s 지도</string>
+    <string name="map_south_korea">대한민국</string>
+    <string name="map_completion">%1$s% 채움</string>
+    <string name="map_district_loading">%1$s 시·군·구 지도를 불러오는 중...</string>
+    <string name="map_artwork_failed">지도를 불러오지 못했습니다.</string>
+    <string name="map_artwork_loading">지도를 불러오는 중...</string>
+    <string name="map_place_search_failed">장소를 검색하지 못했습니다.</string>
+    <string name="map_place_region_missing">검색한 장소의 지역 정보를 지도에서 찾지 못했습니다.</string>
+    <string name="map_place_failed">장소 정보를 불러오지 못했습니다.</string>
+    <string name="map_entries_failed">지도 기록을 불러오지 못했습니다.</string>
+    <string name="map_korea_entries_failed">대한민국 지역 기록을 불러오지 못했습니다.</string>
+    <string name="map_region_entries_failed">지역별 기록을 불러오지 못했습니다.</string>
+    <string name="map_districts_failed">시·군·구 지도를 불러오지 못했습니다.</string>
+</resources>

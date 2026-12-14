@@ -1,5 +1,9 @@
 package com.mapmory.shared.presentation.group
 
+import androidx.compose.runtime.Composable
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
 internal sealed interface GroupListUiState {
     data object Loading : GroupListUiState
     data class Content(val groups: List<GroupSummary> = emptyList()) : GroupListUiState
@@ -51,6 +55,35 @@ internal val previewGroup = GroupSummary(
             listOf(GroupPhoto("5", 4, "member-2", "민지"))),
     ),
 )
+
+@Composable
+internal fun localizedPreviewGroup(group: GroupSummary): GroupSummary {
+    val memberNames = mapOf(
+        "member-1" to stringResource(Res.string.group_preview_member_seongwoo),
+        "member-2" to stringResource(Res.string.group_preview_member_minji),
+        "member-3" to stringResource(Res.string.group_preview_member_jiwoo),
+    )
+    return group.copy(
+        name = stringResource(Res.string.group_preview_sample_group_name),
+        albums = group.albums.map { album ->
+            val photos = album.photos.map { photo ->
+                photo.copy(uploaderName = memberNames.getValue(photo.uploaderId))
+            }
+            when (album.id) {
+                "jeju" -> album.copy(
+                    name = stringResource(Res.string.group_preview_album_weekend),
+                    place = stringResource(Res.string.group_preview_place_hyeopjae),
+                    photos = photos,
+                )
+                else -> album.copy(
+                    name = stringResource(Res.string.group_preview_album_cafe),
+                    place = stringResource(Res.string.group_preview_place_aewol),
+                    photos = photos,
+                )
+            }
+        },
+    )
+}
 
 // Explicit complete personal records for the preview, independent of album projections.
 internal val previewRecords = listOf(

@@ -24,11 +24,11 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
     private static weak var pendingKakaoLauncher: IosSocialLoginLauncher?
 
     func launch(provider: SocialProvider, onResult: @escaping (SocialLoginResult) -> Void) {
-        guard completion == nil else { onResult(SocialLoginFailure(message: "로그인이 진행 중이에요.")); return }
+        guard completion == nil else { onResult(SocialLoginFailure(message: String(localized: "auth_in_progress"))); return }
         guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
             .flatMap({ $0.windows }).first(where: { $0.isKeyWindow }),
               var presenter = window.rootViewController else {
-            onResult(SocialLoginFailure(message: "로그인 화면을 열 수 없어요.")); return
+            onResult(SocialLoginFailure(message: String(localized: "auth_screen_failed"))); return
         }
         while let presented = presenter.presentedViewController { presenter = presented }
         anchor = window
@@ -42,7 +42,7 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
                 let reason = (error as? GoogleLoginConfiguration.Failure)?.rawValue ?? "configuration_invalid"
                 Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.mapmory.ios", category: "SocialLogin")
                     .error("Google sign-in configuration: \(reason, privacy: .public)")
-                finish(SocialLoginFailure(message: "이 앱 버전의 Google 로그인 설정이 완료되지 않았어요.")); return
+                finish(SocialLoginFailure(message: String(localized: "auth_google_version_not_ready"))); return
             }
             GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: configuration.clientID, serverClientID: configuration.serverClientID)
             GIDSignIn.sharedInstance.signIn(withPresenting: presenter) { [weak self] result, error in
@@ -53,11 +53,11 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
                 } else if error == nil, let token = result?.user.idToken?.tokenString, !token.isEmpty {
                     finish(SocialLoginSuccess(credential: SocialCredential(provider: .google, idToken: token,
                         accessToken: nil, authorizationCode: result?.serverAuthCode, displayName: result?.user.profile?.name, rawNonce: nil)))
-                } else { finish(SocialLoginFailure(message: "Google 인증에 실패했어요.")) }
+                } else { finish(SocialLoginFailure(message: String(localized: "auth_google_failed"))) }
             }
         } else if provider == .kakao {
             guard let key = configured("MAPMORY_KAKAO_NATIVE_APP_KEY") else {
-                finish(SocialLoginFailure(message: "카카오 로그인 설정을 준비 중이에요.")); return
+                finish(SocialLoginFailure(message: String(localized: "auth_kakao_not_ready"))); return
             }
             KakaoSDK.initSDK(appKey: key)
             let usesTalk = UserApi.isKakaoTalkLoginAvailable()
@@ -69,12 +69,12 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
                     self.finish(SocialLoginSuccess(credential: SocialCredential(provider: .kakao, idToken: idToken,
                         accessToken: nil, authorizationCode: nil, displayName: nil, rawNonce: nil)))
                 } else if token != nil && error == nil {
-                    self.finish(SocialLoginFailure(message: "카카오 ID 토큰을 받지 못했어요. 앱의 OpenID Connect 설정을 확인해 주세요."))
+                    self.finish(SocialLoginFailure(message: String(localized: "auth_kakao_missing_id")))
                 } else if let error = error as? SdkError, error.isClientFailed {
                     if case .ClientFailed(let reason, _) = error, reason == .Cancelled {
                         self.finish(SocialLoginCancelled.shared)
-                    } else { self.finish(SocialLoginFailure(message: "카카오 인증에 실패했어요.")) }
-                } else { self.finish(SocialLoginFailure(message: "카카오 인증에 실패했어요.")) }
+                    } else { self.finish(SocialLoginFailure(message: String(localized: "auth_kakao_failed"))) }
+                } else { self.finish(SocialLoginFailure(message: String(localized: "auth_kakao_failed"))) }
             }
             if usesTalk {
                 UserApi.shared.loginWithKakaoTalk(completion: callback)
@@ -96,7 +96,7 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = credential.identityToken, let token = String(data: data, encoding: .utf8) else {
-            finish(SocialLoginFailure(message: "Apple 인증을 확인하지 못했어요.")); return
+            finish(SocialLoginFailure(message: String(localized: "auth_apple_unverified"))); return
         }
         let name = credential.fullName.map { PersonNameComponentsFormatter().string(from: $0) }
         // The name can be absent on subsequent authorizations. No empty-name overwrite here.
@@ -106,7 +106,7 @@ final class IosSocialLoginLauncher: NSObject, SocialLoginLauncher, ASAuthorizati
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
         finish((error as? ASAuthorizationError)?.code == .canceled
-            ? SocialLoginCancelled.shared : SocialLoginFailure(message: "Apple 인증에 실패했어요."))
+            ? SocialLoginCancelled.shared : SocialLoginFailure(message: String(localized: "auth_apple_failed")))
     }
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { anchor! }
     private func finish(_ result: SocialLoginResult) {

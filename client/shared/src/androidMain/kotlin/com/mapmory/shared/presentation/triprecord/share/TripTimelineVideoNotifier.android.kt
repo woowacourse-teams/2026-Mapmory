@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.R
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -77,8 +78,8 @@ private class AndroidTripTimelineVideoNotifier(
         clearProgress(jobId)
         val notification = NotificationCompat.Builder(context, TripTimelineVideoNotificationChannelId)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("여행 영상이 준비됐어요")
-            .setContentText("앱에서 미리 보고 저장하거나 공유해 보세요.")
+            .setContentTitle(context.getString(R.string.platform_notification_trip_video_ready))
+            .setContentText(context.getString(R.string.platform_notification_trip_video_ready_body))
             .setAutoCancel(true)
             .apply { readyPendingIntent(jobId)?.let { setContentIntent(it) } }
             .build()
@@ -93,8 +94,8 @@ private class AndroidTripTimelineVideoNotifier(
         ensureChannel(manager)
         val notification = NotificationCompat.Builder(context, TripTimelineVideoNotificationChannelId)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("여행 영상 생성 중")
-            .setContentText("앱 화면을 닫아도 생성은 계속돼요.")
+            .setContentTitle(context.getString(R.string.platform_notification_trip_video_creating))
+            .setContentText(context.getString(R.string.platform_notification_trip_video_creating_body))
             .setProgress(0, 0, true)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -110,7 +111,7 @@ private class AndroidTripTimelineVideoNotifier(
 
     private fun ensureChannel(manager: NotificationManager) {
         manager.createNotificationChannel(
-            NotificationChannel(TripTimelineVideoNotificationChannelId, "여행 영상", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(TripTimelineVideoNotificationChannelId, context.getString(R.string.platform_notification_trip_video_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 

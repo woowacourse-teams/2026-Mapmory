@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.group
 
+import com.mapmory.shared.R
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -14,7 +15,7 @@ internal actual fun rememberInvitationShare(): (String) -> Unit {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
             }
-            context.startActivity(Intent.createChooser(intent, "그룹 초대 링크 공유"))
+            context.startActivity(Intent.createChooser(intent, context.getString(R.string.platform_share_invitation_link)))
         }
     }
 }

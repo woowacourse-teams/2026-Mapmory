@@ -1,9 +1,11 @@
 package com.mapmory.shared.data.auth
 
+import com.mapmory.shared.R
 import android.content.Context
 
 class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenStore {
-    private val preferences = context.applicationContext.getSharedPreferences(
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(
         authTokenStorageKey(apiBaseUrl).let { key ->
             if (key == "production") PreferencesName else "${PreferencesName}_$key"
         },
@@ -12,12 +14,12 @@ class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenSto
 
     override fun load(): AuthTokens? {
         val payload = preferences.getString(TokensKey, null) ?: return null
-        return checkNotNull(payload.toAuthTokensOrNull()) { "저장된 로그인 정보를 읽지 못했습니다." }
+        return checkNotNull(payload.toAuthTokensOrNull()) { appContext.getString(R.string.platform_auth_stored_read_failed) }
     }
 
     override fun save(tokens: AuthTokens) {
         check(preferences.edit().putString(TokensKey, tokens.toPayload()).commit()) {
-            "인증 토큰을 저장하지 못했습니다."
+            appContext.getString(R.string.platform_auth_token_save_failed)
         }
     }
 
@@ -25,7 +27,7 @@ class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenSto
 
     override fun markPendingProvider(provider: String?) {
         check(preferences.edit().putString("pending_provider", provider).commit()) {
-            "계정 연결 상태를 저장하지 못했습니다."
+            appContext.getString(R.string.platform_auth_link_save_failed)
         }
     }
 
@@ -39,16 +41,16 @@ class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenSto
 
     override fun saveSessionProvider(provider: String?) {
         check(preferences.edit().putString(SessionProviderKey, provider).commit()) {
-            "현재 계정 정보를 저장하지 못했습니다."
+            appContext.getString(R.string.platform_auth_account_save_failed)
         }
     }
 
     override fun clear() {
         check(preferences.edit().remove(TokensKey).commit()) {
-            "인증 토큰을 삭제하지 못했습니다."
+            appContext.getString(R.string.platform_auth_token_remove_failed)
         }
         check(preferences.edit().remove(SessionProviderKey).commit()) {
-            "현재 계정 정보를 삭제하지 못했습니다."
+            appContext.getString(R.string.platform_auth_account_remove_failed)
         }
     }
 }

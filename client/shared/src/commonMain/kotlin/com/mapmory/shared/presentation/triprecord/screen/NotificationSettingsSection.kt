@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal expect fun NotificationSettingsSection()
@@ -41,25 +43,25 @@ internal fun NotificationSettingsCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "알림",
+            text = stringResource(Res.string.notifications_title),
             color = TripRecordPalette.current.bodyText,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
         )
         NotificationSettingRow(
-            title = "사진 기록 알림",
-            description = "업로드 진행 상황과 저장 완료를 알려드려요.",
+            title = stringResource(Res.string.notifications_photo_title),
+            description = stringResource(Res.string.notifications_photo_description),
             checked = recordSaveEnabled,
             onCheckedChange = onRecordSaveChanged,
         )
         NotificationSettingRow(
-            title = "여행 영상 준비 완료",
-            description = "타임라인 영상이 준비되면 알려드려요.",
+            title = stringResource(Res.string.notifications_video_title),
+            description = stringResource(Res.string.notifications_video_description),
             checked = travelVideoEnabled,
             onCheckedChange = onTravelVideoChanged,
         )
         Text(
-            text = "알림을 꺼도 기록 저장과 영상 생성은 계속돼요.\n기기 알림 권한이 꺼져 있으면 완료 알림만 받을 수 없어요.",
+            text = stringResource(Res.string.notifications_permission_note),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 11.sp,
             lineHeight = 16.sp,
@@ -68,7 +70,7 @@ internal fun NotificationSettingsCard(
             onClick = onOpenDeviceSettings,
             contentPadding = PaddingValues(start = 0.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         ) {
-            Text("기기 알림 설정", color = TripRecordPalette.current.primary)
+            Text(stringResource(Res.string.notifications_device_settings), color = TripRecordPalette.current.primary)
         }
     }
 }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_account_remove_failed">Couldn\'t delete the current account details.</string>
+    <string name="platform_auth_account_save_failed">Couldn\'t save the current account details.</string>
+    <string name="platform_auth_link_save_failed">Couldn\'t save the account connection status.</string>
+    <string name="platform_auth_stored_read_failed">Couldn\'t read the saved sign-in details.</string>
+    <string name="platform_auth_token_remove_failed">Couldn\'t delete the authentication token.</string>
+    <string name="platform_auth_token_save_failed">Couldn\'t save the authentication token.</string>
+    <string name="platform_location_android_slow">Finding your location is taking longer than expected. GPS may be weak indoors, and network location may be unavailable. Check your connection and location services or search for a place.</string>
+    <string name="platform_location_app_settings_failed">Couldn\'t open app settings. Allow location access for Mapmory in your device settings.</string>
+    <string name="platform_location_emulator_setup_or_search">Set a simulated location in the emulator and try again. You can also search for a place.</string>
+    <string name="platform_location_emulator_setup_required">Set a simulated location in the emulator and try again. If you can\'t set one, search for a place.</string>
+    <string name="platform_location_permission_needed">Location access is required. Allow access or search for a place.</string>
+    <string name="platform_location_permission_revoked">Location access was removed. Allow it again or search for a place.</string>
+    <string name="platform_location_permission_to_view">Allow location access to see your current location, or search for a place.</string>
+    <string name="platform_location_provider_unavailable">Your device can\'t provide a location. Turn on location services or search for a place.</string>
+    <string name="platform_location_service_check">Couldn\'t determine your location. Check location services or search for a place.</string>
+    <string name="platform_location_services_off">Location services are off</string>
+    <string name="platform_location_services_off_message">Turn on location services to get your current location, then tap the current location button again.</string>
+    <string name="platform_location_settings_failed">Couldn\'t open location settings. Turn on location in Quick Settings.</string>
+    <string name="platform_location_settings_open">Open location settings</string>
+    <string name="platform_location_signal_or_network">Couldn\'t find your location. GPS or your network connection may be unstable. Check both and try again.</string>
+    <string name="platform_location_unavailable">Couldn\'t get your current location. Check location services and permissions or search for a place.</string>
+    <string name="platform_notification_trip_video_channel">Trip videos</string>
+    <string name="platform_notification_trip_video_creating">Creating your trip video</string>
+    <string name="platform_notification_trip_video_creating_body">Your video will keep processing when you close the app.</string>
+    <string name="platform_notification_trip_video_ready">Your trip video is ready</string>
+    <string name="platform_notification_trip_video_ready_body">Preview, save, or share it in the app.</string>
+    <string name="platform_photo_file_open_failed">Couldn\'t open the photo file.</string>
+    <string name="platform_photo_recommendations_failed">Couldn\'t load photo suggestions. Try again in a moment.</string>
+    <string name="platform_photo_save_permission">Allow access to save photos.</string>
+    <string name="platform_photo_selection_read_failed">Couldn\'t read the selected photos.</string>
+    <string name="platform_photo_storage_setup_failed">Couldn\'t prepare storage for the photo.</string>
+    <string name="platform_share_image_failed">Couldn\'t create the image to share.</string>
+    <string name="platform_share_invitation_link">Share group invite link</string>
+    <string name="platform_share_record_title">Share trip record</string>
+    <string name="platform_video_download_empty">The downloaded video is empty. Try again.</string>
+    <string name="platform_video_download_failed">Couldn\'t download the video. Try again.</string>
+    <string name="platform_video_download_insecure">The video download link isn\'t secure.</string>
+    <string name="platform_video_download_missing">Couldn\'t find the downloaded video. Download it again.</string>
+    <string name="platform_video_file_open_failed">Couldn\'t open the video file.</string>
+    <string name="platform_video_save_permission">Allow access to save videos.</string>
+    <string name="platform_video_share_title">Share trip video</string>
+    <string name="platform_video_storage_setup_failed_android">Couldn\'t prepare storage for the video.</string>
+</resources>

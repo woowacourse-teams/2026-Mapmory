@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_apple_ios_only">Apple 로그인은 iOS에서 지원돼요.</string>
+    <string name="platform_auth_google_not_ready">Google 로그인 설정을 준비 중이에요.</string>
+    <string name="platform_auth_google_retry">Google 인증에 실패했어요. 다시 시도해 주세요.</string>
+    <string name="platform_auth_kakao_missing_id">카카오 ID 토큰을 받지 못했어요. 앱의 OpenID Connect 설정을 확인해 주세요.</string>
+    <string name="platform_auth_kakao_not_ready">카카오 로그인 설정을 준비 중이에요.</string>
+    <string name="platform_auth_kakao_retry">카카오 인증에 실패했어요. 다시 시도해 주세요.</string>
+    <string name="platform_back_press_to_exit">한 번 더 누르면 앱을 종료합니다.</string>
+    <string name="platform_notification_app_update_body">새 버전이 준비됐어요.</string>
+    <string name="platform_notification_app_update_channel">앱 업데이트</string>
+    <string name="platform_notification_app_update_title">Mapmory 업데이트</string>
+    <string name="platform_notification_trip_record_body">저장된 여행 기록을 확인해 보세요.</string>
+    <string name="platform_notification_trip_record_channel">여행 기록 완료</string>
+    <string name="platform_notification_trip_video_body">여행 영상을 확인해 보세요.</string>
+    <string name="platform_notification_trip_video_complete">영상이 완성됐어요</string>
+    <string name="platform_photo_upload_complete">사진 업로드 완료</string>
+    <string name="platform_photo_upload_progress">%1$s%% 업로드 중</string>
+    <string name="platform_photo_upload_record_in_progress">기록을 업로드하고 있어요</string>
+    <string name="platform_photo_upload_record_saved">%1$s 기록이 저장됐어요</string>
+    <string name="platform_photo_upload_title">사진 업로드</string>
+</resources>

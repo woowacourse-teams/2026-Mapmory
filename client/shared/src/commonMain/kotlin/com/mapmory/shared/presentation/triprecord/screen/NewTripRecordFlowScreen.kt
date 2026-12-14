@@ -154,6 +154,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 internal enum class NewRecordFlowStep {
     LOCATION,
@@ -330,7 +332,7 @@ internal fun NewTripRecordFlowScreen(
     recordedPhotoIds: Set<String> = emptySet(),
     photoUsageReady: Boolean = true,
     startWithPhotoSearch: Boolean = false,
-    saveActionLabel: String = "기록하기",
+    saveActionLabel: String = stringResource(Res.string.flow_save_entry),
     onInternalBackHandlerChanged: (handler: (() -> Boolean)?) -> Unit = {},
     retainedState: RetainedPhotoFlowState = remember { RetainedPhotoFlowState() },
     onGestureHandlersChanged: ((() -> Boolean)?, (() -> Boolean)?) -> Unit = { _, _ -> },
@@ -359,6 +361,14 @@ internal fun NewTripRecordFlowScreen(
     val analytics = LocalMapmoryAnalytics.current
     val keyboard = LocalSoftwareKeyboardController.current
     val placeSelectionScope = rememberCoroutineScope()
+    val regionMissing = stringResource(Res.string.flow_location_region_missing)
+    val currentLocationFailed = stringResource(Res.string.flow_current_location_failed)
+    val checkingRecorded = stringResource(Res.string.flow_checking_recorded_photos)
+    val allPhotosRecorded = stringResource(Res.string.flow_already_recorded_all)
+    val placeRequired = stringResource(Res.string.flow_place_required)
+    val noLocationSearch = stringResource(Res.string.flow_no_location_search)
+    val photoRequired = stringResource(Res.string.flow_photo_required)
+    val photoPermissionRationale = stringResource(Res.string.flow_photo_permission_rationale)
     val selectableLocations = remember(locations) {
         locations.selectableTripRecordDestinations()
     }
@@ -427,7 +437,7 @@ internal fun NewTripRecordFlowScreen(
                             return@launch
                         }
                         if (location == null) {
-                            currentLocationError = "현재 위치에서 Mapmory 지역을 찾지 못했어요. 장소를 직접 검색해 주세요."
+                            currentLocationError = regionMissing
                             return@launch
                         }
                         keyboard?.hide()
@@ -450,7 +460,7 @@ internal fun NewTripRecordFlowScreen(
                         throw cancelled
                     } catch (_: Exception) {
                         if (requestId == currentLocationRequestId) {
-                            currentLocationError = "현재 위치의 지역 정보를 확인하지 못했어요. 장소를 직접 검색해 주세요."
+                            currentLocationError = currentLocationFailed
                         }
                     } finally {
                         if (requestId == currentLocationRequestId) {
@@ -604,7 +614,7 @@ internal fun NewTripRecordFlowScreen(
                     }
                     if (nextState.photos.isEmpty() && !page.hasMore) {
                         photoMessage = if (page.excludedCount > 0) {
-                            "이 장소의 사진을 모두 기록했어요. 제외 옵션을 끄면 다시 선택할 수 있어요."
+                            allPhotosRecorded
                         } else {
                             null
                         }
@@ -854,7 +864,7 @@ internal fun NewTripRecordFlowScreen(
             forwardPreview = null
         }
         if (!photoUsageReady) {
-            detailsErrorMessage = "기록한 사진을 확인하고 있어요. 잠시 후 다시 눌러주세요."
+            detailsErrorMessage = checkingRecorded
             return
         }
         photoLibrary.setExcludedPhotoIds(
@@ -884,10 +894,10 @@ internal fun NewTripRecordFlowScreen(
         when {
             location == null -> {
                 onLocationTouched()
-                detailsErrorMessage = "장소를 선택해 주세요."
+                detailsErrorMessage = placeRequired
             }
             !photoLibrary.recommendationsAvailable -> {
-                photoMessage = "이 기기에서는 위치로 사진을 찾을 수 없어요. 사진첩에서 직접 골라주세요."
+                photoMessage = noLocationSearch
                 stepName = NewRecordFlowStep.PHOTO_PICKER.name
             }
             else -> {
@@ -1022,13 +1032,13 @@ internal fun NewTripRecordFlowScreen(
     if (showRegionPicker) {
         AlertDialog(
             onDismissRequest = { showRegionPicker = false },
-            title = { Text("기록 지역 변경") },
+            title = { Text(stringResource(Res.string.flow_change_region)) },
             text = {
                 Column {
                     androidx.compose.material3.OutlinedTextField(
                         value = regionQuery,
                         onValueChange = { regionQuery = it },
-                        label = { Text("지역 검색") },
+                        label = { Text(stringResource(Res.string.flow_search_region)) },
                     )
                     LazyColumn(Modifier.heightIn(max = 280.dp)) {
                         items(selectableLocations.filter {
@@ -1042,7 +1052,7 @@ internal fun NewTripRecordFlowScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showRegionPicker = false }) { Text("닫기") } },
+            confirmButton = { TextButton(onClick = { showRegionPicker = false }) { Text(stringResource(Res.string.common_close)) } },
         )
     }
 
@@ -1058,7 +1068,7 @@ internal fun NewTripRecordFlowScreen(
     fun completePhotoSelection() {
         if (uiState.isSaving || pendingSave) return
         if (selectedPhotos.isEmpty()) {
-            photoMessage = "앨범에 넣을 사진을 한 장 이상 선택해 주세요."
+            photoMessage = photoRequired
             return
         }
         analytics.logEvent(
@@ -1107,7 +1117,7 @@ internal fun NewTripRecordFlowScreen(
             ?: selectedPhotos.firstOrNull()
         if (coverPhoto == null) {
             stepName = NewRecordFlowStep.PHOTO_PICKER.name
-            photoMessage = "앨범에 넣을 사진을 한 장 이상 선택해 주세요."
+            photoMessage = photoRequired
             return
         }
         if (coverPreviewLoadingId != coverPhoto.id) {
@@ -1241,7 +1251,7 @@ internal fun NewTripRecordFlowScreen(
                         )
 
                         NewRecordFlowStep.PHOTO_PICKER -> PhotoPickerStep(
-                            locationName = uiState.selectedLocation?.name ?: "여행지",
+                            locationName = uiState.selectedLocation?.name ?: stringResource(Res.string.flow_destination),
                             pagingState = recommendationPagingState,
                             listState = photoListState,
                             photoGridColumns = photoGridColumns,
@@ -1251,7 +1261,7 @@ internal fun NewTripRecordFlowScreen(
                             isPreparing = uiState.isSaving || pendingSave,
                             isSelectingAll = isSelectingAllPhotos,
                             isRefreshingFilter = isRefreshingRecordedPhotoFilter,
-                            actionLabel = if (startWithPhotoSearch) saveActionLabel else "다음",
+                            actionLabel = if (startWithPhotoSearch) saveActionLabel else stringResource(Res.string.flow_next),
                             recordedPhotoIds = recordedPhotoIds,
                             excludeRecordedPhotos = excludeRecordedPhotos,
                             showRecordedFilter = !startWithPhotoSearch,
@@ -1338,7 +1348,13 @@ internal fun NewTripRecordFlowScreen(
                             onConfirm = ::confirmCoverPhotoSelection,
                             regionContent = {
                                 TextButton(onClick = { regionQuery = ""; showRegionPicker = true }) {
-                                    Text("기록 지역: ${uiState.selectedLocation?.flowDisplayName(locations) ?: "지역 선택"}  변경")
+                                    Text(
+                                        stringResource(
+                                            Res.string.flow_change_region_label,
+                                            uiState.selectedLocation?.flowDisplayName(locations)
+                                                ?: stringResource(Res.string.flow_choose_region),
+                                        ),
+                                    )
                                 }
                                 val attribution = uiState.photoRegionAttribution
                                 if (attribution != null) {
@@ -1375,7 +1391,7 @@ internal fun NewTripRecordFlowScreen(
             },
             onExit = {
                 photoPermissionIssue = null
-                photoMessage = "사진 접근을 허용하면 여행 사진을 자동으로 찾을 수 있어요."
+                photoMessage = photoPermissionRationale
             },
         )
     }
@@ -1392,9 +1408,9 @@ internal fun NewTripRecordFlowScreen(
             containerColor = TripRecordPalette.current.surface,
             titleContentColor = TripRecordPalette.current.text,
             textContentColor = TripRecordPalette.current.bodyText,
-            title = { Text("사진을 불러오는 중이에요") },
+            title = { Text(stringResource(Res.string.flow_loading_exit_title)) },
             text = {
-                Text("불러오는 중에 뒤로 가면 사진을 다시 찾아야 합니다. 이전 단계로 가시겠습니까?")
+                Text(stringResource(Res.string.flow_loading_exit_message))
             },
             confirmButton = {
                 TextButton(
@@ -1411,12 +1427,12 @@ internal fun NewTripRecordFlowScreen(
                         }
                     },
                 ) {
-                    Text("이전 단계로", color = TripRecordPalette.current.danger)
+                    Text(stringResource(Res.string.flow_back_step), color = TripRecordPalette.current.danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPhotoLoadingBackConfirmation = false }) {
-                    Text("계속 불러오기", color = TripRecordPalette.current.accent)
+                    Text(stringResource(Res.string.flow_keep_loading), color = TripRecordPalette.current.accent)
                 }
             },
         )
@@ -1433,9 +1449,9 @@ internal fun NewTripRecordFlowScreen(
             containerColor = TripRecordPalette.current.surface,
             titleContentColor = TripRecordPalette.current.text,
             textContentColor = TripRecordPalette.current.bodyText,
-            title = { Text("사진 선택을 그만둘까요?") },
+            title = { Text(stringResource(Res.string.flow_selection_exit_title)) },
             text = {
-                Text("이전 단계로 가면 선택한 사진과 검색 결과가 사라집니다. 계속할까요?")
+                Text(stringResource(Res.string.flow_selection_exit_message))
             },
             confirmButton = {
                 TextButton(
@@ -1453,12 +1469,12 @@ internal fun NewTripRecordFlowScreen(
                         }
                     },
                 ) {
-                    Text("이전 단계로", color = TripRecordPalette.current.danger)
+                    Text(stringResource(Res.string.flow_back_step), color = TripRecordPalette.current.danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPhotoPickerBackConfirmation = false }) {
-                    Text("계속 선택", color = TripRecordPalette.current.accent)
+                    Text(stringResource(Res.string.flow_keep_selecting), color = TripRecordPalette.current.accent)
                 }
             },
         )
@@ -1548,14 +1564,14 @@ private fun LocationStep(
                 .padding(horizontal = 24.dp, vertical = 28.dp),
         ) {
             Text(
-                text = "어디 사진을 불러올까요?",
+                text = stringResource(Res.string.flow_photo_location_question),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 26.sp,
                 lineHeight = 34.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             FlowSectionTitle(
-                title = "장소",
+                title = stringResource(Res.string.flow_place),
                 modifier = Modifier.padding(top = 30.dp),
             )
             Box(
@@ -1594,7 +1610,7 @@ private fun LocationStep(
                                 .padding(12.dp),
                         ) {
                             Text(
-                                text = if (showRegionResults) "행정구역 검색 결과" else "장소 검색 결과",
+                                text = if (showRegionResults) stringResource(Res.string.flow_regions_found) else stringResource(Res.string.flow_places_found),
                                 color = TripRecordPalette.current.headingText,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1642,7 +1658,7 @@ private fun LocationStep(
             currentLocationError?.let { message ->
                 Column(modifier = Modifier.padding(top = 8.dp)) {
                     Text(
-                        text = message,
+                        text = localizedRecordMessage(message).orEmpty(),
                         color = TripRecordPalette.current.danger,
                         fontSize = 12.sp,
                     )
@@ -1650,7 +1666,7 @@ private fun LocationStep(
                         onClick = onCurrentLocationClick,
                         enabled = !currentLocationLoading,
                     ) {
-                        Text("현재 위치 다시 시도", color = TripRecordPalette.current.primary)
+                        Text(stringResource(Res.string.flow_retry_location), color = TripRecordPalette.current.primary)
                     }
                 }
             }
@@ -1665,7 +1681,7 @@ private fun LocationStep(
             }
             if (uiState.manualRegionRequired) {
                 Text(
-                    text = "장소의 행정구역을 찾지 못했어요. 검색창에서 사진을 찾을 지역을 직접 선택해 주세요.",
+                    text = stringResource(Res.string.flow_area_lookup_failed),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -1674,7 +1690,7 @@ private fun LocationStep(
             }
             uiState.placeSelectionErrorMessage?.let { message ->
                 Text(
-                    text = message,
+                    text = localizedRecordMessage(message).orEmpty(),
                     color = TripRecordPalette.current.danger,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 10.dp),
@@ -1682,14 +1698,14 @@ private fun LocationStep(
             }
             errorMessage?.let { message ->
                 Text(
-                    text = message,
+                    text = localizedRecordMessage(message).orEmpty(),
                     color = TripRecordPalette.current.danger,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
             Text(
-                text = "사진 불러오기",
+                text = stringResource(Res.string.flow_load_photos),
                 color = if (canLoadPhotos) {
                     TripRecordPalette.current.onPrimary
                 } else {
@@ -1734,7 +1750,7 @@ private fun SelectedPlaceCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "선택한 장소",
+                    text = stringResource(Res.string.flow_chosen_place),
                     color = TripRecordPalette.current.accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -1750,7 +1766,7 @@ private fun SelectedPlaceCard(
                 )
             }
             TextButton(onClick = onClear) {
-                Text("해제", color = TripRecordPalette.current.accent)
+                Text(stringResource(Res.string.flow_clear_choice), color = TripRecordPalette.current.accent)
             }
         }
         place.address?.let { address ->
@@ -1763,9 +1779,9 @@ private fun SelectedPlaceCard(
         }
         Text(
             text = when {
-                manualRegionRequired -> "사진을 찾을 행정구역을 아래에서 직접 선택해 주세요."
-                regionName != null -> "사진 검색 지역: $regionName"
-                else -> "장소의 행정구역을 확인하고 있어요."
+                manualRegionRequired -> stringResource(Res.string.flow_manually_choose_region)
+                regionName != null -> stringResource(Res.string.flow_photo_search_region, regionName)
+                else -> stringResource(Res.string.flow_checking_place_area)
             },
             color = TripRecordPalette.current.bodyText,
             fontSize = 12.sp,
@@ -1801,20 +1817,20 @@ private fun PlaceSearchResults(
                 strokeWidth = 2.dp,
             )
             Text(
-                text = if (isSelecting) "장소 정보를 확인하고 있어요." else "장소를 찾고 있어요.",
+                text = if (isSelecting) stringResource(Res.string.flow_checking_place) else stringResource(Res.string.map_searching),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(start = 10.dp),
             )
         }
         errorMessage != null -> Text(
-            text = errorMessage,
+            text = localizedRecordMessage(errorMessage).orEmpty(),
             color = TripRecordPalette.current.danger,
             fontSize = 13.sp,
             modifier = modifier.padding(horizontal = 4.dp, vertical = 14.dp),
         )
         results.isEmpty() && hasSearched -> Text(
-            text = "장소 검색 결과가 없습니다.",
+            text = stringResource(Res.string.flow_no_places),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 13.sp,
             modifier = modifier.padding(horizontal = 4.dp, vertical = 14.dp),
@@ -2029,6 +2045,9 @@ private fun LocationSearchField(
     onFocused: () -> Unit = {},
     onCurrentLocationClick: () -> Unit = {},
 ) {
+    val locationActionLabel = stringResource(
+        if (currentLocationLoading) Res.string.flow_locating else Res.string.flow_locate_region,
+    )
     val latestOnFocused by rememberUpdatedState(onFocused)
     Row(
         modifier = modifier
@@ -2063,7 +2082,7 @@ private fun LocationSearchField(
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (value.isBlank()) {
                         Text(
-                            text = "장소 또는 행정구역 검색",
+                            text = stringResource(Res.string.flow_search_place_or_area),
                             color = TripRecordPalette.current.muted,
                             fontSize = 15.sp,
                         )
@@ -2086,9 +2105,7 @@ private fun LocationSearchField(
                     role = Role.Button,
                     onClick = onCurrentLocationClick,
                 )
-                .semantics {
-                    contentDescription = if (currentLocationLoading) "현재 위치 확인 중" else "현재 위치로 지역 선택"
-                }
+                .semantics { contentDescription = locationActionLabel }
                 .testTag("current-location-search-button"),
             contentAlignment = Alignment.Center,
         ) {
@@ -2181,7 +2198,7 @@ private fun LocationSearchResults(
     val itemHeight = 64.dp
     if (results.isEmpty()) {
         Text(
-            text = "검색 결과가 없습니다.",
+            text = stringResource(Res.string.editor_no_search_results),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 13.sp,
             modifier = modifier.padding(horizontal = 4.dp, vertical = 14.dp),
@@ -2214,7 +2231,7 @@ private fun LocationSearchResults(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (location.countryId == KoreaCountryId) "국내" else "해외",
+                    text = if (location.countryId == KoreaCountryId) stringResource(Res.string.flow_domestic) else stringResource(Res.string.flow_international),
                     color = TripRecordPalette.current.accent,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -2279,7 +2296,7 @@ private fun PhotoLoadingStep(
                 modifier = Modifier.padding(top = 28.dp),
             )
             Text(
-                text = "사진을 정리하고 있어요",
+                text = stringResource(Res.string.flow_organizing_photos),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2287,10 +2304,10 @@ private fun PhotoLoadingStep(
             )
             Text(
                 text = if (isPreparingPreviews) {
-                    "사진 미리보기 준비 중"
+                    stringResource(Res.string.flow_preparing_photo_previews)
                 } else {
-                    progress?.let { "${it.processed} / ${it.total}장" }
-                        ?: "사진첩을 살펴보는 중"
+                    progress?.let { stringResource(Res.string.flow_photos_processed, it.processed, it.total) }
+                        ?: stringResource(Res.string.flow_browsing_photos)
                 },
                 color = TripRecordPalette.current.accent,
                 fontSize = 28.sp,
@@ -2305,9 +2322,9 @@ private fun PhotoLoadingStep(
             )
             Text(
                 text = when {
-                    isPreparingPreviews -> "첫 사진 화면을 준비하고 있어요"
+                    isPreparingPreviews -> stringResource(Res.string.flow_preparing_first_photos)
                     percentage != null -> "$percentage%"
-                    else -> "진행률 계산 중"
+                    else -> stringResource(Res.string.flow_estimating_progress)
                 },
                 color = TripRecordPalette.current.accent,
                 fontSize = 14.sp,
@@ -2316,9 +2333,9 @@ private fun PhotoLoadingStep(
             )
             Text(
                 text = if (isPreparingPreviews) {
-                    "$locationName 사진의 미리보기를 만드는 중입니다."
+                    stringResource(Res.string.flow_previews_for_place, locationName)
                 } else {
-                    "$locationName 사진을 불러오는 중입니다."
+                    stringResource(Res.string.flow_loading_for_place, locationName)
                 },
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 14.sp,
@@ -2337,8 +2354,8 @@ private fun PhotoLoadingStep(
                     modifier = Modifier.padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FlowSmallButton("다시 찾기", onRetry)
-                    FlowSmallButton("사진첩에서 선택", onPickFromGallery)
+                    FlowSmallButton(stringResource(Res.string.flow_search_again), onRetry)
+                    FlowSmallButton(stringResource(Res.string.flow_choose_from_library), onPickFromGallery)
                 }
             }
         }
@@ -2405,7 +2422,7 @@ private fun FlowToast(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = message,
+        text = localizedRecordMessage(message).orEmpty(),
         color = TripRecordPalette.current.contentOnMedia,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
@@ -2509,13 +2526,13 @@ private fun PhotoPickerStep(
     }
     Column(Modifier.fillMaxSize()) {
         FlowTopBar(
-            title = "사진 고르기",
+            title = stringResource(Res.string.flow_choose_photos),
             onBackClick = onBackClick,
             actionLabel = actionLabel,
             actionStatusLabel = when {
-                isPreparing -> "저장 요청 중"
-                isSelectingAll -> "사진 불러오는 중"
-                isRefreshingFilter -> "필터 적용 중"
+                isPreparing -> stringResource(Res.string.flow_requesting_save)
+                isSelectingAll -> stringResource(Res.string.flow_loading_photos)
+                isRefreshingFilter -> stringResource(Res.string.flow_applying_filter)
                 else -> null
             },
             reserveActionStatusSlot = true,
@@ -2599,7 +2616,7 @@ private fun PhotoPickerStep(
                                     onCheckedChange = onRecordedFilterChanged,
                                 )
                                 Text(
-                                    text = "이미 기록에 포함된 사진 숨기기",
+                                    text = stringResource(Res.string.flow_hide_recorded),
                                     color = TripRecordPalette.current.bodyText,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
@@ -2688,7 +2705,7 @@ private fun PhotoPickerStep(
                                 strokeWidth = 2.dp,
                             )
                             Text(
-                                text = "사진을 더 불러오는 중…",
+                                text = stringResource(Res.string.editor_load_more_photos),
                                 color = TripRecordPalette.current.secondaryText,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(start = 8.dp),
@@ -2727,10 +2744,10 @@ private fun CoverPhotoSelectionStep(
     val largePreviewBytes = largePreview?.takeIf { it.photoId == selectedPhoto?.id }?.bytes
     Column(Modifier.fillMaxSize()) {
         FlowTopBar(
-            title = "대표 사진 선택",
+            title = stringResource(Res.string.flow_choose_cover),
             onBackClick = onBackClick,
-            actionLabel = "기록하기",
-            actionStatusLabel = if (isSaving) "저장 중" else null,
+            actionLabel = stringResource(Res.string.flow_save_entry),
+            actionStatusLabel = if (isSaving) stringResource(Res.string.journal_saving) else null,
             reserveActionStatusSlot = true,
             actionEnabled = selectedPhoto != null && !isSaving,
             onActionClick = onConfirm,
@@ -2745,7 +2762,7 @@ private fun CoverPhotoSelectionStep(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = "여행 기록 일지에 표시할 대표 사진을 선택해 주세요.",
+                text = stringResource(Res.string.flow_choose_cover_instructions),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 15.sp,
             )
@@ -2767,14 +2784,14 @@ private fun CoverPhotoSelectionStep(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "선택한 사진",
+                        text = stringResource(Res.string.flow_chosen_photos),
                         color = TripRecordPalette.current.headingText,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = "${photos.size}장 중 선택",
+                        text = stringResource(Res.string.flow_choose_from_count, photos.size),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 13.sp,
                     )
@@ -2804,7 +2821,7 @@ private fun CoverPhotoSelectionStep(
                                 imageBytes = photo.previewBytes ?: photo.originalBytes,
                                 imageUri = photo.previewUri,
                                 fallbackUri = photo.fullResolutionUri,
-                                contentDescription = "대표 사진 후보: ${photo.displayName}",
+                                contentDescription = stringResource(Res.string.flow_cover_candidate, photo.displayName),
                                 cacheKey = "cover-candidate:${photo.id}",
                                 modifier = Modifier.fillMaxSize(),
                                 shape = shape,
@@ -2841,7 +2858,7 @@ private fun CoverPhotoSelectionStep(
                 }
             } else {
                 Text(
-                    text = "선택된 사진이 없어요. 사진을 다시 골라주세요.",
+                    text = stringResource(Res.string.flow_no_selection),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 14.sp,
                 )
@@ -2865,7 +2882,7 @@ private fun CoverPreviewImage(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(22.dp)
-    val description = "대표 사진 미리보기: ${photo.displayName}"
+    val description = stringResource(Res.string.flow_cover_preview, photo.displayName)
     var display by remember { mutableStateOf(initialCoverPreviewDisplay(largePreviewSupported)) }
     LaunchedEffect(Unit) {
         delay(CoverPreviewGraceMillis)
@@ -2937,7 +2954,7 @@ private fun PhotoPickerHeader(
             verticalAlignment = Alignment.Bottom,
         ) {
             Text(
-                text = "$locationName 사진 고르기",
+                text = stringResource(Res.string.flow_choose_place_photos, locationName),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -2962,7 +2979,7 @@ private fun PhotoPickerActionsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "${selectedCount}장 선택",
+            text = stringResource(Res.string.flow_selected_count, selectedCount),
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
                 .background(TripRecordPalette.current.primarySoft)
@@ -2975,7 +2992,7 @@ private fun PhotoPickerActionsRow(
         )
         if (hasPhotos) {
             FlowSmallButton(
-                label = if (allSelected) "추천 사진 선택 해제" else "추천 사진 모두 선택",
+                label = if (allSelected) stringResource(Res.string.flow_unselect_recommendations) else stringResource(Res.string.flow_select_recommendations),
                 onClick = onAllToggle,
                 modifier = Modifier.weight(1f),
             )
@@ -2997,20 +3014,20 @@ private fun EmptyPhotoPicker(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "이 장소에서 찾은 사진이 없어요",
+            text = stringResource(Res.string.flow_no_photos_found),
             color = TripRecordPalette.current.text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
-            text = "사진첩에서 여행 사진을 직접 선택할 수 있어요.",
+            text = stringResource(Res.string.flow_choose_library_hint),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            text = "사진첩에서 선택",
+            text = stringResource(Res.string.flow_choose_from_library),
             color = TripRecordPalette.current.onPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -3032,12 +3049,14 @@ private fun PhotoDateHeader(
     modifier: Modifier = Modifier,
 ) {
     val allSelected = photos.all { it.id in selectedIds }
+    val formattedDate = date.toFlowDateDisplay()
+    val selectDatePhotos = stringResource(Res.string.flow_select_date_photos, formattedDate)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = date.toFlowDateDisplay(),
+            text = formattedDate,
             color = TripRecordPalette.current.text,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
@@ -3047,7 +3066,7 @@ private fun PhotoDateHeader(
                 .padding(start = 8.dp)
                 .size(48.dp)
                 .toggleable(value = allSelected, role = Role.Checkbox, onValueChange = { onGroupToggle() })
-                .semantics { contentDescription = "$date 사진 모두 선택" },
+                .semantics { contentDescription = selectDatePhotos },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -3118,6 +3137,11 @@ private fun PhotoSelectionCard(
     }
     var imageReady by remember(photo.id, photo.previewUri, photo.previewBytes) { mutableStateOf(false) }
     val cardShape = RectangleShape
+    val photoSelectionDescription = stringResource(
+        if (selected) Res.string.flow_selected_photo_description else Res.string.flow_unselected_photo_description,
+        photo.displayName,
+    )
+    val enlargePhotoDescription = stringResource(Res.string.flow_enlarge_photo, photo.displayName)
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -3139,13 +3163,7 @@ private fun PhotoSelectionCard(
                 )
             }
             .clickable(onClick = onToggle)
-            .semantics {
-                contentDescription = if (selected) {
-                    "${photo.displayName}, 선택됨. 누르면 선택 해제, 길게 누르고 드래그해 연속 선택 해제"
-                } else {
-                    "${photo.displayName}, 선택 안 됨. 누르면 선택, 길게 누르고 드래그해 연속 선택"
-                }
-            }
+            .semantics { contentDescription = photoSelectionDescription }
             .testTag("new-record-photo-${photo.id}"),
     ) {
         MapmoryAsyncImage(
@@ -3161,7 +3179,7 @@ private fun PhotoSelectionCard(
         )
         if (recorded) {
             Text(
-                "기록됨 · 저장 중 포함",
+                stringResource(Res.string.flow_already_recorded),
                 color = TripRecordPalette.current.contentOnMedia,
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
@@ -3184,7 +3202,7 @@ private fun PhotoSelectionCard(
                         CircleShape,
                     )
                     .clickable(role = Role.Button, onClick = onPreview)
-                    .semantics { contentDescription = "${photo.displayName} 크게 보기" },
+                    .semantics { contentDescription = enlargePhotoDescription },
                 contentAlignment = Alignment.Center,
             ) {
                 SearchIcon(
@@ -3210,15 +3228,15 @@ private fun PhotoPreviewViewer(
     MapmoryPhotoViewer(
         title = photo.displayName,
         onClose = onDismiss,
-        closeContentDescription = "사진 고르기로 돌아가기",
+        closeContentDescription = stringResource(Res.string.flow_back_to_photo_choice),
         bottomContent = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    photo.capturedAt?.toFlowDateDisplay() ?: "촬영일 미상",
+                    photo.capturedAt?.toFlowDateDisplay() ?: stringResource(Res.string.flow_unknown_date),
                     color = Color.White, modifier = Modifier.weight(1f),
                 )
                 Text(
-                    if (selected) "선택 해제" else "앨범에 추가",
+                    if (selected) stringResource(Res.string.flow_deselect_photo) else stringResource(Res.string.flow_add_to_album),
                     color = Color.White, fontWeight = FontWeight.Bold,
                     modifier = Modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
                         .clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -3237,7 +3255,7 @@ private fun PhotoPreviewViewer(
             decodeOriginalSize = showOriginal,
             sharedImageKey = "picker:${photo.id}",
             sharedCornerRadius = 0.dp,
-            contentDescription = "${photo.displayName} 확대 사진",
+            contentDescription = stringResource(Res.string.flow_enlarged_photo, photo.displayName),
             blackLoadingBackground = true,
             modifier = Modifier.fillMaxSize(),
             shape = RectangleShape,
@@ -3252,8 +3270,10 @@ private fun Location.flowDisplayName(locations: List<Location>): String {
     return "$parentName $name"
 }
 
+@Composable
 private fun String.toFlowDateDisplay(): String {
-    if (isBlank()) return "날짜 선택"
+    if (isBlank()) return stringResource(Res.string.flow_choose_date)
+    if (this == "촬영일 미상") return stringResource(Res.string.flow_unknown_date)
     val normalized = replace('-', '.').trimEnd('.')
     return normalized.split('.')
         .filter(String::isNotBlank)
@@ -3326,12 +3346,13 @@ internal fun PhotoRecommendationPagingState.toggleAllPhotos(): PhotoRecommendati
 
 @Composable
 private fun GalleryPickerButton(onClick: () -> Unit) {
+    val chooseFromLibrary = stringResource(Res.string.flow_choose_from_library)
     val color = TripRecordPalette.current.accent
     Box(
         modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
             .background(TripRecordPalette.current.primarySoft)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "사진첩에서 선택" },
+            .semantics { contentDescription = chooseFromLibrary },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(24.dp)) {

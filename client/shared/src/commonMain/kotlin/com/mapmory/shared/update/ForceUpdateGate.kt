@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Only a confirmed update restriction covers the splash or current navigation state. */
 @Composable
@@ -35,12 +37,12 @@ internal fun ForceUpdateGate(state: ForceUpdateState, onRetry: () -> Unit) {
             containerColor = palette.surface,
             titleContentColor = palette.headingText,
             textContentColor = palette.bodyText,
-            title = { Text("업데이트가 필요해요") },
+            title = { Text(stringResource(Res.string.update_required)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("맵모리를 계속 이용하려면 최신 버전으로 업데이트해 주세요.")
-                    Text("현재 ${state.currentVersion} · 최소 ${state.minimumVersion}")
-                    if (storeError) Text("스토어를 열지 못했어요. 다시 시도해 주세요.", color = palette.danger)
+                    Text(stringResource(Res.string.update_required_message))
+                    Text(stringResource(Res.string.update_minimum_version, state.currentVersion, state.minimumVersion.toString()))
+                    if (storeError) Text(stringResource(Res.string.update_store_error), color = palette.danger)
                 }
             },
             confirmButton = {
@@ -53,14 +55,14 @@ internal fun ForceUpdateGate(state: ForceUpdateState, onRetry: () -> Unit) {
                         contentColor = palette.onPrimary,
                     ),
                 ) {
-                    Text("업데이트")
+                    Text(stringResource(Res.string.update_action))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = onRetry,
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.secondaryAccent),
-                ) { Text("다시 확인") }
+                ) { Text(stringResource(Res.string.update_check_again)) }
             },
         )
     } else if (state.isStoreUpdateAvailable || state.isRecommendedUpdateAvailable) {
@@ -69,14 +71,14 @@ internal fun ForceUpdateGate(state: ForceUpdateState, onRetry: () -> Unit) {
             containerColor = palette.surface,
             titleContentColor = palette.headingText,
             textContentColor = palette.bodyText,
-            title = { Text("새 버전이 있어요") },
+            title = { Text(stringResource(Res.string.update_available)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("최신 버전으로 업데이트하고 새로운 기능을 만나보세요.")
+                    Text(stringResource(Res.string.update_available_message))
                     state.recommendedVersion?.let { version ->
-                        Text("현재 ${state.currentVersion} · 권장 $version")
+                        Text(stringResource(Res.string.update_recommended_version, state.currentVersion, version))
                     }
-                    if (storeError) Text("스토어를 열지 못했어요. 다시 시도해 주세요.", color = palette.danger)
+                    if (storeError) Text(stringResource(Res.string.update_store_error), color = palette.danger)
                 }
             },
             confirmButton = {
@@ -86,14 +88,14 @@ internal fun ForceUpdateGate(state: ForceUpdateState, onRetry: () -> Unit) {
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.primary),
                 ) {
-                    Text("업데이트")
+                    Text(stringResource(Res.string.update_action))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = state::dismissOptionalUpdate,
                     colors = ButtonDefaults.textButtonColors(contentColor = palette.secondaryAccent),
-                ) { Text("나중에") }
+                ) { Text(stringResource(Res.string.common_later)) }
             },
         )
     }

@@ -22,6 +22,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.video_notification_job_unavailable
+import mapmoryclient.shared.generated.resources.video_status_check_failed
+import mapmoryclient.shared.generated.resources.video_status_check_failed_retry
+import mapmoryclient.shared.generated.resources.video_status_check_network
+import mapmoryclient.shared.generated.resources.video_status_check_with_retry
+import org.jetbrains.compose.resources.getString
 
 @Composable
 internal fun TripTimelineVideoJobMonitor(
@@ -107,7 +114,7 @@ internal fun TripTimelineVideoJobMonitor(
                 if (error is MapmoryApiException && error.code == "SHARE_VIDEO_JOB_NOT_FOUND") {
                     notifier.clearProgress(jobId)
                     if (notificationEntry) {
-                        jobStore.updateStatusCheckError("이 영상을 확인할 수 없어요. 로그인 계정과 연결 상태를 확인한 뒤 다시 시도해 주세요.")
+                        jobStore.updateStatusCheckError(getString(Res.string.video_notification_job_unavailable))
                     } else {
                         jobStore.clear()
                     }
@@ -118,11 +125,14 @@ internal fun TripTimelineVideoJobMonitor(
                 if (consecutiveFailures >= 5) {
                     jobStore.updateStatusCheckError(
                         if (notificationEntry) {
-                            "영상 상태를 확인하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요."
+                            getString(Res.string.video_status_check_failed_retry)
                         } else if (friendlyError is MapmoryConnectionException) {
-                            "네트워크 연결이 불안정해 영상 상태를 확인하지 못했어요. 같은 작업으로 다시 확인할 수 있어요."
+                            getString(Res.string.video_status_check_network)
                         } else {
-                            "${friendlyError.message ?: "영상 상태를 확인하지 못했어요."} 같은 작업으로 다시 확인할 수 있어요."
+                            getString(
+                                Res.string.video_status_check_with_retry,
+                                friendlyError.message ?: getString(Res.string.video_status_check_failed),
+                            )
                         },
                     )
                     break

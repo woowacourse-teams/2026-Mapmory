@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_apple_ios_only">Apple でサインインは iOS で利用できます。</string>
+    <string name="platform_auth_google_not_ready">Google ログインを準備中です。</string>
+    <string name="platform_auth_google_retry">Google 認証に失敗しました。もう一度お試しください。</string>
+    <string name="platform_auth_kakao_missing_id">Kakao ID トークンを取得できませんでした。アプリの OpenID Connect 設定を確認してください。</string>
+    <string name="platform_auth_kakao_not_ready">Kakao ログインを準備中です。</string>
+    <string name="platform_auth_kakao_retry">Kakao 認証に失敗しました。もう一度お試しください。</string>
+    <string name="platform_back_press_to_exit">もう一度戻るとアプリを終了します。</string>
+    <string name="platform_notification_app_update_body">新しいバージョンが利用できます。</string>
+    <string name="platform_notification_app_update_channel">アプリのアップデート</string>
+    <string name="platform_notification_app_update_title">Mapmory のアップデート</string>
+    <string name="platform_notification_trip_record_body">保存した旅行記録を確認しましょう。</string>
+    <string name="platform_notification_trip_record_channel">旅行記録の保存完了</string>
+    <string name="platform_notification_trip_video_body">旅行動画をチェックしましょう。</string>
+    <string name="platform_notification_trip_video_complete">動画が完成しました</string>
+    <string name="platform_photo_upload_complete">写真のアップロードが完了しました</string>
+    <string name="platform_photo_upload_progress">アップロード中 %1$s%%</string>
+    <string name="platform_photo_upload_record_in_progress">旅行記録をアップロード中です</string>
+    <string name="platform_photo_upload_record_saved">%1$s の記録を保存しました</string>
+    <string name="platform_photo_upload_title">写真のアップロード</string>
+</resources>
