@@ -58,6 +58,10 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation platform('org.testcontainers:testcontainers-bom:1.20.4')
     testImplementation 'org.testcontainers:mysql'
+    // ArchUnit이 끌고 오는 JUnit Platform 1.x를 빼고 Spring Boot가 맞춘 JUnit 6을 쓴다. 섞이면 테스트 엔진이 뜨지 않는다.
+    testImplementation('com.tngtech.archunit:archunit-junit5:1.5.1') {
+        exclude group: 'org.junit.platform'
+    }
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
