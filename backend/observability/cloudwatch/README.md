@@ -60,6 +60,7 @@ prod는 `dev` 자리에 `prod`를 쓴다. prod RDS는 이름이 `mapmory-db`라 
 | `cloudwatch:ListMetrics` | 루트 디스크 device·fstype |
 | `cloudwatch:DescribeAlarms` | SNS 알림 대상, 바꾸지 않는 알람의 조건 출력 |
 | `cloudwatch:PutMetricAlarm` | `alarms.sh` |
+| `cloudwatch:PutCompositeAlarm` | `alarms.sh`의 `google-calls-spike` |
 | `rds:DescribeDBInstances` | `dashboard.sh`의 RDS 확인 |
 | `cloudwatch:PutDashboard` | `dashboard.sh` |
 
@@ -80,6 +81,9 @@ prod는 `dev` 자리에 `prod`를 쓴다. prod RDS는 이름이 `mapmory-db`라 
 | `ec2-memory-usage-high` | mem_used_percent Average ≥ 85, 300초 × 3 | 판단 안 함 | 경보·정상 |
 | `ec2-disk-usage-high` | disk_used_percent(/) Average ≥ 80, 300초 × 3 | 판단 안 함 | 경보·정상 |
 | `ec2-status-check-failed` | StatusCheckFailed Maximum ≥ 1, 300초 × 1 | 경보 | 경보·정상 |
+| `google-calls-spike` (복합) | `google-calls-anomaly` AND `google-calls-volume` | — | 경보·정상 |
+| └ `google-calls-anomaly` | Google 호출 수(5분 합) > 이상 탐지 밴드 위쪽(폭 2) | 정상 취급 | 없음 |
+| └ `google-calls-volume` | Google 호출 수(5분 합) ≥ 15 | 정상 취급 | 없음 |
 
 "최근 10분", "최근 1시간"은 슬라이딩이다. CloudWatch는 매분 알람을 평가하고, 그때마다 지난 구간 전체를 다시 본다.
 
@@ -90,6 +94,10 @@ prod는 `dev` 자리에 `prod`를 쓴다. prod RDS는 이름이 `mapmory-db`라 
 알람마다 설명에 "울리면 무엇부터 볼지"를 한 줄 적었다. 알림 메일에도 이 설명이 나온다.
 
 `cache-bypass`는 배포 캐시가 BYPASS로 남은 것을 잡는다. 슬롯은 BYPASS로 시작하고 배포·재부팅 스크립트가 단독 서비스를 확인한 뒤 NORMAL로 켠다(`backend/docs/deployment-cache-control.md` 4단계). 데이터 없음을 정상으로 두므로, 지표가 아직 없을 때 적용해도 `OK`로 보인다. 이 지표가 들어 있는 버전을 배포해 Agent 설정이 다시 적용된 뒤에 `alarms.sh`를 실행하고, 대시보드 "캐시 모드 (BYPASS=1, NORMAL=0)"에 값이 그려지는지 본다.
+
+Google 호출 수는 `http_client_requests_seconds_count`에서 `client_name`이 `places.googleapis.com`(장소 검색·선택)과 `geocode.googleapis.com`(사진 좌표 → 지역)인 것을 outcome 4개(SUCCESS·CLIENT_ERROR·SERVER_ERROR·UNKNOWN)에 걸쳐 더한 값이다. 서킷 브레이커나 한도에 막혀 실제로 나가지 않은 호출은 세지 않는다. 비용이 드는 것은 실제로 나간 호출이기 때문이다.
+알람 하나 안에서는 이상 탐지 밴드 이탈과 다른 조건을 AND로 묶을 수 없다. 그래서 조건마다 알리지 않는 자식 알람을 두고, 복합 알람 `google-calls-spike`가 둘 다 `ALARM`일 때만 알린다. 호출이 적은 시간에는 밴드가 0 근처로 좁아져 몇 건만 와도 벗어나므로, 5분 15건 이상이라는 조건으로 그런 경보를 거른다. 밴드 아래로 벗어남(평소보다 적음)은 보지 않는다.
+이상 탐지 모델은 알람을 만든 뒤 지난 지표로 학습한다. 밴드가 자리 잡기까지는 `google-calls-anomaly`가 `INSUFFICIENT_DATA`일 수 있고, 그동안 복합 알람은 울리지 않는다. 태그(Service·Role·ProjectTeam)는 알람을 처음 만들 때만 붙는다.
 
 `application-error`, `api-5xx-rate`, `rds-free-storage-low`는 이 스크립트가 바꾸지 않는다. `alarms.sh`는 실행할 때마다 이 셋의 지금 조건을 표로 출력한다.
 

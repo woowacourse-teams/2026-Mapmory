@@ -32,6 +32,9 @@
           "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-ec2-disk-usage-high",
           "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-ec2-memory-usage-high",
           "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-ec2-status-check-failed",
+          "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-google-calls-anomaly",
+          "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-google-calls-spike",
+          "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-google-calls-volume",
           "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-rds-free-storage-low"
         ]
       }
@@ -1786,7 +1789,7 @@
       "width": 24,
       "height": 1,
       "properties": {
-        "markdown": "**4. 자원 쪽 · 쌓인 작업** · 응답이 나간 뒤 처리되는 일이 밀리는지 본다."
+        "markdown": "**4. 자원 쪽 · 쌓인 작업 · 외부 호출** · 응답이 나간 뒤 처리되는 일이 밀리는지, Google 호출이 평소보다 몰리는지 본다."
       }
     },
     {
@@ -1818,10 +1821,28 @@
       "type": "text",
       "x": 8,
       "y": 49,
-      "width": 16,
+      "width": 8,
       "height": 6,
       "properties": {
         "markdown": "**추가할 지표**\n\n| 지표 | 내용 |\n|---|---|\n| `mapmory_notification_outbox_pending` | 쌓인 알림 수 |\n| `mapmory_notification_outbox_oldest_age_seconds` | 가장 오래 기다린 알림의 경과 시간 |\n| `mapmory_share_video_jobs{status}` | 상태별 공유 영상 job 수 |\n\n썸네일 backlog는 렌더러 서버에 CloudWatch Agent를 설치하면 표시된다."
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 49,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Google 호출 수 (5분, 정상 범위)",
+        "annotations": {
+          "alarms": [
+            "arn:aws:cloudwatch:ap-northeast-2:${ACCOUNT_ID}:alarm:mapmory-${ENV}-google-calls-anomaly"
+          ]
+        },
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "ap-northeast-2"
       }
     },
     {

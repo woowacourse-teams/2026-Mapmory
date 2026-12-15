@@ -38,6 +38,11 @@ case "$1 $2" in
       if [[ $1 == --cli-input-json ]]; then printf '%s\n' "$2" >> "${FAKE_LOG_DIR}/alarms"; fi
       shift
     done ;;
+  "cloudwatch put-composite-alarm")
+    while (($# > 0)); do
+      if [[ $1 == --cli-input-json ]]; then printf '%s\n' "$2" >> "${FAKE_LOG_DIR}/composite"; fi
+      shift
+    done ;;
   "cloudwatch put-dashboard")
     while (($# > 0)); do
       if [[ $1 == --dashboard-body ]]; then printf '%s\n' "$2" > "${FAKE_LOG_DIR}/dashboard"; fi
@@ -75,12 +80,13 @@ count_lines() {
 # 1. --dry-run은 읽기만 하고 put을 부르지 않는다.
 reset_fake
 if run alarms.sh dev --dry-run && [[ $(count_lines "${WORK_DIR}/log/alarms") == 0 ]] \
-  && [[ $(jq -s length "${WORK_DIR}/log/stdout") == 11 ]] \
+  && [[ $(count_lines "${WORK_DIR}/log/composite") == 0 ]] \
+  && [[ $(jq -s length "${WORK_DIR}/log/stdout") == 14 ]] \
   && [[ $(jq -sc '[.[].AlarmName | select(test("api-5xx-count|api-5xx-ratio|api-read-latency|api-write-latency|cache-bypass"))] | sort' "${WORK_DIR}/log/stdout") \
       == '["mapmory-dev-api-5xx-count","mapmory-dev-api-5xx-ratio","mapmory-dev-api-read-latency","mapmory-dev-api-write-latency","mapmory-dev-cache-bypass"]' ]]; then
-  pass "alarms --dry-run은 SLO 알람을 포함한 알람 11개를 출력하고 쓰지 않는다"
+  pass "alarms --dry-run은 SLO 알람을 포함한 알람 14개(복합 알람 1개 포함)를 출력하고 쓰지 않는다"
 else
-  fail "alarms --dry-run은 SLO 알람을 포함한 알람 11개를 출력하고 쓰지 않는다"
+  fail "alarms --dry-run은 SLO 알람을 포함한 알람 14개(복합 알람 1개 포함)를 출력하고 쓰지 않는다"
 fi
 
 # 1-1. 확인 화면에 바뀔 알림 대상을 주제 이름으로만 보여 준다(ARN 전체는 출력하지 않는다).
@@ -95,10 +101,11 @@ fi
 
 # 2. 두 번 실행해도 같은 정의를 넣는다.
 reset_fake
-run alarms.sh dev --yes && cp "${WORK_DIR}/log/alarms" "${WORK_DIR}/first"
+run alarms.sh dev --yes && cp "${WORK_DIR}/log/alarms" "${WORK_DIR}/first" && cp "${WORK_DIR}/log/composite" "${WORK_DIR}/first-composite"
 reset_fake
 run alarms.sh dev --yes || true
-if [[ $(count_lines "${WORK_DIR}/first") == 11 ]] && cmp -s "${WORK_DIR}/first" "${WORK_DIR}/log/alarms"; then
+if [[ $(count_lines "${WORK_DIR}/first") == 13 ]] && cmp -s "${WORK_DIR}/first" "${WORK_DIR}/log/alarms" \
+  && [[ $(count_lines "${WORK_DIR}/first-composite") == 1 ]] && cmp -s "${WORK_DIR}/first-composite" "${WORK_DIR}/log/composite"; then
   pass "alarms를 두 번 실행해도 같은 정의를 넣는다"
 else
   fail "alarms를 두 번 실행해도 같은 정의를 넣는다"
@@ -132,16 +139,40 @@ if [[ $(alarm mapmory-dev-metrics-missing | jq -c '[.Statistic, .Period, .Evalua
       == '[["fast","http_server_requests_slo_total","environment=dev,le=0.3,outcome=SUCCESS,service=mapmory-backend,slo_class=read",3600,"Sum"],["all","http_server_requests_slo_total","environment=dev,le=+Inf,outcome=SUCCESS,service=mapmory-backend,slo_class=read",3600,"Sum"],["total","FILL(all, 0)",false],["slow","IF(total >= 30, 100 * (total - FILL(fast, 0)) / total, 0)",true],5,"GreaterThanThreshold",1,1,"notBreaching"]' ]] \
   && [[ $(alarm mapmory-dev-api-write-latency | jq -c '[(.Metrics[] | select(.MetricStat) | [.Id, (.MetricStat.Metric.Dimensions | map("\(.Name)=\(.Value)") | sort | join(",")), .MetricStat.Period]), (.Metrics[] | select(.ReturnData) | .Expression), .Threshold]') \
       == '[["fast","environment=dev,le=2,outcome=SUCCESS,service=mapmory-backend,slo_class=write",3600],["all","environment=dev,le=+Inf,outcome=SUCCESS,service=mapmory-backend,slo_class=write",3600],"IF(total >= 10, 100 * (total - FILL(fast, 0)) / total, 0)",10]' ]] \
-  && [[ $(jq -s '[.[] | select(.AlarmDescription | length > 0)] | length' "${WORK_DIR}/first") == 11 ]] \
+  && [[ $(jq -s '[.[] | select(.AlarmDescription | length > 0)] | length' "${WORK_DIR}/first") == 13 ]] \
   && [[ $(alarm mapmory-dev-metrics-missing | jq -r .AlarmDescription) == *"10분 넘게"* ]]; then
   pass "알람 정의가 명세와 맞다"
 else
   fail "알람 정의가 명세와 맞다"
 fi
 
+# 3-0. Google 호출 급증: 밴드 위로 벗어남(자식 1) AND 최근 5분 15건 이상(자식 2)일 때만 복합 알람이 알린다.
+google_metrics='[["m00","client_name=places.googleapis.com,environment=dev,outcome=SUCCESS,service=mapmory-backend",300,"Sum"],["m01","client_name=places.googleapis.com,environment=dev,outcome=CLIENT_ERROR,service=mapmory-backend",300,"Sum"],["m02","client_name=places.googleapis.com,environment=dev,outcome=SERVER_ERROR,service=mapmory-backend",300,"Sum"],["m03","client_name=places.googleapis.com,environment=dev,outcome=UNKNOWN,service=mapmory-backend",300,"Sum"],["m10","client_name=geocode.googleapis.com,environment=dev,outcome=SUCCESS,service=mapmory-backend",300,"Sum"],["m11","client_name=geocode.googleapis.com,environment=dev,outcome=CLIENT_ERROR,service=mapmory-backend",300,"Sum"],["m12","client_name=geocode.googleapis.com,environment=dev,outcome=SERVER_ERROR,service=mapmory-backend",300,"Sum"],["m13","client_name=geocode.googleapis.com,environment=dev,outcome=UNKNOWN,service=mapmory-backend",300,"Sum"]]'
+google_calls='FILL(m00, 0) + FILL(m01, 0) + FILL(m02, 0) + FILL(m03, 0) + FILL(m10, 0) + FILL(m11, 0) + FILL(m12, 0) + FILL(m13, 0)'
+google_stats() {
+  alarm "$1" | jq -c '[.Metrics[] | select(.MetricStat) | [.Id, (.MetricStat.Metric.Dimensions | map("\(.Name)=\(.Value)") | sort | join(",")), .MetricStat.Period, .MetricStat.Stat]]'
+}
+if [[ $(google_stats mapmory-dev-google-calls-anomaly) == "$google_metrics" ]] \
+  && [[ $(google_stats mapmory-dev-google-calls-volume) == "$google_metrics" ]] \
+  && [[ $(alarm mapmory-dev-google-calls-anomaly | jq -c '[(.Metrics[] | select(.Expression) | [.Id, .Expression, .ReturnData]), .ThresholdMetricId, .ComparisonOperator, .EvaluationPeriods, .DatapointsToAlarm, .TreatMissingData, (.Metrics | length)]') \
+      == "[[\"calls\",\"${google_calls}\",true],[\"band\",\"ANOMALY_DETECTION_BAND(calls, 2)\",true],\"band\",\"GreaterThanUpperThreshold\",1,1,\"notBreaching\",10]" ]] \
+  && [[ $(alarm mapmory-dev-google-calls-volume | jq -c '[(.Metrics[] | select(.Expression) | [.Id, .Expression, .ReturnData]), .Threshold, .ComparisonOperator, .EvaluationPeriods, .DatapointsToAlarm, .TreatMissingData]') \
+      == "[[\"calls\",\"${google_calls}\",true],15,\"GreaterThanOrEqualToThreshold\",1,1,\"notBreaching\"]" ]] \
+  && [[ $(jq -r .AlarmRule "${WORK_DIR}/first-composite") \
+      == 'ALARM("mapmory-dev-google-calls-anomaly") AND ALARM("mapmory-dev-google-calls-volume")' ]] \
+  && [[ $(jq -sc '[.[] | select(.AlarmName | test("google-calls")) | .Tags | map("\(.Key)=\(.Value)") | sort | join(",")] | [length, unique]' "${WORK_DIR}/first" "${WORK_DIR}/first-composite") \
+      == '[3,["ProjectTeam=mapmory,Role=techcourse-etc,Service=techcourse"]]' ]]; then
+  pass "Google 호출 급증 알람은 밴드 이탈 AND 5분 15건 이상일 때만 알리고 필수 태그를 단다"
+else
+  fail "Google 호출 급증 알람은 밴드 이탈 AND 5분 15건 이상일 때만 알리고 필수 태그를 단다"
+fi
+
 # 3-1. 관리하는 알람은 모두 경보와 정상을 같은 SNS로 알린다. 콘솔 알람이 둘 다 알리고 있어서, 빠지면 정상 알림이 사라진다.
-if [[ $(jq -s 'length' "${WORK_DIR}/first") == 11 ]] \
-  && [[ $(jq -s '[.[] | select((.OKActions | length) > 0 and .OKActions == .AlarmActions)] | length' "${WORK_DIR}/first") == 11 ]]; then
+#      Google 호출 자식 알람 2개는 복합 알람의 조건이라 알리지 않고, 복합 알람이 대신 알린다.
+if [[ $(jq -s '[.[] | select(.AlarmName | test("google-calls") | not)] | length' "${WORK_DIR}/first") == 11 ]] \
+  && [[ $(jq -s '[.[] | select(.AlarmName | test("google-calls") | not) | select((.OKActions | length) > 0 and .OKActions == .AlarmActions)] | length' "${WORK_DIR}/first") == 11 ]] \
+  && [[ $(jq -s '[.[] | select(.AlarmName | test("google-calls")) | select(.ActionsEnabled == false and (.AlarmActions | length) == 0 and (.OKActions | length) == 0)] | length' "${WORK_DIR}/first") == 2 ]] \
+  && [[ $(jq -c '[.ActionsEnabled, (.OKActions | length) > 0, .OKActions == .AlarmActions]' "${WORK_DIR}/first-composite") == '[true,true,true]' ]]; then
   pass "관리하는 알람은 모두 OKActions가 비어 있지 않다"
 else
   fail "관리하는 알람은 모두 OKActions가 비어 있지 않다"
@@ -150,7 +181,8 @@ fi
 # 3-2. 사람을 깨우는 알람은 [깨움], 나머지는 [참고]로 시작한다(ADR 0031 3절). 깨움은 metrics-missing과 5xx 건수뿐이다.
 if [[ $(jq -sc '[.[] | select(.AlarmDescription | startswith("[깨움] ")) | .AlarmName] | sort' "${WORK_DIR}/first") \
       == '["mapmory-dev-api-5xx-count","mapmory-dev-metrics-missing"]' ]] \
-  && [[ $(jq -s '[.[] | select(.AlarmDescription | startswith("[참고] "))] | length' "${WORK_DIR}/first") == 9 ]]; then
+  && [[ $(jq -s '[.[] | select(.AlarmDescription | startswith("[참고] "))] | length' "${WORK_DIR}/first") == 11 ]] \
+  && [[ $(jq -r '.AlarmDescription' "${WORK_DIR}/first-composite") == "[참고] "* ]]; then
   pass "알람 설명은 [깨움] 또는 [참고]로 시작하고, 깨움은 ADR 표의 증상 알람뿐이다"
 else
   fail "알람 설명은 [깨움] 또는 [참고]로 시작하고, 깨움은 ADR 표의 증상 알람뿐이다"
@@ -241,11 +273,11 @@ else
   fail "대시보드 템플릿의 변수를 모두 채운다"
 fi
 
-# 6. 대시보드가 가리키는 알람은 alarms.sh가 관리하는 11개와 바꾸지 않는 3개뿐이고, 관리하는 11개는 모두 보인다.
+# 6. 대시보드가 가리키는 알람은 alarms.sh가 관리하는 14개와 바꾸지 않는 3개뿐이고, 관리하는 14개는 모두 보인다.
 #    알람 이름은 RDS 식별자 같은 다른 값이 아니라 환경으로만 정해져야 한다.
 # shellcheck disable=SC2016 # 템플릿 자리표시자 ${ENV}를 찾는다.
 dashboard_alarms=$(grep -oE 'alarm:[^"]+' "${CLOUDWATCH_DIR}/dashboard.json.tmpl" | sort -u)
-managed=$(jq -r '.AlarmName | sub("^mapmory-dev-"; "alarm:mapmory-${ENV}-")' "${WORK_DIR}/first" | sort -u)
+managed=$(jq -r '.AlarmName | sub("^mapmory-dev-"; "alarm:mapmory-${ENV}-")' "${WORK_DIR}/first" "${WORK_DIR}/first-composite" | sort -u)
 # shellcheck disable=SC2016
 unknown=$(comm -23 <(printf '%s\n' "$dashboard_alarms") \
   <(printf '%s\n' "$managed" 'alarm:mapmory-${ENV}-application-error' 'alarm:mapmory-${ENV}-api-5xx-rate' 'alarm:mapmory-${ENV}-rds-free-storage-low' | sort -u))
@@ -259,7 +291,7 @@ fi
 
 # 6-1. 알람 설명이 "따옴표"로 가리키는 위젯 제목은 대시보드에 그대로 있어야 한다. 알림 메일을 받은 사람이 그 제목으로 찾는다.
 widget_titles=$(jq -r '.widgets[].properties.title // empty' "${CLOUDWATCH_DIR}/dashboard.json.tmpl" | sort -u)
-referenced=$(jq -r '.AlarmDescription | scan("\"([^\"]+)\"")[0]' "${WORK_DIR}/first" | sort -u)
+referenced=$(jq -r '.AlarmDescription | scan("\"([^\"]+)\"")[0]' "${WORK_DIR}/first" "${WORK_DIR}/first-composite" | sort -u)
 unknown_titles=$(comm -23 <(printf '%s\n' "$referenced") <(printf '%s\n' "$widget_titles"))
 if [[ -n $referenced && -z $unknown_titles ]]; then
   pass "알람 설명이 가리키는 위젯이 대시보드에 있다"
