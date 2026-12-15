@@ -61,6 +61,7 @@ prod는 `dev` 자리에 `prod`를 쓴다. prod RDS는 이름이 `mapmory-db`라 
 | `cloudwatch:DescribeAlarms` | SNS 알림 대상, 바꾸지 않는 알람의 조건 출력 |
 | `cloudwatch:PutMetricAlarm` | `alarms.sh` |
 | `cloudwatch:PutCompositeAlarm` | `alarms.sh`의 `google-calls-spike` |
+| `cloudwatch:TagResource` | `google-calls-*` 알람을 만들 때 필수 태그 붙이기 |
 | `rds:DescribeDBInstances` | `dashboard.sh`의 RDS 확인 |
 | `cloudwatch:PutDashboard` | `dashboard.sh` |
 
