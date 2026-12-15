@@ -27,8 +27,6 @@ class CloudFrontMediaViewUrlSignerTest {
     private static final Duration FIVE_MINUTES = Duration.ofMinutes(5);
     private static final Instant NOW = Instant.parse("2026-10-21T00:01:30Z");
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
-    private static final MediaViewUrlSigner S3 = objectKey ->
-            new ExpiringUrl("https://bucket.s3.example/" + objectKey + "?X-Amz-Signature=s3", 300L);
 
     @TempDir
     Path tempDir;
@@ -121,14 +119,15 @@ class CloudFrontMediaViewUrlSignerTest {
     }
 
     @Test
-    void 이_서버의_키_접두사_밖의_키는_S3_presigned_GET으로_낸다() {
+    void 이_서버의_키_접두사_밖의_키는_서명하지_않고_실패한다() {
         MediaViewUrlSigner devSigner = signer("d123.cloudfront.net", "mapmory", "mapmory/dev", CLOCK);
 
-        URI prodKey = url(devSigner.sign("mapmory/travel-records/12/b.jpg"));
-        URI legacyKey = url(devSigner.sign("travel-records/12/b.jpg"));
-
-        assertThat(prodKey.getHost()).isEqualTo("bucket.s3.example");
-        assertThat(legacyKey.getHost()).isEqualTo("bucket.s3.example");
+        assertThatThrownBy(() -> devSigner.sign("mapmory/travel-records/12/b.jpg"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mapmory/dev/");
+        assertThatThrownBy(() -> devSigner.sign("travel-records/12/b.jpg"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mapmory/dev/");
     }
 
     @Test
@@ -150,10 +149,10 @@ class CloudFrontMediaViewUrlSignerTest {
                 true, "d123.cloudfront.net", "mapmory", "KTEST", null
         );
 
-        assertThatThrownBy(() -> new CloudFrontMediaViewUrlSigner(missingKeyPairId, "mapmory", FIVE_MINUTES, S3, CLOCK))
+        assertThatThrownBy(() -> new CloudFrontMediaViewUrlSigner(missingKeyPairId, "mapmory", FIVE_MINUTES, CLOCK))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("key-pair-id");
-        assertThatThrownBy(() -> new CloudFrontMediaViewUrlSigner(missingPrivateKey, "mapmory", FIVE_MINUTES, S3, CLOCK))
+        assertThatThrownBy(() -> new CloudFrontMediaViewUrlSigner(missingPrivateKey, "mapmory", FIVE_MINUTES, CLOCK))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("private-key-path");
     }
@@ -167,7 +166,6 @@ class CloudFrontMediaViewUrlSignerTest {
                 new CloudFrontProperties(true, domain, originPath, "KTEST", privateKeyPath),
                 keyPrefix,
                 FIVE_MINUTES,
-                S3,
                 clock
         );
     }

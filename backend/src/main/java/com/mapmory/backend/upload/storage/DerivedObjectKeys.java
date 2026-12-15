@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
  * </pre>
  *
  * <p>경로를 나누면 사본을 쓰는 쪽을 derived/ 아래로 묶어 원본을 덮어쓸 수 없고, 고아 객체 대조 배치(travel-records/만 읽는다)와도
- * 겹치지 않는다. 이 서버의 접두사 밖의 키(접두사를 붙이기 전에 저장된 옛 키)와 낯선 형식은 사본을 만들지 않는다.
+ * 겹치지 않는다. 이 서버의 접두사 밖의 키를 포함해 이 형식이 아닌 키는 사본을 만들지 않는다.
  */
 @Component
 public class DerivedObjectKeys {
