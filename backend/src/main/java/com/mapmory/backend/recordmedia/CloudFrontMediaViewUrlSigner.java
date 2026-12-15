@@ -15,8 +15,8 @@ import software.amazon.awssdk.services.cloudfront.model.CannedSignerRequest;
  *
  * <p>CloudFront 캐시 키에 쿼리 문자열을 넣지 않아서, 서명이 매번 달라도 같은 사진은 같은 캐시를 쓴다.
  *
- * <p>이 서버의 키 접두사(upload.storage.s3.key-prefix) 아래 키만 CloudFront로 서명한다. dev 키로 운영 사진을
- * 서명하지 않게 하고, 접두사를 붙이기 전에 저장된 옛 키는 S3 presigned GET으로 낸다.
+ * <p>이 서버의 키 접두사(upload.storage.s3.key-prefix) 아래 키만 서명한다. dev 키로 운영 사진을 서명하지 않게 하려는
+ * 것이다. 접두사 밖의 키는 이 서버가 발급한 키가 아니므로 URL을 내지 않고 실패한다.
  *
  * <p>RSA 서명은 한 번에 1ms 남짓이라 목록·상세의 사진마다 하면 응답이 늦어진다. 만료 시각을 유효시간 단위로
  * 올려 맞추고, 같은 구간 안에서는 같은 키에 만든 URL을 다시 쓴다. 그래서 실제 유효시간은 설정값 이상, 두 배 미만이다.
@@ -33,14 +33,12 @@ public class CloudFrontMediaViewUrlSigner implements MediaViewUrlSigner {
     private final String keyPairId;
     private final PrivateKey privateKey;
     private final Duration expiration;
-    private final MediaViewUrlSigner fallback;
     private final Clock clock;
 
     public CloudFrontMediaViewUrlSigner(
             CloudFrontProperties properties,
             String storageKeyPrefix,
             Duration expiration,
-            MediaViewUrlSigner fallback,
             Clock clock
     ) {
         properties.validate();
@@ -55,7 +53,6 @@ public class CloudFrontMediaViewUrlSigner implements MediaViewUrlSigner {
         this.keyPairId = properties.keyPairId();
         this.privateKey = loadPrivateKey(properties, baseUrl);
         this.expiration = expiration;
-        this.fallback = fallback;
         this.clock = clock;
         this.signedUrls = Caffeine.newBuilder()
                 .maximumSize(MAXIMUM_CACHED_URLS)
@@ -66,7 +63,8 @@ public class CloudFrontMediaViewUrlSigner implements MediaViewUrlSigner {
     @Override
     public ExpiringUrl sign(String objectKey) {
         if (!objectKey.startsWith(signablePrefix)) {
-            return fallback.sign(objectKey);
+            throw new IllegalStateException("object key is outside this server's key prefix '"
+                    + signablePrefix + "': " + objectKey);
         }
         Instant expiresAt = roundUp(Instant.now(clock).plus(expiration), expiration);
         URI url = signedUrls.get(new SignedUrlKey(objectKey, expiresAt), key -> signNow(key.objectKey(), expiresAt));

@@ -23,15 +23,13 @@ public class MediaViewUrlConfig {
             PresignedUrlProvider presignedUrlProvider,
             Clock clock
     ) {
-        MediaViewUrlSigner s3 = new S3MediaViewUrlSigner(presignedUrlProvider);
         if (!cloudFrontProperties.enabled()) {
-            return s3;
+            return new S3MediaViewUrlSigner(presignedUrlProvider);
         }
         return new CloudFrontMediaViewUrlSigner(
                 cloudFrontProperties,
                 s3StorageProperties.keyPrefix(),
                 s3StorageProperties.signedUrlExpiration(),
-                s3,
                 clock
         );
     }
