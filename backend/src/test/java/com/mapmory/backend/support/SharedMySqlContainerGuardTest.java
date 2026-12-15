@@ -1,15 +1,14 @@
 package com.mapmory.backend.support;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+import org.testcontainers.containers.GenericContainer;
 
 /**
  * 테스트가 MySQL 컨테이너를 따로 띄우지 않게 막는다.
@@ -21,37 +20,21 @@ import org.junit.jupiter.api.Test;
  * 컨테이너는 {@link MySqlTestContainerSupport}만 만든다.
  *   - DB가 필요한 통합 테스트는 IntegrationTest를 상속한다.
  *   - 빈 DB나 옛 버전 스키마가 필요한 테스트는 {@link MigrationTestDatabase#create()}로 공용 컨테이너 안에 새 DB를 받는다.
+ *
+ * 컴파일된 테스트 클래스의 생성자 호출을 본다. GenericContainer와 그 하위 타입(MySQLContainer, 테스트에서 만든 하위 클래스,
+ * 익명 하위 클래스)의 생성자를 부르면 실패하고, 주석이나 문자열에 적힌 코드는 보지 않는다.
  */
-@DisplayName("MySQL 테스트 컨테이너 공유 규칙")
+@AnalyzeClasses(packages = "com.mapmory.backend", importOptions = ImportOption.OnlyIncludeTests.class)
 class SharedMySqlContainerGuardTest {
 
-    private static final Path TEST_SOURCES = Path.of("src/test/java");
-    private static final Path ALLOWED = TEST_SOURCES.resolve("com/mapmory/backend/support/MySqlTestContainerSupport.java");
-    private static final Pattern NEW_CONTAINER = Pattern.compile("new\\s+([\\w.]+\\.)?(MySQLContainer|GenericContainer)\\b");
+    private static final DescribedPredicate<JavaConstructorCall> CREATES_CONTAINER = DescribedPredicate.describe(
+            "GenericContainer 또는 그 하위 타입의 생성자",
+            call -> call.getTargetOwner().isAssignableTo(GenericContainer.class));
 
-    @Test
-    @DisplayName("MySqlTestContainerSupport 밖에서는 컨테이너를 만들지 않는다")
-    void onlySupportCreatesContainer() throws IOException {
-        List<Path> violations;
-        try (Stream<Path> files = Files.walk(TEST_SOURCES)) {
-            violations = files
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> !path.equals(ALLOWED))
-                    .filter(this::createsContainer)
-                    .toList();
-        }
-
-        assertThat(violations)
-                .as("MySQL 컨테이너를 따로 띄우면 하나에 약 10초씩 CI가 느려진다. "
-                        + "통합 테스트는 IntegrationTest를 상속하고, 빈 DB가 필요하면 MigrationTestDatabase.create()를 쓴다.")
-                .isEmpty();
-    }
-
-    private boolean createsContainer(Path path) {
-        try {
-            return NEW_CONTAINER.matcher(Files.readString(path)).find();
-        } catch (IOException e) {
-            throw new IllegalStateException(path.toString(), e);
-        }
-    }
+    @ArchTest
+    static final ArchRule MySqlTestContainerSupport_밖에서는_컨테이너를_만들지_않는다 = noClasses()
+            .that().doNotBelongToAnyOf(MySqlTestContainerSupport.class)
+            .should().callConstructorWhere(CREATES_CONTAINER)
+            .because("MySQL 컨테이너를 따로 띄우면 하나에 약 10초씩 CI가 느려진다. "
+                    + "통합 테스트는 IntegrationTest를 상속하고, 빈 DB가 필요하면 MigrationTestDatabase.create()를 쓴다");
 }
