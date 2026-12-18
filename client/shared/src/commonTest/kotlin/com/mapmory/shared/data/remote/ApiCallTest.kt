@@ -1,6 +1,8 @@
 package com.mapmory.shared.data.remote
 
 import com.mapmory.shared.data.remote.model.ProblemFieldErrorDto
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
@@ -60,6 +62,26 @@ class ApiCallTest {
             "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.",
             result.message,
         )
+    }
+
+    @Test
+    fun `원인 예외의 타입으로 DNS 오류를 분류한다`() {
+        val rawError = IllegalStateException("request failed", UnresolvedAddressException())
+
+        val result = assertIs<MapmoryConnectionException>(rawError.toUserFriendlyRemoteFailure())
+
+        assertEquals("서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 잠시 후 다시 시도해 주세요.", result.message)
+        assertSame(rawError, result.cause)
+    }
+
+    @Test
+    fun `메시지에 시간 초과 문구가 없어도 소켓 시간 초과를 분류한다`() {
+        val rawError = SocketTimeoutException("read failed")
+
+        val result = assertIs<MapmoryConnectionException>(rawError.toUserFriendlyRemoteFailure())
+
+        assertEquals("서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.", result.message)
+        assertSame(rawError, result.cause)
     }
 
     @Test
