@@ -116,7 +116,17 @@ Route 53 헬스체크 지표와 그 알람은 us-east-1에만 만들 수 있는�
 
 ```bash
 aws cloudwatch describe-alarms --region ap-northeast-2 --alarm-name-prefix mapmory-dev- \
-  --query 'MetricAlarms[].[AlarmName,StateValue]' --output table
+  --alarm-types MetricAlarm CompositeAlarm \
+  --query '[MetricAlarms[].[AlarmName,StateValue], CompositeAlarms[].[AlarmName,StateValue]][]' --output table
+```
+
+알리는 알람은 복합 알람 `google-calls-spike` 하나뿐이고 자식 알람 둘은 알리지 않는다. 그래서 표에 `google-calls-spike`가 있는지 꼭 본다. 자식만 있고 복합 알람이 없으면 급증이 와도 아무 알림이 없다. 복합 알람의 알림이 Discord까지 가는지는 처음 한 번 상태를 바꿔 보고, 경보·정상 알림이 모두 온 것을 확인한 뒤 `OK`로 되돌린다.
+
+```bash
+aws cloudwatch set-alarm-state --region ap-northeast-2 --alarm-name mapmory-dev-google-calls-spike \
+  --state-value ALARM --state-reason "알림 경로 확인"
+aws cloudwatch set-alarm-state --region ap-northeast-2 --alarm-name mapmory-dev-google-calls-spike \
+  --state-value OK --state-reason "알림 경로 확인 끝"
 ```
 
 `INSUFFICIENT_DATA`가 남아 있으면 그 알람의 지표가 들어오는지 확인한다. 대시보드는 CloudWatch 콘솔에서 `mapmory-dev-v2`를 열어 빈 위젯이 없는지 본다. "썸네일 backlog (렌더러 서버)"는 렌더러 서버에 Agent를 설치하기 전까지 비어 있는 것이 맞다.
