@@ -33,6 +33,18 @@ SLO_WRITE_LE=2                    # 저장 지연: 2초
 SLO_WRITE_MIN_REQUESTS=10         #   성공 요청 10건 이상일 때만
 SLO_WRITE_SLOW_PERCENT=10         #   기준을 넘긴 비율 10% 초과
 
+# Google 호출 급증 알람. 이상 탐지 밴드를 벗어남 AND 최근 5분 호출 15건 이상일 때만 알린다.
+# 한 알람 안에서는 밴드 이탈과 다른 조건을 AND로 묶을 수 없어서, 조건마다 자식 알람(알림 없음)을 두고 복합 알람이 둘 다 ALARM일 때 알린다.
+GOOGLE_CALLS_WINDOW=300           # 5분 합계
+GOOGLE_CALLS_MIN=15               # 5분 15건 이상일 때만
+GOOGLE_CALLS_BAND_WIDTH=2         # 이상 탐지 밴드 폭(표준편차 배수, 콘솔 기본값)
+GOOGLE_CALLS_HOSTS=(places.googleapis.com geocode.googleapis.com)
+# RestClient 관측의 outcome. UNKNOWN은 응답 없이 끝난 호출(타임아웃·연결 실패)이다.
+GOOGLE_CALLS_OUTCOMES=(SUCCESS CLIENT_ERROR SERVER_ERROR UNKNOWN)
+
+# 공용 계정 규칙의 필수 태그. 태그는 알람을 처음 만들 때만 붙는다.
+REQUIRED_TAGS='[{"Key":"Service","Value":"techcourse"},{"Key":"Role","Value":"techcourse-etc"},{"Key":"ProjectTeam","Value":"mapmory"}]'
+
 UNMANAGED_ALARMS=(application-error api-5xx-rate rds-free-storage-low)
 
 ACTIONS_JSON=""
@@ -204,6 +216,90 @@ latency_slo_alarm() {
     }'
 }
 
+# Google 호출 수 = http_client_requests_seconds_count(client_name=Google 호스트)를 호스트·outcome별로 더한 값.
+# 호스트 2 × outcome 4 = 지표 8개라 계산식 2개를 더해도 알람 한도 10개 안이다.
+google_calls_metrics() {
+  local dims_base
+  dims_base=$(dimensions environment "$ENV_NAME" service "$SERVICE")
+  jq -nc --argjson base "$dims_base" --argjson window "$GOOGLE_CALLS_WINDOW" \
+    --argjson hosts "$(jq -nc '$ARGS.positional' --args "${GOOGLE_CALLS_HOSTS[@]}")" \
+    --argjson outcomes "$(jq -nc '$ARGS.positional' --args "${GOOGLE_CALLS_OUTCOMES[@]}")" '
+    [ $hosts | to_entries[] as $h | $outcomes | to_entries[] as $o
+      | {
+          Id: "m\($h.key)\($o.key)",
+          MetricStat: {
+            Metric: {
+              Namespace: "Mapmory/Backend",
+              MetricName: "http_client_requests_seconds_count",
+              Dimensions: ($base + [{Name: "client_name", Value: $h.value}, {Name: "outcome", Value: $o.value}])
+            },
+            Period: $window,
+            Stat: "Sum"
+          },
+          ReturnData: false
+        } ]
+    | . + [{Id: "calls", Expression: (map("FILL(\(.Id), 0)") | join(" + ")), Label: "Google 호출 수 (5분)", ReturnData: true}]'
+}
+
+# 자식 알람 1: 5분 호출 수가 이상 탐지 밴드 위로 벗어났다. 혼자서는 알리지 않는다.
+# 밴드 아래로 벗어남(평소보다 적음)은 비용·남용 신호가 아니라서 보지 않는다.
+google_calls_anomaly_alarm() {
+  jq -nc --arg env "$ENV_NAME" --argjson metrics "$(google_calls_metrics)" \
+    --argjson width "$GOOGLE_CALLS_BAND_WIDTH" --argjson tags "$REQUIRED_TAGS" '
+    {
+      AlarmName: "mapmory-\($env)-google-calls-anomaly",
+      AlarmDescription: "[참고] (google-calls-spike의 조건, 혼자서는 알리지 않음) 5분 Google 호출 수가 이상 탐지 밴드 위로 벗어났다.",
+      ActionsEnabled: false,
+      AlarmActions: [],
+      OKActions: [],
+      InsufficientDataActions: [],
+      Metrics: ($metrics + [{Id: "band", Expression: "ANOMALY_DETECTION_BAND(calls, \($width))", Label: "정상 범위", ReturnData: true}]),
+      ThresholdMetricId: "band",
+      EvaluationPeriods: 1,
+      DatapointsToAlarm: 1,
+      ComparisonOperator: "GreaterThanUpperThreshold",
+      TreatMissingData: "notBreaching",
+      Tags: $tags
+    }'
+}
+
+# 자식 알람 2: 최근 5분 호출이 15건 이상이다. 호출이 적은 때 밴드가 0 근처로 좁아져 몇 건만 와도 벗어나는 것을 막는다.
+google_calls_volume_alarm() {
+  jq -nc --arg env "$ENV_NAME" --argjson metrics "$(google_calls_metrics)" \
+    --argjson min "$GOOGLE_CALLS_MIN" --argjson tags "$REQUIRED_TAGS" '
+    {
+      AlarmName: "mapmory-\($env)-google-calls-volume",
+      AlarmDescription: "[참고] (google-calls-spike의 조건, 혼자서는 알리지 않음) 최근 5분 Google 호출이 \($min)건 이상이다.",
+      ActionsEnabled: false,
+      AlarmActions: [],
+      OKActions: [],
+      InsufficientDataActions: [],
+      Metrics: $metrics,
+      EvaluationPeriods: 1,
+      DatapointsToAlarm: 1,
+      ComparisonOperator: "GreaterThanOrEqualToThreshold",
+      Threshold: $min,
+      TreatMissingData: "notBreaching",
+      Tags: $tags
+    }'
+}
+
+# 알리는 알람: 두 자식이 모두 ALARM일 때. 자식 알람이 먼저 있어야 만들 수 있다.
+google_calls_spike_alarm() {
+  jq -nc --arg env "$ENV_NAME" --argjson min "$GOOGLE_CALLS_MIN" \
+    --argjson actions "$ACTIONS_JSON" --argjson tags "$REQUIRED_TAGS" '
+    {
+      AlarmName: "mapmory-\($env)-google-calls-spike",
+      AlarmDescription: "[참고] Google 호출 수가 평소 범위를 벗어났고 최근 5분 \($min)건 이상이다. 먼저 대시보드 \"Google 호출 수 (5분, 정상 범위)\"로 언제부터 늘었는지 보고, 로그 위젯 \"WARN / ERROR — event별 건수\"에서 GOOGLE_PLACES_*·GOOGLE_GEOCODING_*(무료 사용량·월 한도) 이벤트를 본다.",
+      ActionsEnabled: true,
+      AlarmActions: $actions,
+      OKActions: $actions,
+      InsufficientDataActions: [],
+      AlarmRule: "ALARM(\"mapmory-\($env)-google-calls-anomaly\") AND ALARM(\"mapmory-\($env)-google-calls-volume\")",
+      Tags: $tags
+    }'
+}
+
 build_alarms() {
   local instance_id=$1 device=$2 fstype=$3 pool_dims
   pool_dims=$(dimensions environment "$ENV_NAME" service "$SERVICE" pool HikariPool-1)
@@ -258,6 +354,9 @@ build_alarms() {
   ec2_alarm "mapmory-${ENV_NAME}-ec2-status-check-failed" \
     "[참고] EC2 상태 검사가 실패했거나 값이 들어오지 않는다. 먼저 EC2 콘솔의 상태 검사 탭에서 시스템·인스턴스 중 어느 쪽인지 본다." \
     AWS/EC2 StatusCheckFailed "$(dimensions InstanceId "$instance_id")" "${EC2_STATUS_CHECK_CONDITION[@]}"
+
+  google_calls_anomaly_alarm
+  google_calls_volume_alarm
 }
 
 report_unmanaged() {
@@ -276,7 +375,7 @@ main() {
   parse_args "$@"
   require_tools
 
-  local account instance_id disk device fstype alarm
+  local account instance_id disk device fstype alarm composite
   local -a alarms=()
   account=$(account_id)
   instance_id=$(find_instance_id)
@@ -287,7 +386,8 @@ main() {
   while IFS= read -r alarm; do
     alarms+=("$alarm")
   done < <(build_alarms "$instance_id" "$device" "$fstype")
-  ((${#alarms[@]} == 11)) || die "알람 정의를 만들지 못했습니다."
+  ((${#alarms[@]} == 13)) || die "알람 정의를 만들지 못했습니다."
+  composite=$(google_calls_spike_alarm)
 
   local -a alarm_names=()
   for alarm in "${alarms[@]}"; do
@@ -298,7 +398,8 @@ main() {
   confirm "$account" \
     "EC2: Name=${NAME_TAG} (${instance_id}), 루트 디스크 ${device}/${fstype}" \
     "경보·정상 알림 대상: mapmory-${ENV_NAME}-application-error와 같은 SNS($(topic_names "$ACTIONS_JSON"))" \
-    "만들거나 덮어쓸 알람: ${alarm_names[*]}"
+    "만들거나 덮어쓸 알람: ${alarm_names[*]}" \
+    "만들거나 덮어쓸 복합 알람: $(jq -r .AlarmName <<< "$composite") (google-calls-anomaly AND google-calls-volume)"
 
   for alarm in "${alarms[@]}"; do
     if [[ $DRY_RUN == true ]]; then
@@ -308,6 +409,14 @@ main() {
       log "적용: $(jq -r .AlarmName <<< "$alarm")"
     fi
   done
+
+  # 복합 알람은 자식 알람을 가리키므로 자식을 만든 뒤에 넣는다.
+  if [[ $DRY_RUN == true ]]; then
+    jq . <<< "$composite"
+  else
+    aws cloudwatch put-composite-alarm --region "$REGION" --cli-input-json "$composite"
+    log "적용: $(jq -r .AlarmName <<< "$composite")"
+  fi
 
   report_unmanaged
   if [[ $DRY_RUN == false ]]; then
