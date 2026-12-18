@@ -9,6 +9,7 @@
 "auth_screen_failed" = "Der Anmeldebildschirm konnte nicht geöffnet werden.";
 "auth_secure_delete_failed" = "Deine Anmeldedaten konnten nicht gelöscht werden. Versuche es erneut.";
 "auth_secure_save_failed" = "Deine Anmeldedaten konnten nicht sicher gespeichert werden. Versuche es erneut.";
+"auth_expired_sign_in_delete_failed" = "Die abgelaufenen Anmeldedaten konnten nicht gelöscht werden. Versuche es erneut.";
 "auth_stored_read_failed" = "Die gespeicherten Anmeldedaten konnten nicht gelesen werden.";
 "auth_unlock_and_retry" = "Deine Anmeldedaten konnten nicht gelesen werden. Entsperre dein Gerät und versuche es erneut.";
 "background_read_pending_record_failed" = "Der zum Speichern vorgemerkte Eintrag konnte nicht gelesen werden.";

@@ -9,6 +9,7 @@
 "auth_screen_failed" = "Couldn't open the sign-in screen.";
 "auth_secure_delete_failed" = "Couldn't delete your sign-in details. Try again.";
 "auth_secure_save_failed" = "Couldn't securely save your sign-in details. Try again.";
+"auth_expired_sign_in_delete_failed" = "Couldn’t delete the expired sign-in details. Please try again.";
 "auth_stored_read_failed" = "Couldn't read the saved sign-in details.";
 "auth_unlock_and_retry" = "Couldn't read your sign-in details. Unlock your device and try again.";
 "background_read_pending_record_failed" = "Couldn't read the record waiting to be saved.";

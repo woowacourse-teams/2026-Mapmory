@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">No se pudieron eliminar los datos de la cuenta actual.</string>
     <string name="platform_auth_account_save_failed">No se pudieron guardar los datos de la cuenta actual.</string>
     <string name="platform_auth_link_save_failed">No se pudo guardar el estado de vinculación de la cuenta.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">No se pudieron guardar los datos de inicio de sesión recuperados.</string>
+    <string name="platform_auth_recovery_subject_save_failed">No se pudieron guardar los datos de la cuenta necesarios para recuperarla.</string>
     <string name="platform_auth_stored_read_failed">No se pudieron leer los datos de inicio de sesión guardados.</string>
     <string name="platform_auth_token_remove_failed">No se pudo eliminar el token de autenticación.</string>
     <string name="platform_auth_token_save_failed">No se pudo guardar el token de autenticación.</string>

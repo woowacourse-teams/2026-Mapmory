@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">Die Daten des aktuellen Kontos konnten nicht gelöscht werden.</string>
     <string name="platform_auth_account_save_failed">Die Daten des aktuellen Kontos konnten nicht gespeichert werden.</string>
     <string name="platform_auth_link_save_failed">Der Verknüpfungsstatus des Kontos konnte nicht gespeichert werden.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">Die wiederhergestellten Anmeldedaten konnten nicht gespeichert werden.</string>
+    <string name="platform_auth_recovery_subject_save_failed">Die für die Wiederherstellung erforderlichen Kontodaten konnten nicht gespeichert werden.</string>
     <string name="platform_auth_stored_read_failed">Die gespeicherten Anmeldedaten konnten nicht gelesen werden.</string>
     <string name="platform_auth_token_remove_failed">Das Authentifizierungstoken konnte nicht gelöscht werden.</string>
     <string name="platform_auth_token_save_failed">Das Authentifizierungstoken konnte nicht gespeichert werden.</string>

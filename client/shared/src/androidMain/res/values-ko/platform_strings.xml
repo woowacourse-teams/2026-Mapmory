@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">현재 계정 정보를 삭제하지 못했습니다.</string>
     <string name="platform_auth_account_save_failed">현재 계정 정보를 저장하지 못했습니다.</string>
     <string name="platform_auth_link_save_failed">계정 연결 상태를 저장하지 못했습니다.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">복구한 로그인 정보를 저장하지 못했습니다.</string>
+    <string name="platform_auth_recovery_subject_save_failed">복구에 필요한 계정 정보를 저장하지 못했습니다.</string>
     <string name="platform_auth_stored_read_failed">저장된 로그인 정보를 읽지 못했습니다.</string>
     <string name="platform_auth_token_remove_failed">인증 토큰을 삭제하지 못했습니다.</string>
     <string name="platform_auth_token_save_failed">인증 토큰을 저장하지 못했습니다.</string>

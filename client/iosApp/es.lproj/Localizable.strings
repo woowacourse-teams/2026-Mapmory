@@ -9,6 +9,7 @@
 "auth_screen_failed" = "No se pudo abrir la pantalla de inicio de sesión.";
 "auth_secure_delete_failed" = "No se pudieron eliminar tus datos de inicio de sesión. Vuelve a intentarlo.";
 "auth_secure_save_failed" = "No se pudieron guardar de forma segura tus datos de inicio de sesión. Vuelve a intentarlo.";
+"auth_expired_sign_in_delete_failed" = "No se pudieron eliminar los datos de inicio de sesión caducados. Inténtalo de nuevo.";
 "auth_stored_read_failed" = "No se pudieron leer los datos de inicio de sesión guardados.";
 "auth_unlock_and_retry" = "No se pudieron leer tus datos de inicio de sesión. Desbloquea el dispositivo y vuelve a intentarlo.";
 "background_read_pending_record_failed" = "No se pudo leer el registro pendiente de guardar.";

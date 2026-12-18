@@ -10,10 +10,9 @@
     <string name="auth_status_provider_mismatch">このアカウントのログイン方法と一致する方法を確認できませんでした。</string>
     <string name="auth_status_verification_failed">認証情報を確認できませんでした。もう一度お試しください。</string>
     <string name="auth_status_account_unconfirmed">現在のアカウントを確認できませんでした。指定された操作は実行していません。</string>
-    <string name="auth_status_saved_connection_verified">保存済みの接続を確認しました。元の操作をもう一度押してください。</string>
-    <string name="auth_status_recovery_server_failed">サーバーに接続できません。これまでの日記は端末に保存されています。接続を確認して、もう一度お試しください。</string>
-    <string name="auth_status_saved_recovery_failed">保存済みの接続を復旧できませんでした。日記と下書きは保存されており、新しいアカウントは作成していません。</string>
-    <string name="auth_status_existing_connection_failed">既存の接続を確認できませんでした。日記と下書きは保存されています。接続を確認して、もう一度お試しください。</string>
+    <string name="auth_status_recovery_original_unknown">以前のアカウントを確認できなかったため、安全に再ログインできません。</string>
+    <string name="auth_status_recovery_account_unverified">同じアカウントかどうか確認できなかったため、ログインを中止しました。</string>
+    <string name="auth_status_recovery_wrong_account">別のアカウントであることが確認されました。現在のアカウントはそのままです。</string>
     <string name="auth_status_sign_in_again">認証情報を確認できませんでした。ログインボタンを押して再認証してください。</string>
     <string name="auth_status_rate_limited">リクエストが集中しています。しばらくしてからもう一度お試しください。</string>
     <string name="auth_status_session_recovery_failed">前のセッションを復旧できませんでした。ログインボタンを押してアカウントに再度ログインしてください。</string>

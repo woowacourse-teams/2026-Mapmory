@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">現在のアカウント情報を削除できませんでした。</string>
     <string name="platform_auth_account_save_failed">現在のアカウント情報を保存できませんでした。</string>
     <string name="platform_auth_link_save_failed">アカウントの連携状態を保存できませんでした。</string>
+    <string name="platform_auth_recovered_tokens_save_failed">復旧したログイン情報を保存できませんでした。</string>
+    <string name="platform_auth_recovery_subject_save_failed">復旧に必要なアカウント情報を保存できませんでした。</string>
     <string name="platform_auth_stored_read_failed">保存したログイン情報を読み込めませんでした。</string>
     <string name="platform_auth_token_remove_failed">認証トークンを削除できませんでした。</string>
     <string name="platform_auth_token_save_failed">認証トークンを保存できませんでした。</string>

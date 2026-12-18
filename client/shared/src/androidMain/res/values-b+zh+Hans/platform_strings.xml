@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">无法删除当前账号信息。</string>
     <string name="platform_auth_account_save_failed">无法保存当前账号信息。</string>
     <string name="platform_auth_link_save_failed">无法保存账号关联状态。</string>
+    <string name="platform_auth_recovered_tokens_save_failed">无法保存已恢复的登录信息。</string>
+    <string name="platform_auth_recovery_subject_save_failed">无法保存恢复所需的账号信息。</string>
     <string name="platform_auth_stored_read_failed">无法读取保存的登录信息。</string>
     <string name="platform_auth_token_remove_failed">无法删除身份验证令牌。</string>
     <string name="platform_auth_token_save_failed">无法保存身份验证令牌。</string>

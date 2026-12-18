@@ -9,6 +9,7 @@
 "auth_screen_failed" = "无法打开登录页面。";
 "auth_secure_delete_failed" = "无法删除登录信息，请重试。";
 "auth_secure_save_failed" = "无法安全保存登录信息，请重试。";
+"auth_expired_sign_in_delete_failed" = "无法删除已过期的登录信息，请重试。";
 "auth_stored_read_failed" = "无法读取保存的登录信息。";
 "auth_unlock_and_retry" = "无法读取登录信息。请解锁设备后重试。";
 "background_read_pending_record_failed" = "无法读取待保存的记录。";

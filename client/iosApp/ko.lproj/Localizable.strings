@@ -9,6 +9,7 @@
 "auth_screen_failed" = "로그인 화면을 열 수 없어요.";
 "auth_secure_delete_failed" = "로그인 정보를 삭제하지 못했습니다. 다시 시도해 주세요.";
 "auth_secure_save_failed" = "로그인 정보를 안전하게 저장하지 못했습니다. 다시 시도해 주세요.";
+"auth_expired_sign_in_delete_failed" = "만료된 로그인 정보를 삭제하지 못했습니다. 다시 시도해 주세요.";
 "auth_stored_read_failed" = "저장된 로그인 정보를 읽지 못했습니다.";
 "auth_unlock_and_retry" = "로그인 정보를 읽지 못했습니다. 잠금을 해제하고 다시 시도해 주세요.";
 "background_read_pending_record_failed" = "저장 대기 중인 기록을 읽지 못했어요.";

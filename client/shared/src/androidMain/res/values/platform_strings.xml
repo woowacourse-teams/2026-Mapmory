@@ -3,6 +3,8 @@
     <string name="platform_auth_account_remove_failed">Couldn\'t delete the current account details.</string>
     <string name="platform_auth_account_save_failed">Couldn\'t save the current account details.</string>
     <string name="platform_auth_link_save_failed">Couldn\'t save the account connection status.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">Couldn’t save the recovered sign-in details.</string>
+    <string name="platform_auth_recovery_subject_save_failed">Couldn’t save the account details needed for recovery.</string>
     <string name="platform_auth_stored_read_failed">Couldn\'t read the saved sign-in details.</string>
     <string name="platform_auth_token_remove_failed">Couldn\'t delete the authentication token.</string>
     <string name="platform_auth_token_save_failed">Couldn\'t save the authentication token.</string>

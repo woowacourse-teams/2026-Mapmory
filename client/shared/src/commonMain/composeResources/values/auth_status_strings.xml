@@ -10,10 +10,9 @@
     <string name="auth_status_provider_mismatch">Couldn’t confirm a matching sign-in method for this account.</string>
     <string name="auth_status_verification_failed">Couldn’t verify your sign-in details. Try again.</string>
     <string name="auth_status_account_unconfirmed">We couldn’t confirm your account. The requested action was not performed.</string>
-    <string name="auth_status_saved_connection_verified">Saved connection verified. Tap again to continue what you were doing.</string>
-    <string name="auth_status_recovery_server_failed">Can’t connect to the server. Your entries remain on this device. Check your connection and try again.</string>
-    <string name="auth_status_saved_recovery_failed">We couldn’t restore your saved connection. Your entries and drafts are preserved. No new account was created.</string>
-    <string name="auth_status_existing_connection_failed">We couldn’t verify your existing connection. Your entries and drafts are preserved. Check your connection and try again.</string>
+    <string name="auth_status_recovery_original_unknown">We couldn’t verify your previous account to sign you back in safely.</string>
+    <string name="auth_status_recovery_account_unverified">We couldn’t confirm that this is the same account, so sign-in stopped.</string>
+    <string name="auth_status_recovery_wrong_account">This is a different account. Your current account is still in place.</string>
     <string name="auth_status_sign_in_again">We couldn’t verify your sign-in details. Tap Sign in to verify again.</string>
     <string name="auth_status_rate_limited">Too many requests. Try again in a moment.</string>
     <string name="auth_status_session_recovery_failed">We couldn’t restore your previous session. Tap Sign in to sign back in to your account.</string>

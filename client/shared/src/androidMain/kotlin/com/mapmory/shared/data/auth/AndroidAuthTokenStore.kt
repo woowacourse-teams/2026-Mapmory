@@ -1,7 +1,7 @@
 package com.mapmory.shared.data.auth
 
-import com.mapmory.shared.R
 import android.content.Context
+import com.mapmory.shared.R
 
 class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenStore {
     private val appContext = context.applicationContext
@@ -45,8 +45,22 @@ class AndroidAuthTokenStore(context: Context, apiBaseUrl: String) : AuthTokenSto
         }
     }
 
+    override fun readRecoverySubject() = AuthRecoverySubjectRead(preferences.getString(RecoverySubjectKey, null))
+
+    override fun discardTokensForRecovery(subject: String) {
+        check(preferences.edit().putString(RecoverySubjectKey, subject).remove(TokensKey).commit()) {
+            appContext.getString(R.string.platform_auth_recovery_subject_save_failed)
+        }
+    }
+
+    override fun saveRecoveredTokens(tokens: AuthTokens) {
+        check(preferences.edit().putString(TokensKey, tokens.toPayload()).remove(RecoverySubjectKey).commit()) {
+            appContext.getString(R.string.platform_auth_recovered_tokens_save_failed)
+        }
+    }
+
     override fun clear() {
-        check(preferences.edit().remove(TokensKey).commit()) {
+        check(preferences.edit().remove(TokensKey).remove(RecoverySubjectKey).commit()) {
             appContext.getString(R.string.platform_auth_token_remove_failed)
         }
         check(preferences.edit().remove(SessionProviderKey).commit()) {
@@ -66,3 +80,4 @@ private fun String.toAuthTokensOrNull(): AuthTokens? {
 private const val PreferencesName = "mapmory_auth"
 private const val TokensKey = "tokens"
 private const val SessionProviderKey = "session_provider"
+private const val RecoverySubjectKey = "recovery_subject"

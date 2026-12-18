@@ -29,6 +29,7 @@ data class AuthTokens(
 /** 플랫폼별 영속 저장소를 교체할 수 있도록 만든 인증 토큰 저장 경계다. */
 class AuthTokenRead(val tokens: AuthTokens?)
 class AuthPendingRead(val provider: String?)
+class AuthRecoverySubjectRead(val subject: String?)
 
 interface AuthTokenStore {
     fun load(): AuthTokens?
@@ -62,6 +63,21 @@ interface AuthTokenStore {
 
     @Throws(Exception::class)
     fun saveSessionProvider(provider: String?) = Unit
+
+    /** Non-secret member identity kept only while rejected credentials await same-account recovery. */
+    @Throws(Exception::class)
+    fun readRecoverySubject(): AuthRecoverySubjectRead = AuthRecoverySubjectRead(null)
+
+    /** Removes rejected credentials without losing the identity needed to prevent account switching. */
+    @Throws(Exception::class)
+    fun discardTokensForRecovery(subject: String) {
+        throw UnsupportedOperationException("This token store cannot preserve recovery identity")
+    }
+
+    @Throws(Exception::class)
+    fun saveRecoveredTokens(tokens: AuthTokens) {
+        throw UnsupportedOperationException("This token store cannot complete same-account recovery")
+    }
 }
 
 internal interface AuthGateway {
@@ -92,6 +108,9 @@ internal class GuestSessionManager(
     private val elapsedMillis: () -> Long = run { val start = TimeSource.Monotonic.markNow(); { start.elapsedNow().inWholeMilliseconds } },
     private val onRefreshFailed: (stage: String, error: Throwable) -> Unit = { _, _ -> },
 ) : AccessTokenProvider, AccountSession {
+    private val recoverySubjectRead = runCatching { tokenStore.readRecoverySubject().subject }
+    private val storedRecoverySubject = recoverySubjectRead.getOrNull()
+    private val recoveryRequiredAtStartup = storedRecoverySubject != null || recoverySubjectRead.isFailure
     private val accountState = MutableStateFlow(AccountState(
         recentLoginProvider = runCatching {
             tokenStore.recentLoginProvider().provider?.let { MemberProvider.valueOf(it) }?.takeUnless { it == MemberProvider.GUEST }
@@ -99,6 +118,9 @@ internal class GuestSessionManager(
         sessionProvider = runCatching {
             tokenStore.sessionProvider().provider?.let(MemberProvider::valueOf)
         }.getOrNull(),
+        recoveryRequired = recoveryRequiredAtStartup,
+        recoveryPromptId = if (recoveryRequiredAtStartup) 1 else 0,
+        stage = if (recoveryRequiredAtStartup) "recovery_required" else "idle",
     ))
     override val state: StateFlow<AccountState> = accountState.asStateFlow()
     private val operationMutex = Mutex()
@@ -109,7 +131,9 @@ internal class GuestSessionManager(
     private var pendingGeneration = 0L
     private var omitPreviousSession = false
     private var pendingProviderName: String? = null
-    private var invalidSessionFailure: Throwable? = null
+    private var invalidSessionFailure: Throwable? = storedRecoverySubject?.let {
+        IllegalStateException("저장된 계정 연결을 복구해야 합니다.")
+    } ?: recoverySubjectRead.exceptionOrNull()
     internal var canChangeAccount: () -> Boolean = { true }
     internal var onAccountChanged: suspend () -> Unit = {}
     internal var onSessionReady: () -> Unit = {}
@@ -152,6 +176,15 @@ internal class GuestSessionManager(
     private fun markRecoveryIfTerminal(error: Throwable?, prompt: Boolean) {
         if (!error.isTerminalAuthFailure()) return
         invalidSessionFailure = error
+        val subject = tokens?.accessToken?.jwtSubjectOrNull()
+        if (error.isTerminalRefreshFailure() && subject != null) {
+            runCatching { tokenStore.discardTokensForRecovery(subject) }.onSuccess {
+                tokens = null
+                didLoadStoredTokens = true
+                isAuthenticated = false
+                pendingPersistence = false
+            }
+        }
         accountState.value = state.value.copy(
             recoveryRequired = true,
             recoveryPromptId = if (prompt) state.value.recoveryPromptId + 1 else state.value.recoveryPromptId,
@@ -167,6 +200,9 @@ internal class GuestSessionManager(
 
     private fun Throwable?.isTerminalAuthFailure(): Boolean = this is MapmoryApiException &&
         statusCode == 401 && code in TerminalAuthCodes
+
+    private fun Throwable?.isTerminalRefreshFailure(): Boolean = this is MapmoryApiException &&
+        statusCode == 401 && code in TerminalRefreshCodes
 
     /** Read local data under an account lease without refreshing credentials. */
     internal suspend fun <T> withLocalAccountLease(read: suspend () -> T): T? {
@@ -234,7 +270,7 @@ internal class GuestSessionManager(
         if (!state.value.recoveryRequired) return Result.failure(IllegalStateException("다시 인증이 필요한 상태가 아니에요."))
         if (provider == MemberProvider.GUEST || idToken.isBlank()) return Result.failure(IllegalArgumentException("로그인 정보를 확인해 주세요."))
         val expectedProvider = state.value.sessionProvider
-        if (expectedProvider != provider) {
+        if (expectedProvider != null && expectedProvider != provider) {
             return Result.failure(IllegalStateException("현재 계정과 같은 로그인 방식인지 확인할 수 없어요."))
         }
         val denied = operationMutex.withLock {
@@ -254,8 +290,8 @@ internal class GuestSessionManager(
                         tokens = tokenStore.read().tokens
                         didLoadStoredTokens = true
                     }
-                    val current = tokens ?: return@withLock Result.failure(IllegalStateException("기존 계정 정보를 확인할 수 없어 안전하게 다시 로그인할 수 없어요."))
-                    val originalSubject = current.accessToken.jwtSubjectOrNull()
+                    val originalSubject = tokenStore.readRecoverySubject().subject
+                        ?: tokens?.accessToken?.jwtSubjectOrNull()
                         ?: return@withLock Result.failure(IllegalStateException("기존 계정 정보를 확인할 수 없어 안전하게 다시 로그인할 수 없어요."))
                     val issued = gateway.socialLogin(provider, idToken, null).getOrElse { return@withLock Result.failure(it) }
                     val reauthenticatedSubject = issued.tokens.accessToken.jwtSubjectOrNull()
@@ -267,7 +303,7 @@ internal class GuestSessionManager(
                     if (member.provider != provider) {
                         return@withLock Result.failure(IllegalStateException("현재 계정과 같은 로그인 방식인지 확인할 수 없어요."))
                     }
-                    tokenStore.save(issued.tokens)
+                    tokenStore.saveRecoveredTokens(issued.tokens)
                     tokens = issued.tokens
                     isAuthenticated = true
                     pendingPersistence = false
@@ -293,48 +329,6 @@ internal class GuestSessionManager(
             Result.failure(error)
         } finally {
             accountState.value = state.value.copy(transitioning = false)
-        }
-    }
-
-    /** Retry only the credential already stored on this device; never creates a replacement guest. */
-    override suspend fun retryExistingCredentials(): Result<Unit> {
-        if (!state.value.recoveryRequired) return Result.failure(IllegalStateException("다시 연결이 필요한 상태가 아니에요."))
-        return sharedAuthentication("existing-credential-retry") {
-            authenticationMutex.withLock {
-                if (state.value.pendingLogout || state.value.pendingLogin || state.value.transitioning) {
-                    return@withLock Result.failure(AccountTransitionException())
-                }
-                if (!didLoadStoredTokens) {
-                    val read = runCatching { tokenStore.read().tokens }
-                    val stored = read.getOrElse { return@withLock Result.failure(it) }
-                    tokens = stored
-                    didLoadStoredTokens = true
-                }
-                val existing = tokens ?: return@withLock Result.failure(
-                    IllegalStateException("기기에 보관된 연결 정보를 찾지 못했어요. 새 게스트 계정은 만들지 않았습니다."),
-                )
-                // This is an explicit user retry, so bypass only the local terminal cooldown.
-                blockedFailure = null
-                invalidSessionFailure = null
-                retryAt = 0
-                refreshWithRetry(existing.refreshToken).fold(
-                    onSuccess = { refreshed ->
-                        acceptIssuedTokens(refreshed).also { saved ->
-                            if (saved.isSuccess) accountState.value = state.value.copy(
-                                recoveryRequired = false,
-                                recoveryProvider = null,
-                                needsProviderProof = false,
-                                stage = "credentials_retried",
-                            )
-                        }
-                    },
-                    onFailure = { error ->
-                        invalidSessionFailure = error
-                        accountState.value = state.value.copy(recoveryRequired = true, stage = "credentials_retry_failed")
-                        Result.failure(error)
-                    },
-                )
-            }
         }
     }
 
@@ -810,3 +804,4 @@ internal class GuestSessionManager(
 private val TerminalAuthCodes = setOf(
     "INVALID_ACCESS_TOKEN", "INVALID_REFRESH_TOKEN", "EXPIRED_REFRESH_TOKEN", "INACTIVE_MEMBER",
 )
+private val TerminalRefreshCodes = setOf("INVALID_REFRESH_TOKEN", "EXPIRED_REFRESH_TOKEN")
