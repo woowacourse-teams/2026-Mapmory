@@ -80,6 +80,7 @@ import com.mapmory.shared.data.settings.ShareVideoJobStore
 import com.mapmory.shared.domain.repository.ShareVideoRepository
 import com.mapmory.shared.navigation.PlatformBackHandler
 import com.mapmory.shared.navigation.MapmoryBackHandlerRegistry
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.TripRecordPhotoCollection
 import com.mapmory.shared.presentation.triprecord.TripRecordListLayout
 import com.mapmory.shared.presentation.triprecord.groupSecondaryTripRecordCollections
@@ -1770,8 +1771,9 @@ private fun CompactPhotoTripRecordCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val latestDate = localizedDateDisplay(record.endDate) ?: localizedDateDisplay(record.startDate)
                 Text(
-                    "${record.locationName} · ${record.endDate ?: record.startDate ?: stringResource(Res.string.journal_date_unknown)}",
+                    "${record.locationName} · ${latestDate ?: stringResource(Res.string.journal_date_unknown)}",
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -1998,8 +2000,8 @@ private fun recordMonth(record: TripRecordItemUiState): Pair<String, Int>? {
 
 @Composable
 internal fun recordDateRange(record: TripRecordItemUiState): String {
-    val start = record.startDate?.replace('-', '.')
-    val end = record.endDate?.replace('-', '.')
+    val start = localizedDateDisplay(record.startDate)
+    val end = localizedDateDisplay(record.endDate)
     return when {
         start != null && end != null && start != end -> "$start – $end"
         start != null -> start
@@ -2040,8 +2042,9 @@ private fun PendingTripRecordCard(
                 )
             }
             Column(Modifier.weight(1f)) {
+                val date = localizedDateDisplay(save.startDate) ?: stringResource(Res.string.journal_date_unknown)
                 Text(
-                    text = "${save.startDate.replace("-", ". ")} ${if (failed) stringResource(Res.string.journal_save_failed) else stringResource(Res.string.journal_saving)}",
+                    text = "$date ${if (failed) stringResource(Res.string.journal_save_failed) else stringResource(Res.string.journal_saving)}",
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 11.sp,
                 )
@@ -2122,10 +2125,10 @@ private fun TripRecordCard(
             )
         },
         details = {
-            val latestDate = record.endDate?.takeIf { it.isNotBlank() } ?: record.startDate
-            latestDate?.takeIf { it.isNotBlank() }?.let { date ->
+            val latestDate = localizedDateDisplay(record.endDate) ?: localizedDateDisplay(record.startDate)
+            latestDate?.let { date ->
                 Text(
-                    text = stringResource(Res.string.journal_recent_visit, date.replace("-", ". ")),
+                    text = stringResource(Res.string.journal_recent_visit, date),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 11.sp,
                 )
@@ -2197,17 +2200,6 @@ private fun JournalImageBadge(
             .background(TripRecordPalette.current.mediaScrim, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 7.dp),
     )
-}
-
-private fun formattedDate(record: TripRecordItemUiState): String? {
-    val start = record.startDate?.replace('-', '.')
-    val end = record.endDate?.replace('-', '.')
-    return when {
-        start != null && end != null && start != end -> "$start – $end"
-        start != null -> start
-        end != null -> end
-        else -> null
-    }
 }
 
 @Composable

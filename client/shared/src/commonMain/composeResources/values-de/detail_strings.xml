@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · Fotos: %3$s</string>
     <string name="detail_all_years">Alle</string>
     <string name="detail_date_unknown">Unbekanntes Datum</string>
-    <string name="detail_album_format">%3$s.%2$s.%1$s (%4$s)</string>
     <string name="editor_suggestion_limit">Auf dieser Seite kannst du bis zu %1$s Fotos auswählen.</string>
-    <string-array name="detail_weekdays">
-        <item>Mo</item>
-        <item>Di</item>
-        <item>Mi</item>
-        <item>Do</item>
-        <item>Fr</item>
-        <item>Sa</item>
-        <item>So</item>
-    </string-array>
 </resources>

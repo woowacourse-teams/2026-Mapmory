@@ -26,7 +26,7 @@ class TripRecordPhotoGroupingTest {
             ),
         )
 
-        assertEquals(listOf("2026. 07. 08 (수)", "2026. 07. 05 (일)"), result.map { it.displayDate })
+        assertEquals(listOf("2026. 07. 08 (수)", "2026. 07. 05 (일)"), result.map { it.dateKey })
         assertEquals(listOf("older-first", "older-second"), result[1].photos.map { it.id })
     }
 
@@ -36,7 +36,7 @@ class TripRecordPhotoGroupingTest {
             photos = listOf(photo(id = "fallback", capturedAt = null, sortOrder = 0)),
         )
 
-        assertEquals("날짜 미상", result.single().displayDate)
+        assertEquals("날짜 미상", result.single().dateKey)
     }
 
     @Test
@@ -48,7 +48,7 @@ class TripRecordPhotoGroupingTest {
             ),
         )
 
-        assertEquals(listOf("2026. 09. 26 (토)", "날짜 미상"), result.map { it.displayDate })
+        assertEquals(listOf("2026. 09. 26 (토)", "날짜 미상"), result.map { it.dateKey })
     }
 
     @Test
@@ -57,7 +57,7 @@ class TripRecordPhotoGroupingTest {
             photos = listOf(photo(id = "invalid-date", capturedAt = "2026.13.40", sortOrder = 0)),
         )
 
-        assertEquals("날짜 미상", result.single().displayDate)
+        assertEquals("날짜 미상", result.single().dateKey)
     }
 
     private fun photo(

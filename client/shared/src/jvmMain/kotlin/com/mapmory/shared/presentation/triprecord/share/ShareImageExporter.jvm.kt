@@ -3,7 +3,7 @@ package com.mapmory.shared.presentation.triprecord.share
 import mapmoryclient.shared.generated.resources.Res
 import mapmoryclient.shared.generated.resources.platform_desktop_image_save
 import mapmoryclient.shared.generated.resources.platform_desktop_external_share
-import org.jetbrains.compose.resources.getString
+import com.mapmory.shared.localization.getString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap

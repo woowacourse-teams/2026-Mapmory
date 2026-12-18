@@ -58,12 +58,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mapmory.shared.data.remote.MapmoryApiException
-import com.mapmory.shared.data.remote.MapmoryConnectionException
-import com.mapmory.shared.data.remote.toUserFriendlyRemoteFailure
+import com.mapmory.shared.data.remote.toRemoteFailure
 import com.mapmory.shared.data.settings.ShareVideoJobStore
 import com.mapmory.shared.domain.model.ShareVideoStatus
 import com.mapmory.shared.domain.model.ShareVideoStyle
 import com.mapmory.shared.domain.repository.ShareVideoRepository
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.share.ShareVideoFile
 import com.mapmory.shared.presentation.triprecord.share.TripTimelineVideoPreview
 import com.mapmory.shared.presentation.triprecord.share.rememberAnalyticsTripTimelineVideoNotifier
@@ -127,7 +128,6 @@ import mapmoryclient.shared.generated.resources.video_style_select
 import mapmoryclient.shared.generated.resources.video_style_zoom
 import mapmoryclient.shared.generated.resources.video_title_sample
 import mapmoryclient.shared.generated.resources.video_title_timeline
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 internal fun shouldExpandTripTimelineVideoDialog(
@@ -255,7 +255,7 @@ internal fun TripTimelineVideoDialog(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                message = error.message ?: getString(Res.string.video_request_failed)
+                message = error.localizedFailureMessage() ?: getString(Res.string.video_request_failed)
             } finally {
                 jobStore.finishCreationRequest()
                 busy = false
@@ -306,12 +306,7 @@ internal fun TripTimelineVideoDialog(
                         }
                     }
                     else -> {
-                        val friendlyError = error.toUserFriendlyRemoteFailure()
-                        message = if (friendlyError is MapmoryConnectionException) {
-                            friendlyError.message
-                        } else {
-                            friendlyError.message ?: getString(Res.string.video_download_failed)
-                        }
+                        message = error.toRemoteFailure().localizedFailureMessage() ?: getString(Res.string.video_download_failed)
                     }
                 }
             } finally {

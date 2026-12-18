@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · Photos: %3$s</string>
     <string name="detail_all_years">All</string>
     <string name="detail_date_unknown">Unknown date</string>
-    <string name="detail_album_format">%2$s/%3$s/%1$s (%4$s)</string>
     <string name="editor_suggestion_limit">You can select up to %1$s photos on this screen.</string>
-    <string-array name="detail_weekdays">
-        <item>Mon</item>
-        <item>Tue</item>
-        <item>Wed</item>
-        <item>Thu</item>
-        <item>Fri</item>
-        <item>Sat</item>
-        <item>Sun</item>
-    </string-array>
 </resources>

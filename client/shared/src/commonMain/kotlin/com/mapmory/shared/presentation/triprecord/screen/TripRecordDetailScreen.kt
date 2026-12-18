@@ -105,9 +105,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import com.mapmory.shared.preview.PreviewSurface
 import com.mapmory.shared.preview.previewUiRecords
-import kotlinx.datetime.LocalDate
+import com.mapmory.shared.presentation.date.localizedDateDisplay
+import com.mapmory.shared.presentation.date.toStoredLocalDate
 import mapmoryclient.shared.generated.resources.*
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -436,7 +436,7 @@ private fun TripRecordPhotoAlbum(
                     item(key = "empty") { EmptyPhotoAlbum() }
                 } else {
                     groups.forEachIndexed { index, group ->
-                        item(key = "date:${group.displayDate}", contentType = "date") {
+                        item(key = "date:${group.dateKey}", contentType = "date") {
                             Text(
                                 text = localizedAlbumDate(group.sortDate),
                                 color = TripRecordPalette.current.headingText,
@@ -661,7 +661,7 @@ private fun TripRecordPhotoTimeline(
                 item(key = "timeline-empty") { EmptyPhotoAlbum() }
             } else {
                 visibleGroups.forEachIndexed { index, group ->
-                    item(key = "timeline-${group.displayDate}") {
+                    item(key = "timeline-${group.dateKey}") {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1078,7 +1078,7 @@ private fun DetailActionGlyph(
 
 internal data class TripRecordPhotoGroup(
     val sortDate: String?,
-    val displayDate: String,
+    val dateKey: String,
     val photos: List<TripRecordPhotoUiState>,
 )
 
@@ -1086,11 +1086,11 @@ internal fun groupTripRecordPhotosByDate(
     photos: List<TripRecordPhotoUiState>,
 ): List<TripRecordPhotoGroup> {
     return photos
-        .groupBy { photo -> photo.capturedAt.toAlbumDate() }
+        .groupBy { photo -> photo.capturedAt.toStoredLocalDate()?.toString() }
         .map { (date, groupedPhotos) ->
             TripRecordPhotoGroup(
                 sortDate = date,
-                displayDate = date?.toAlbumDisplayDate() ?: UnknownPhotoDate,
+                dateKey = albumDateKey(date),
                 photos = groupedPhotos.sortedBy(TripRecordPhotoUiState::sortOrder),
             )
         }
@@ -1100,29 +1100,15 @@ internal fun groupTripRecordPhotosByDate(
         )
 }
 
-internal fun String?.toAlbumDate(): String? {
-    val value = this?.trim().orEmpty()
-    val match = AlbumDatePattern.find(value) ?: return null
-    val year = match.groupValues[1]
-    val month = match.groupValues[2].padStart(2, '0')
-    val day = match.groupValues[3].padStart(2, '0')
-    return "$year-$month-$day".takeIf { runCatching { LocalDate.parse(it) }.isSuccess }
-}
-
 @Composable
-private fun localizedAlbumDate(sortDate: String?): String {
-    if (sortDate == null) return stringResource(Res.string.detail_date_unknown)
-    val date = LocalDate.parse(sortDate)
-    val weekdays = stringArrayResource(Res.array.detail_weekdays)
-    val (year, month, day) = sortDate.split('-')
-    return stringResource(Res.string.detail_album_format, year, month, day, weekdays[date.dayOfWeek.ordinal])
-}
+private fun localizedAlbumDate(sortDate: String?): String =
+    localizedDateDisplay(sortDate, includeWeekday = true) ?: stringResource(Res.string.detail_date_unknown)
 
-internal fun String.toAlbumDisplayDate(): String {
-    val (year, month, day) = split('-')
-    val weekday = runCatching { LocalDate.parse(this).dayOfWeek.ordinal }
-        .getOrNull()
-        ?.let(KoreanWeekdays::getOrNull)
+// Preserve the existing lazy list keys across locale changes.
+private fun albumDateKey(sortDate: String?): String {
+    if (sortDate == null) return UnknownPhotoDate
+    val (year, month, day) = sortDate.split('-')
+    val weekday = sortDate.toStoredLocalDate()?.dayOfWeek?.ordinal?.let(KoreanWeekdays::getOrNull)
     return "$year. $month. $day${weekday?.let { " ($it)" }.orEmpty()}"
 }
 
@@ -1181,7 +1167,6 @@ fun ErrorTripRecordDetailScreenPreview() {
 }
 
 private const val UnknownPhotoDate = "날짜 미상"
-private val AlbumDatePattern = Regex("(\\d{4})[.\\-/](\\d{1,2})[.\\-/](\\d{1,2})")
 private val KoreanWeekdays = listOf("월", "화", "수", "목", "금", "토", "일")
 
 internal fun detailAlbumHeroHeight(availableHeight: Dp): Dp =

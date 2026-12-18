@@ -30,7 +30,6 @@
     <string name="editor_title_hint">여행의 제목을 적어주세요 (선택)</string>
     <string name="editor_start">시작</string>
     <string name="editor_end_optional">종료 (선택)</string>
-    <string name="editor_date_hint">연도. 월. 일.</string>
     <string name="editor_note_hint">이곳에서의 추억을 자유롭게 남겨보세요. (선택)</string>
     <string name="editor_album">사진첩</string>
     <string name="editor_view_all">전체 보기</string>

@@ -16,6 +16,8 @@ import com.mapmory.shared.domain.region.RegionCatalog
 import com.mapmory.shared.domain.repository.MapSummaryRepository
 import com.mapmory.shared.domain.repository.PlaceRepository
 import com.mapmory.shared.domain.usecase.GetTagsUseCase
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.map.data.GeneratedKoreaDistrictMapData
 import com.mapmory.shared.presentation.map.domain.GeoPoint
 import com.mapmory.shared.presentation.map.domain.MapScope
@@ -23,7 +25,6 @@ import com.mapmory.shared.presentation.map.state.KoreaMapUiState
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import mapmoryclient.shared.generated.resources.*
-import org.jetbrains.compose.resources.getString
 
 data class MapPlaceSearchState(
     val query: String = "",
@@ -117,13 +118,14 @@ class MapViewModel(
                     }
                 },
                 onFailure = { error ->
+                    val message = error.localizedFailureMessage() ?: getString(Res.string.map_place_search_failed)
                     if (generation == placeSearchGeneration && uiState.placeSearch.query.trim() == normalizedQuery) {
                         uiState = uiState.copy(
                             placeSearch = uiState.placeSearch.copy(
                                 results = emptyList(),
                                 isSearching = false,
                                 hasSearched = true,
-                                errorMessage = error.message ?: getString(Res.string.map_place_search_failed),
+                                errorMessage = message,
                             ),
                         )
                     }
@@ -186,11 +188,12 @@ class MapViewModel(
                 }
             },
             onFailure = { error ->
+                val message = error.localizedFailureMessage() ?: getString(Res.string.map_place_failed)
                 if (generation == placeSelectionGeneration) {
                     uiState = uiState.copy(
                         placeSearch = uiState.placeSearch.copy(
                             isSelecting = false,
-                            errorMessage = error.message ?: getString(Res.string.map_place_failed),
+                            errorMessage = message,
                         ),
                     )
                 }
@@ -234,7 +237,7 @@ class MapViewModel(
         }
         val roots = mapSummaryRepository.getRootRegions(selectedTagId).getOrElse { error ->
             uiState = uiState.copy(
-                errorMessage = error.message ?: getString(Res.string.map_entries_failed),
+                errorMessage = error.localizedFailureMessage() ?: getString(Res.string.map_entries_failed),
             )
             return
         }
@@ -243,7 +246,7 @@ class MapViewModel(
             mapSummaryRepository.getChildRegions(root.regionId, selectedTagId).getOrElse { error ->
                 uiState = uiState.copy(
                     rootRegions = roots,
-                    errorMessage = error.message ?: getString(Res.string.map_korea_entries_failed),
+                    errorMessage = error.localizedFailureMessage() ?: getString(Res.string.map_korea_entries_failed),
                 )
                 return
             }
@@ -292,11 +295,12 @@ class MapViewModel(
         val province = uiState.koreaProvinces.firstOrNull { it.code == serverProvinceCode }
         val summaries = uiState.districtsByProvince[provinceCode] ?: province?.let { summary ->
             mapSummaryRepository.getChildRegions(summary.regionId, uiState.selectedTagId).getOrElse { error ->
+                val message = error.localizedFailureMessage() ?: getString(Res.string.map_region_entries_failed)
                 if (!isCurrentProvinceLoad(generation, selectionGeneration)) return
                 uiState = uiState.copy(
                     koreaMap = KoreaMapUiState.Error(
                         provinceCode = provinceCode,
-                        message = error.message ?: getString(Res.string.map_region_entries_failed),
+                        message = message,
                     ),
                 )
                 return

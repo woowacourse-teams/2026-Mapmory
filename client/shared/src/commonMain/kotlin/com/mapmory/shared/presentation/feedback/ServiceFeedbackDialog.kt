@@ -36,10 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mapmory.shared.domain.model.ServiceFeedbackCategory
 import com.mapmory.shared.domain.model.ServiceFeedbackPlatform
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
 import kotlinx.coroutines.launch
 import mapmoryclient.shared.generated.resources.*
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -147,7 +148,7 @@ internal fun ServiceFeedbackDialog(
                             isSubmitting = true
                             onSubmit(category, content.trim())
                                 .onSuccess { submitted = true }
-                                .onFailure { errorMessage = it.message ?: getString(Res.string.feedback_error) }
+                                .onFailure { errorMessage = it.localizedFailureMessage() ?: getString(Res.string.feedback_error) }
                             isSubmitting = false
                         }
                     },

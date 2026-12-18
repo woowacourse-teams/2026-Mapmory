@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · 写真 %3$s 枚</string>
     <string name="detail_all_years">すべて</string>
     <string name="detail_date_unknown">日付不明</string>
-    <string name="detail_album_format">%1$s年%2$s月%3$s日（%4$s）</string>
     <string name="editor_suggestion_limit">この画面では写真を最大 %1$s 枚選べます。</string>
-    <string-array name="detail_weekdays">
-        <item>月</item>
-        <item>火</item>
-        <item>水</item>
-        <item>木</item>
-        <item>金</item>
-        <item>土</item>
-        <item>日</item>
-    </string-array>
 </resources>

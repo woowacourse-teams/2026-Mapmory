@@ -98,6 +98,7 @@ import com.mapmory.shared.presentation.photo.photoRecommendationDateRange
 import com.mapmory.shared.presentation.photo.shouldLoadNextRecommendationPage
 import com.mapmory.shared.presentation.photo.toggleSelection
 import com.mapmory.shared.presentation.date.PlatformDatePicker
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.endDatePickerMinimumDate
 import com.mapmory.shared.presentation.triprecord.initialSelectableTripRecordDate
 import com.mapmory.shared.presentation.triprecord.startDatePickerMaximumDate
@@ -1002,6 +1003,7 @@ private fun DateField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val date = localizedDateDisplay(value)
     Column(modifier) {
         Text(
             text = label,
@@ -1024,8 +1026,8 @@ private fun DateField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = value.ifBlank { stringResource(Res.string.editor_date_hint) },
-                    color = if (value.isBlank()) TripRecordPalette.current.muted else TripRecordPalette.current.text,
+                    text = date ?: stringResource(Res.string.flow_choose_date),
+                    color = if (date == null) TripRecordPalette.current.muted else TripRecordPalette.current.text,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                 )
@@ -1193,7 +1195,7 @@ private fun RecommendedPhoto(
     ) {
         PhotoPreview(photo, Modifier.fillMaxSize(), shape = RectangleShape)
         Text(
-            text = photo.capturedAt ?: photo.displayName,
+            text = localizedDateDisplay(photo.capturedAt) ?: photo.displayName,
             color = TripRecordPalette.current.contentOnMedia,
             fontSize = 10.sp,
             maxLines = 1,

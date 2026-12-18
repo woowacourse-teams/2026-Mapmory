@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · 사진 %3$s장</string>
     <string name="detail_all_years">전체</string>
     <string name="detail_date_unknown">날짜 미상</string>
-    <string name="detail_album_format">%1$s. %2$s. %3$s (%4$s)</string>
     <string name="editor_suggestion_limit">이 화면에서는 사진을 최대 %1$s장까지 선택할 수 있어요.</string>
-    <string-array name="detail_weekdays">
-        <item>월</item>
-        <item>화</item>
-        <item>수</item>
-        <item>목</item>
-        <item>금</item>
-        <item>토</item>
-        <item>일</item>
-    </string-array>
 </resources>

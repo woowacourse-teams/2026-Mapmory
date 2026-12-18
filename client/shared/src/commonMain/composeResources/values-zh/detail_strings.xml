@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · %3$s 张照片</string>
     <string name="detail_all_years">全部</string>
     <string name="detail_date_unknown">日期未知</string>
-    <string name="detail_album_format">%1$s 年 %2$s 月 %3$s 日（%4$s）</string>
     <string name="editor_suggestion_limit">此页面最多可选择 %1$s 张照片。</string>
-    <string-array name="detail_weekdays">
-        <item>周一</item>
-        <item>周二</item>
-        <item>周三</item>
-        <item>周四</item>
-        <item>周五</item>
-        <item>周六</item>
-        <item>周日</item>
-    </string-array>
 </resources>

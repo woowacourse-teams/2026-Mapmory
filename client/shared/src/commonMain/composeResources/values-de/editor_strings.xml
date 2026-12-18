@@ -30,7 +30,6 @@
     <string name="editor_title_hint">Titel der Reise eingeben (optional)</string>
     <string name="editor_start">Beginn</string>
     <string name="editor_end_optional">Ende (optional)</string>
-    <string name="editor_date_hint">Jahr. Monat. Tag.</string>
     <string name="editor_note_hint">Halte deine Erinnerungen an diesen Ort fest (optional).</string>
     <string name="editor_album">Album</string>
     <string name="editor_view_all">Alle ansehen</string>

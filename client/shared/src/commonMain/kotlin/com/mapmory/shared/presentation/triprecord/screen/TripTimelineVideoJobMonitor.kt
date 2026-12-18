@@ -13,10 +13,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mapmory.shared.data.remote.MapmoryConnectionException
 import com.mapmory.shared.data.remote.MapmoryApiException
-import com.mapmory.shared.data.remote.toUserFriendlyRemoteFailure
+import com.mapmory.shared.data.remote.toRemoteFailure
 import com.mapmory.shared.data.settings.ShareVideoJobStore
 import com.mapmory.shared.domain.model.ShareVideoStatus
 import com.mapmory.shared.domain.repository.ShareVideoRepository
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.share.rememberAnalyticsTripTimelineVideoNotifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -28,7 +30,6 @@ import mapmoryclient.shared.generated.resources.video_status_check_failed
 import mapmoryclient.shared.generated.resources.video_status_check_failed_retry
 import mapmoryclient.shared.generated.resources.video_status_check_network
 import mapmoryclient.shared.generated.resources.video_status_check_with_retry
-import org.jetbrains.compose.resources.getString
 
 @Composable
 internal fun TripTimelineVideoJobMonitor(
@@ -120,18 +121,18 @@ internal fun TripTimelineVideoJobMonitor(
                     }
                     break
                 }
-                val friendlyError = error.toUserFriendlyRemoteFailure()
+                val remoteFailure = error.toRemoteFailure()
                 consecutiveFailures += 1
                 if (consecutiveFailures >= 5) {
                     jobStore.updateStatusCheckError(
                         if (notificationEntry) {
                             getString(Res.string.video_status_check_failed_retry)
-                        } else if (friendlyError is MapmoryConnectionException) {
+                        } else if (remoteFailure is MapmoryConnectionException) {
                             getString(Res.string.video_status_check_network)
                         } else {
                             getString(
                                 Res.string.video_status_check_with_retry,
-                                friendlyError.message ?: getString(Res.string.video_status_check_failed),
+                                remoteFailure.localizedFailureMessage() ?: getString(Res.string.video_status_check_failed),
                             )
                         },
                     )

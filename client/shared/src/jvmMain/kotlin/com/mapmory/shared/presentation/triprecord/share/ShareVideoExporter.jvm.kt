@@ -5,7 +5,7 @@ import mapmoryclient.shared.generated.resources.platform_desktop_video_preview
 import mapmoryclient.shared.generated.resources.platform_desktop_video_download
 import mapmoryclient.shared.generated.resources.platform_desktop_video_save
 import mapmoryclient.shared.generated.resources.platform_desktop_external_share
-import org.jetbrains.compose.resources.getString
+import com.mapmory.shared.localization.getString
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

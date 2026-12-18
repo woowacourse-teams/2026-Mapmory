@@ -30,7 +30,6 @@
     <string name="editor_title_hint">Añade un título al viaje (opcional)</string>
     <string name="editor_start">Inicio</string>
     <string name="editor_end_optional">Fin (opcional)</string>
-    <string name="editor_date_hint">Año. Mes. Día.</string>
     <string name="editor_note_hint">Escribe sobre tu estancia aquí (opcional).</string>
     <string name="editor_album">Álbum</string>
     <string name="editor_view_all">Ver todo</string>

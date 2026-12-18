@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.TripRecordListLayout
 import com.mapmory.shared.preview.PreviewSurface
 import mapmoryclient.shared.generated.resources.*
@@ -299,8 +300,8 @@ internal fun TripRecordDetailSkeleton(
                     if (rows.isNotEmpty()) {
                         item(key = "date") {
                             Box(Modifier.padding(horizontal = 20.dp).padding(top = 2.dp)) {
-                                val date = latestDate.toAlbumDate()
-                                if (date != null) Text(date.toAlbumDisplayDate(), color = TripRecordPalette.current.headingText,
+                                val date = localizedDateDisplay(latestDate, includeWeekday = true)
+                                if (date != null) Text(date, color = TripRecordPalette.current.headingText,
                                     fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 else SkeletonCardText(18.sp, Modifier.width(140.dp), FontWeight.Bold)
                             }

@@ -30,7 +30,6 @@
     <string name="editor_title_hint">旅のタイトルを入力（任意）</string>
     <string name="editor_start">開始</string>
     <string name="editor_end_optional">終了（任意）</string>
-    <string name="editor_date_hint">年. 月. 日.</string>
     <string name="editor_note_hint">この場所での思い出を自由に書いてみましょう（任意）。</string>
     <string name="editor_album">アルバム</string>
     <string name="editor_view_all">すべて見る</string>

@@ -30,7 +30,6 @@
     <string name="editor_title_hint">输入旅行标题（选填）</string>
     <string name="editor_start">开始</string>
     <string name="editor_end_optional">结束（选填）</string>
-    <string name="editor_date_hint">年. 月. 日.</string>
     <string name="editor_note_hint">记录在此地的回忆（选填）。</string>
     <string name="editor_album">相册</string>
     <string name="editor_view_all">查看全部</string>

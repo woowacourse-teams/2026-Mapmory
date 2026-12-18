@@ -138,6 +138,7 @@ import com.mapmory.shared.presentation.photo.RecommendationLoadKey
 import com.mapmory.shared.presentation.photo.SelectedPhoto
 import com.mapmory.shared.presentation.photo.accept
 import com.mapmory.shared.presentation.photo.photoRecommendationDateRange
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.photo.rememberPhotoLibraryActions
 import com.mapmory.shared.presentation.photo.selectAllLoadedPhotos
 import com.mapmory.shared.presentation.photo.setSelection
@@ -3049,7 +3050,7 @@ private fun PhotoDateHeader(
     modifier: Modifier = Modifier,
 ) {
     val allSelected = photos.all { it.id in selectedIds }
-    val formattedDate = date.toFlowDateDisplay()
+    val formattedDate = localizedDateDisplay(date) ?: stringResource(Res.string.flow_unknown_date)
     val selectDatePhotos = stringResource(Res.string.flow_select_date_photos, formattedDate)
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -3232,7 +3233,7 @@ private fun PhotoPreviewViewer(
         bottomContent = {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    photo.capturedAt?.toFlowDateDisplay() ?: stringResource(Res.string.flow_unknown_date),
+                    localizedDateDisplay(photo.capturedAt) ?: stringResource(Res.string.flow_unknown_date),
                     color = Color.White, modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -3268,16 +3269,6 @@ private fun Location.flowDisplayName(locations: List<Location>): String {
     if (type != LocationType.DISTRICT) return name
     val parentName = locations.firstOrNull { it.id == parentId }?.name ?: return name
     return "$parentName $name"
-}
-
-@Composable
-private fun String.toFlowDateDisplay(): String {
-    if (isBlank()) return stringResource(Res.string.flow_choose_date)
-    if (this == "촬영일 미상") return stringResource(Res.string.flow_unknown_date)
-    val normalized = replace('-', '.').trimEnd('.')
-    return normalized.split('.')
-        .filter(String::isNotBlank)
-        .joinToString(". ") + "."
 }
 
 internal sealed interface PhotoPickerListItem {

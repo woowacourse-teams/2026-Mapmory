@@ -25,15 +25,5 @@
     <string name="detail_location_date_photo_count">%1$s · %2$s · Fotos: %3$s</string>
     <string name="detail_all_years">Todos</string>
     <string name="detail_date_unknown">Fecha desconocida</string>
-    <string name="detail_album_format">%3$s/%2$s/%1$s (%4$s)</string>
     <string name="editor_suggestion_limit">En esta pantalla puedes seleccionar hasta %1$s fotos.</string>
-    <string-array name="detail_weekdays">
-        <item>lun</item>
-        <item>mar</item>
-        <item>mié</item>
-        <item>jue</item>
-        <item>vie</item>
-        <item>sáb</item>
-        <item>dom</item>
-    </string-array>
 </resources>

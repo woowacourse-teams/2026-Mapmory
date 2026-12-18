@@ -26,13 +26,9 @@ class MapmoryApiException(
     val detail: String?,
     val instance: String?,
     val errors: List<ProblemFieldErrorDto>,
-) : IllegalStateException(userFacingApiMessage(code, title, detail))
+) : IllegalStateException(appSpecificApiMessage(code) ?: detail ?: title)
 
-private fun userFacingApiMessage(
-    code: String,
-    title: String?,
-    detail: String?,
-): String = when (code) {
+private fun appSpecificApiMessage(code: String): String? = when (code) {
     "INVALID_OBJECT_KEY" ->
         "사진을 저장하지 못했습니다. 잠시 후 다시 저장해 주세요."
 
@@ -45,5 +41,5 @@ private fun userFacingApiMessage(
     "SHARE_VIDEO_NOT_READY" -> "영상 생성이 완료된 후 다시 다운로드해 주세요."
     "SHARE_VIDEO_GENERATION_FAILED" -> "영상 생성에 실패했습니다. 다시 생성해 주세요."
     "SHARE_VIDEO_JOB_NOT_FOUND" -> "영상 작업을 찾을 수 없습니다. 다시 생성해 주세요."
-    else -> detail ?: title ?: "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    else -> null
 }

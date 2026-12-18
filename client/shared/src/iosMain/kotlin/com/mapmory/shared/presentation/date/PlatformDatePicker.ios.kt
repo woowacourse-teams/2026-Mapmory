@@ -6,6 +6,7 @@
 package com.mapmory.shared.presentation.date
 
 import com.mapmory.shared.localization.localizedPlatformString
+import com.mapmory.shared.localization.currentAppLocaleTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +17,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRectMake
-import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSLocale
@@ -130,8 +130,7 @@ private class IosDatePickerViewController(
     init {
         datePicker.datePickerMode = UIDatePickerMode.UIDatePickerModeDate
         datePicker.preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
-        val appLanguage = NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String
-        if (appLanguage != null) datePicker.locale = NSLocale(localeIdentifier = appLanguage)
+        datePicker.locale = NSLocale(localeIdentifier = currentAppLocaleTag())
         datePicker.date = initialDate ?: NSDate()
         minimumDate?.let { datePicker.minimumDate = it }
         maximumDate?.let { datePicker.maximumDate = it }

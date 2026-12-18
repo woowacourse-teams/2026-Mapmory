@@ -26,6 +26,7 @@ import com.mapmory.shared.app.AppContainer
 import com.mapmory.shared.app.createInMemoryAppContainer
 import com.mapmory.shared.data.settings.MapmoryThemePalette
 import com.mapmory.shared.developer.MapmoryDeveloperToolsInfo
+import com.mapmory.shared.localization.appResourceEnvironment
 import com.mapmory.shared.analytics.LocalMapmoryAnalytics
 import com.mapmory.shared.analytics.MapmoryAnalytics
 import com.mapmory.shared.analytics.MapmoryAnalyticsUserProperty
@@ -163,6 +164,7 @@ fun MapmoryApp(
     }
 
     CompositionLocalProvider(
+        appResourceEnvironment(),
         com.mapmory.shared.presentation.group.LocalGroupInvitationInbox provides navigation?.invitations,
         com.mapmory.shared.presentation.triprecord.screen.LocalGroupFeatureEnabled provides true,
         com.mapmory.shared.navigation.LocalNavigationGestureMotion provides remember { com.mapmory.shared.navigation.NavigationGestureMotion() },

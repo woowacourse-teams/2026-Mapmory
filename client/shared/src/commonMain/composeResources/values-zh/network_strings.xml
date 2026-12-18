@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_connection_failed">无法连接到服务器。请检查网络连接后重试。</string>
+    <string name="network_timed_out">服务器响应超时。请稍后重试。</string>
+    <string name="network_request_failed">无法处理请求。请稍后重试。</string>
+</resources>
