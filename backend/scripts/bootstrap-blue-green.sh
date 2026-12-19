@@ -24,7 +24,7 @@ trap restore_active_service_on_error ERR
 printf '%s\n' "$active_port" > "$MAPMORY_DEPLOYMENT_DIR/previous-port"
 printf '%s\n' "$active_slot" > "$MAPMORY_DEPLOYMENT_DIR/previous-slot"
 
-previous_release="$MAPMORY_ROOT/mapmory-backend.jar"
+previous_release="$MAPMORY_ROOT/app.jar"
 ensure_slot_link "$active_slot" "$previous_release"
 inactive_slot=$( [[ $active_slot == blue ]] && echo green || echo blue )
 ensure_slot_link "$inactive_slot" "$previous_release"
