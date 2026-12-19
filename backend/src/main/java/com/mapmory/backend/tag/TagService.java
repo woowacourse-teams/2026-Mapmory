@@ -4,6 +4,7 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.member.exception.MemberErrorCode;
+import com.mapmory.backend.tag.api.TagChanged;
 import java.util.List;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -62,14 +63,14 @@ public class TagService {
         tag.rename(name);
 
         flushTagChanges();
-        eventPublisher.publishEvent(new TagChangedEvent(member.getId()));
+        eventPublisher.publishEvent(new TagChanged(member.getId()));
         return tag;
     }
 
     @Transactional
     public void delete(Member member, Long tagId) {
         tagRepository.delete(findOwnedTag(member, tagId));
-        eventPublisher.publishEvent(new TagChangedEvent(member.getId()));
+        eventPublisher.publishEvent(new TagChanged(member.getId()));
     }
 
     @Transactional(readOnly = true)

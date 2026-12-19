@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
+import com.mapmory.backend.tag.api.TagChanged;
 import java.util.List;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
@@ -264,7 +265,7 @@ class TagServiceTest {
         tagService.delete(member, 7L);
 
         verify(tagRepository).delete(tag);
-        verify(eventPublisher).publishEvent(new TagChangedEvent(10L));
+        verify(eventPublisher).publishEvent(new TagChanged(10L));
     }
 
     @Test
@@ -278,6 +279,6 @@ class TagServiceTest {
         tagService.update(member, 1L, "가족");
 
         assertThat(tag.getName()).isEqualTo("가족");
-        verify(eventPublisher).publishEvent(new TagChangedEvent(10L));
+        verify(eventPublisher).publishEvent(new TagChanged(10L));
     }
 }

@@ -17,7 +17,7 @@ import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.tag.Tag;
 import com.mapmory.backend.tag.TagRepository;
 import com.mapmory.backend.tag.TagService;
-import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
+import com.mapmory.backend.travelrecord.api.TravelRecordChanged;
 import com.mapmory.backend.travelrecord.api.TravelRecordDeleted;
 import com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCache;
 import com.mapmory.backend.travelrecord.domain.ObjectKeys;
@@ -148,7 +148,7 @@ public class TravelRecordService {
 
             TravelRecord savedTravelRecord = travelRecordRepository.save(travelRecord);
             notificationOutboxWriter.save(savedTravelRecord.getId(), member.getId(), command.pushTokenId());
-            eventPublisher.publishEvent(new TravelRecordChangedEvent(member.getId()));
+            eventPublisher.publishEvent(new TravelRecordChanged(member.getId()));
 
             return savedTravelRecord;
         });
@@ -257,7 +257,7 @@ public class TravelRecordService {
             // 태그 변경은 커밋 때 함께 나간다. 타이머 안에서 바꾸면 MEDIA_SYNC에 태그 쓰기가 섞인다.
             List<Tag> tags = findTags(member, tagIds);
             travelRecord.retag(tagIds, tags);
-            eventPublisher.publishEvent(new TravelRecordChangedEvent(member.getId()));
+            eventPublisher.publishEvent(new TravelRecordChanged(member.getId()));
 
             return travelRecordAssembler.assembleDetail(travelRecord, tags);
         });
@@ -273,7 +273,7 @@ public class TravelRecordService {
 
         enqueueOrphaned(travelRecord.allMediaKeys());
         travelRecordRepository.delete(travelRecord);
-        eventPublisher.publishEvent(new TravelRecordChangedEvent(member.getId()));
+        eventPublisher.publishEvent(new TravelRecordChanged(member.getId()));
         eventPublisher.publishEvent(new TravelRecordDeleted(travelRecordId, member.getId()));
     }
 
