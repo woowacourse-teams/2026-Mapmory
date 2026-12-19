@@ -14,7 +14,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.auth.application.model.SocialIdentity;
 import com.mapmory.backend.auth.token.jwt.JwtProvider;
-import com.mapmory.backend.member.event.MemberWithdrawn;
+import com.mapmory.backend.member.api.MemberWithdrawn;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

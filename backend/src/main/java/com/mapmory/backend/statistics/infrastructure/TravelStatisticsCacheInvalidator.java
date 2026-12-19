@@ -1,6 +1,6 @@
 package com.mapmory.backend.statistics.infrastructure;
 
-import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
+import com.mapmory.backend.travelrecord.api.TravelRecordChanged;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -20,7 +20,7 @@ class TravelStatisticsCacheInvalidator {
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    void onTravelRecordChanged(TravelRecordChangedEvent event) {
+    void onTravelRecordChanged(TravelRecordChanged event) {
         travelStatisticsCache.evictMember(event.memberId());
     }
 }

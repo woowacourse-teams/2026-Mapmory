@@ -1,8 +1,8 @@
 package com.mapmory.backend.auth.token.refresh;
 
-import com.mapmory.backend.member.event.GuestAbandoned;
-import com.mapmory.backend.member.event.GuestPromoted;
-import com.mapmory.backend.member.event.MemberWithdrawn;
+import com.mapmory.backend.member.api.GuestAbandoned;
+import com.mapmory.backend.member.api.GuestPromoted;
+import com.mapmory.backend.member.api.MemberWithdrawn;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 

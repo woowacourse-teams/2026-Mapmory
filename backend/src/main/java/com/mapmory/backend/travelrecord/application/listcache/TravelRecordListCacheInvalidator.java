@@ -1,7 +1,7 @@
 package com.mapmory.backend.travelrecord.application.listcache;
 
-import com.mapmory.backend.tag.TagChangedEvent;
-import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
+import com.mapmory.backend.tag.api.TagChanged;
+import com.mapmory.backend.travelrecord.api.TravelRecordChanged;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -18,12 +18,12 @@ class TravelRecordListCacheInvalidator {
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    void onTravelRecordChanged(TravelRecordChangedEvent event) {
+    void onTravelRecordChanged(TravelRecordChanged event) {
         travelRecordListCache.evictMember(event.memberId());
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    void onTagChanged(TagChangedEvent event) {
+    void onTagChanged(TagChanged event) {
         travelRecordListCache.evictMember(event.memberId());
     }
 }

@@ -36,7 +36,7 @@ import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.tag.Tag;
 import com.mapmory.backend.tag.TagRepository;
 import com.mapmory.backend.tag.TagService;
-import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
+import com.mapmory.backend.travelrecord.api.TravelRecordChanged;
 import com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCache;
 import com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCacheProperties;
 import com.mapmory.backend.travelrecord.domain.ObjectKeys;
@@ -980,7 +980,7 @@ class TravelRecordServiceTest {
         travelRecordService.delete(member, 101L);
 
         verify(travelRecordRepository).delete(travelRecord);
-        verify(eventPublisher).publishEvent(new TravelRecordChangedEvent(10L));
+        verify(eventPublisher).publishEvent(new TravelRecordChanged(10L));
     }
 
     @Test
