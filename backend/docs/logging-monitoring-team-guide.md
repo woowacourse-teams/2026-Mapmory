@@ -225,7 +225,7 @@ API 전체 시간만 보면 어느 내부 작업이 느린지 알기 어렵다. 
 | operation | 측정하는 작업 |
 | --- | --- |
 | `MEDIA_SYNC` | 여행 기록의 미디어 목록 동기화와 DB 반영 |
-| `MAP_SUMMARY_QUERY` | 지역별 지도 요약 DB 조회 |
+| `MAP_SUMMARY_QUERY` | 지도 요약 캐시 미스일 때 지역별 기록 수를 DB에서 읽는 시간(커넥션 대기, 태그 소유 확인 포함). 지역 계층 읽기와 올려 세기는 들어가지 않는다 |
 
 공통 메트릭 이름은 다음과 같다.
 
@@ -242,6 +242,8 @@ operation=MEDIA_SYNC, outcome=FAILURE
 
 예를 들어 지도 API가 느릴 때 `MAP_SUMMARY_QUERY`도 느리면 DB 조회가 원인일 가능성이 높다.
 API 전체는 느리지만 이 작업은 빠르다면 인증, DTO 변환 또는 다른 구간을 조사한다.
+`MAP_SUMMARY_QUERY`는 캐시 미스일 때만 쌓인다. 캐시에서 나간 요청은 기록되지 않으므로 지도 API 요청 수보다 적다.
+여기에는 커넥션 풀 대기도 들어가므로, 이 값만 느리고 쿼리 자체(`SLOW_QUERY`)는 빠르면 커넥션 대기를 먼저 본다.
 
 ### p95 Summary를 쉽게 이해하기
 
@@ -373,7 +375,7 @@ log.atError()
 ```java
 return operationTimer.record(
         MonitoredOperation.MAP_SUMMARY_QUERY,
-        () -> repository.findRegionMapSummaries(...)
+        () -> travelRecordQuery.countsByRegion(memberId, tagId)
 );
 ```
 

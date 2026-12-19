@@ -17,7 +17,7 @@ PR 리뷰가 `review.md`와 함께 읽는 도메인 규칙이다. 도메인은 *
 | 모든 패키지 | 0 꼭 지킬 것, 1 경계, 8 API·데이터 공통 |
 | `member`, `auth` | 2 회원·인증, 9 잠금 |
 | `travelrecord`(지도 요약·통계 제외), `tag`, `recordmedia`, `upload` | 3 여행 기록, 7 미디어 |
-| `travelrecord/mapsummary`, `statistics`, `*cache*` | 4 회고와 캐시 |
+| `mapsummary`, `statistics`, `*cache*` | 4 회고와 캐시 |
 | `group` | 5 그룹·앨범, 9 잠금 |
 | `notification` | 6 알림 |
 | `sharevideo` | 7 미디어·공유 영상 |

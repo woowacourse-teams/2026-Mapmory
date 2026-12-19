@@ -6,11 +6,13 @@ import com.mapmory.backend.travelrecord.api.OwnedRecord;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
 import com.mapmory.backend.travelrecord.api.RecordSnapshot;
 import com.mapmory.backend.travelrecord.api.RecordView;
+import com.mapmory.backend.travelrecord.api.RegionRecordCount;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import com.mapmory.backend.travelrecord.domain.RecordMedia;
 import com.mapmory.backend.travelrecord.domain.RecordedPlace;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
+import com.mapmory.backend.travelrecord.infrastructure.RegionRecordCounter;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -32,11 +34,14 @@ public class TravelRecordQueryService implements TravelRecordQuery {
 
     private final TravelRecordRepository travelRecordRepository;
     private final RecordMediaUrlService recordMediaUrlService;
+    private final RegionRecordCounter regionRecordCounter;
 
     public TravelRecordQueryService(TravelRecordRepository travelRecordRepository,
-                                    RecordMediaUrlService recordMediaUrlService) {
+                                    RecordMediaUrlService recordMediaUrlService,
+                                    RegionRecordCounter regionRecordCounter) {
         this.travelRecordRepository = travelRecordRepository;
         this.recordMediaUrlService = recordMediaUrlService;
+        this.regionRecordCounter = regionRecordCounter;
     }
 
     @Override
@@ -48,6 +53,11 @@ public class TravelRecordQueryService implements TravelRecordQuery {
                         travelRecord.getTitle(),
                         travelRecord.getRegion().getId(),
                         travelRecordRepository.findMediaByTravelRecordIdIn(List.of(travelRecord.getId())).size()));
+    }
+
+    @Override
+    public List<RegionRecordCount> countsByRegion(Long memberId, Long tagId) {
+        return regionRecordCounter.count(memberId, tagId);
     }
 
     @Override
