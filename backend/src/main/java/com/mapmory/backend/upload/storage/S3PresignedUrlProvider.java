@@ -1,6 +1,7 @@
 package com.mapmory.backend.upload.storage;
 
 import com.mapmory.backend.upload.api.PresignedRequest;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import java.net.URI;
 import java.time.Duration;

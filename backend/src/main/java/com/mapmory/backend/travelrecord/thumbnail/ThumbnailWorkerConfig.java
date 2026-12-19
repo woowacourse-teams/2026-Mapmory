@@ -4,7 +4,7 @@ import com.mapmory.backend.common.worker.RenderActivity;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.upload.api.DerivedObjectKeys;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;

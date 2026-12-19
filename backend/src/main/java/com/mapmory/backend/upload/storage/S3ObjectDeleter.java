@@ -1,6 +1,7 @@
 package com.mapmory.backend.upload.storage;
 
 import com.mapmory.backend.upload.api.ObjectDeleter;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;

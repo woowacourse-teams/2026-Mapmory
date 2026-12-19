@@ -17,7 +17,7 @@ import com.mapmory.backend.upload.ratelimit.UploadRateLimiter;
 import com.mapmory.backend.upload.api.PresignedRequest;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import com.mapmory.backend.upload.storage.S3ObjectKeyGenerator;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;

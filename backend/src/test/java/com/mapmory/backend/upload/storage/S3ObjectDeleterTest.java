@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;

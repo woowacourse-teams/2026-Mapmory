@@ -1,7 +1,6 @@
 package com.mapmory.backend.upload.api;
 
 import com.mapmory.backend.upload.domain.UploadFileType;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;

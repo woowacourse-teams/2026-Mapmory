@@ -1,5 +1,6 @@
 package com.mapmory.backend.upload.storage;
 
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

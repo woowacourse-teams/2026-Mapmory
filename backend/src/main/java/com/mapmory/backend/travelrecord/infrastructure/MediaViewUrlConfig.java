@@ -1,7 +1,7 @@
 package com.mapmory.backend.travelrecord.infrastructure;
 
 import com.mapmory.backend.upload.api.PresignedGetUrlProvider;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;

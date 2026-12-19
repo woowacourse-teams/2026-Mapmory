@@ -14,7 +14,7 @@ import com.mapmory.backend.common.monitoring.OperationTimer;
 import com.mapmory.backend.upload.UploadErrorCode;
 import com.mapmory.backend.upload.service.port.UploadedObjectChecker;
 import com.mapmory.backend.upload.storage.S3ObjectKeyGenerator;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
