@@ -4,8 +4,10 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
+import com.mapmory.backend.travelrecord.api.MemberRecordCount;
+import com.mapmory.backend.travelrecord.api.RecordDetail;
+import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import com.mapmory.backend.member.exception.MemberErrorCode;
-import com.mapmory.backend.travelrecord.infrastructure.AdminTravelRecordQueryRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -19,14 +21,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminMemberService {
 
     private final MemberRepository memberRepository;
-    private final AdminTravelRecordQueryRepository adminTravelRecordQueryRepository;
+    private final TravelRecordQuery travelRecordQuery;
 
     public AdminMemberService(
             MemberRepository memberRepository,
-            AdminTravelRecordQueryRepository adminTravelRecordQueryRepository
+            TravelRecordQuery travelRecordQuery
     ) {
         this.memberRepository = memberRepository;
-        this.adminTravelRecordQueryRepository = adminTravelRecordQueryRepository;
+        this.travelRecordQuery = travelRecordQuery;
     }
 
     @Transactional(readOnly = true)
@@ -51,10 +53,10 @@ public class AdminMemberService {
                 .toList();
         Map<Long, Long> recordCounts = memberIds.isEmpty()
                 ? Map.of()
-                : adminTravelRecordQueryRepository.countByMemberIds(memberIds).stream()
+                : travelRecordQuery.countsByMembers(memberIds).stream()
                         .collect(Collectors.toMap(
-                                AdminTravelRecordQueryRepository.MemberRecordCount::getMemberId,
-                                AdminTravelRecordQueryRepository.MemberRecordCount::getRecordCount
+                                MemberRecordCount::memberId,
+                                MemberRecordCount::recordCount
                         ));
 
         List<AdminMemberListResponse.MemberItem> members = result.getContent().stream()
@@ -81,17 +83,13 @@ public class AdminMemberService {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(MemberErrorCode.MEMBER_NOT_FOUND));
 
-        Page<AdminTravelRecordQueryRepository.MemberRecordDetail> recordPage =
-                adminTravelRecordQueryRepository.findAdminRecordDetailsByMemberId(
-                        memberId,
-                        PageRequest.of(page, size)
-                );
+        Page<RecordDetail> recordPage = travelRecordQuery.recordDetailsOf(memberId, PageRequest.of(page, size));
 
         List<AdminMemberDetailResponse.TravelRecordItem> records = recordPage.getContent().stream()
                 .map(record -> new AdminMemberDetailResponse.TravelRecordItem(
-                        record.getRecordId(),
-                        record.getCreatedAt(),
-                        record.getPhotoCount()
+                        record.recordId(),
+                        record.createdAt(),
+                        record.photoCount()
                 ))
                 .toList();
 
@@ -103,7 +101,7 @@ public class AdminMemberService {
                         member.getCreatedAt()
                 ),
                 recordPage.getTotalElements(),
-                adminTravelRecordQueryRepository.countMediaByMemberId(memberId),
+                travelRecordQuery.countMedia(memberId),
                 records,
                 recordPage.getNumber(),
                 recordPage.getSize(),

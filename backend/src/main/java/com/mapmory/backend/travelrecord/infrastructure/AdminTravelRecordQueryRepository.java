@@ -15,10 +15,11 @@ import org.springframework.data.repository.query.Param;
  *
  * <p>여행 기록 애그리거트의 상태를 바꾸지 않고 읽기만 하므로(개수 집계, 회원별 기록·사진 수 목록),
  * ADR 0017 결정 3의 조회 전용 리포지토리 예외에 따라 TravelRecordRepository와 따로 둔다.
+ * 이 예외는 같은 컨텍스트 안에서 루트당 리포지토리 하나라는 규칙에 대한 것이라 여행 기록 컨텍스트 안에 둔다.
+ * 관리자(운영 컨텍스트)는 이 리포지토리를 직접 쓰지 않고 {@code TravelRecordQuery} 창구로 읽는다.
  * 쓰기 메서드가 없도록 JpaRepository가 아닌 Repository를 상속한다.
- * 관리자 화면만 쓰므로 admin 패키지에 둔다.
  */
-public interface AdminTravelRecordQueryRepository extends Repository<TravelRecord, Long> {
+interface AdminTravelRecordQueryRepository extends Repository<TravelRecord, Long> {
 
     interface MemberRecordCount {
         Long getMemberId();
@@ -66,7 +67,4 @@ public interface AdminTravelRecordQueryRepository extends Repository<TravelRecor
             @Param("memberId") Long memberId,
             Pageable pageable
     );
-
-    @Query("SELECT COUNT(rm) FROM RecordMedia rm WHERE rm.travelRecord.member.id = :memberId")
-    long countMediaByMemberId(@Param("memberId") Long memberId);
 }
