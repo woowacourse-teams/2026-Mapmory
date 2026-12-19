@@ -22,7 +22,7 @@ public class TravelStatisticsController {
 
     @GetMapping
     public ApiResponse<TravelStatisticsResponse> getStatistics(@LoginMember Member member) {
-        TravelStatistics statistics = travelStatisticsService.getStatistics(member);
+        TravelStatistics statistics = travelStatisticsService.getStatistics(member.getId());
         return ApiResponse.from(TravelStatisticsResponse.from(statistics));
     }
 }
