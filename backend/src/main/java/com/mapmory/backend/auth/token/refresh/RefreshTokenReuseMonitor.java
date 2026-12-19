@@ -1,6 +1,6 @@
 package com.mapmory.backend.auth.token.refresh;
 
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;

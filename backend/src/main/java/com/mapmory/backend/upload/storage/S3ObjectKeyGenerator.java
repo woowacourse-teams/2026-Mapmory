@@ -1,5 +1,6 @@
 package com.mapmory.backend.upload.storage;
 
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import com.mapmory.backend.upload.domain.UploadFileType;
 import com.mapmory.backend.upload.service.port.ObjectKeyGenerator;
 import java.util.UUID;

@@ -22,6 +22,35 @@ class MemberNameTest {
 
     @ParameterizedTest
     @NullAndEmptySource
+    @ValueSource(strings = {" ", "   ", "\t", "회원12345", "회원01234"})
+    void 비었거나_회원과_숫자_다섯_자리면_기본_이름이다(String name) {
+        assertThat(MemberName.isDefaultName(name)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"회원1234", "회원123456", "김소현", "회원 12345", "탈퇴한 회원", "회원"})
+    void 숫자가_다섯_자리가_아니거나_보통_이름이면_기본_이름이_아니다(String name) {
+        assertThat(MemberName.isDefaultName(name)).isFalse();
+    }
+
+    @Test
+    void 만들어_준_기본_이름은_기본_이름으로_판단한다() {
+        assertThat(MemberName.isDefaultName(MemberName.generated())).isTrue();
+        assertThat(MemberName.isDefaultName(MemberName.fromProvider(null))).isTrue();
+    }
+
+    // 관리자 화면이 쓰던 판단(AdminMemberService.displayName, #839 전)과 결과가 같아야 한다.
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t", "회원12345", "회원01234", "회원1234", "회원123456", "김소현", "회원 12345", "탈퇴한 회원", "회원"})
+    void 예전_관리자_화면의_기본_이름_판단과_같다(String name) {
+        boolean before = name == null || name.isBlank() || name.matches("^회원\\d{5}$");
+
+        assertThat(MemberName.isDefaultName(name)).isEqualTo(before);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
     @ValueSource(strings = {" ", "\t"})
     void 제공자_이름이_비어_있으면_기본_이름을_쓴다(String providerName) {
         assertThat(MemberName.fromProvider(providerName)).matches(GENERATED_NAME_PATTERN);
@@ -80,6 +109,14 @@ class MemberNameTest {
         MemberName guest = new MemberName("회원11111", "지수");
 
         assertThat(guest.promote(providerName)).isEqualTo(guest);
+    }
+
+    @Test
+    void 탈퇴하면_이름과_닉네임을_모두_탈퇴한_회원으로_바꾼다() {
+        MemberName withdrawn = MemberName.withdrawn();
+
+        assertThat(withdrawn.name()).isEqualTo("탈퇴한 회원");
+        assertThat(withdrawn.nickname()).isEqualTo("탈퇴한 회원");
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.mapmory.backend.member.web.dto;
 
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 
 /**

@@ -1,32 +1,31 @@
 package com.mapmory.backend.admin.member;
 
-import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.member.AuthProvider;
-import com.mapmory.backend.member.Member;
-import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.member.exception.MemberErrorCode;
-import com.mapmory.backend.travelrecord.domain.AdminTravelRecordQueryRepository;
+import com.mapmory.backend.member.api.AdminMemberSummary;
+import com.mapmory.backend.member.api.AuthProvider;
+import com.mapmory.backend.member.api.AdminMemberQuery;
+import com.mapmory.backend.travelrecord.api.MemberRecordCount;
+import com.mapmory.backend.travelrecord.api.RecordDetail;
+import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AdminMemberService {
 
-    private final MemberRepository memberRepository;
-    private final AdminTravelRecordQueryRepository adminTravelRecordQueryRepository;
+    private final AdminMemberQuery adminMemberQuery;
+    private final TravelRecordQuery travelRecordQuery;
 
     public AdminMemberService(
-            MemberRepository memberRepository,
-            AdminTravelRecordQueryRepository adminTravelRecordQueryRepository
+            AdminMemberQuery adminMemberQuery,
+            TravelRecordQuery travelRecordQuery
     ) {
-        this.memberRepository = memberRepository;
-        this.adminTravelRecordQueryRepository = adminTravelRecordQueryRepository;
+        this.adminMemberQuery = adminMemberQuery;
+        this.travelRecordQuery = travelRecordQuery;
     }
 
     @Transactional(readOnly = true)
@@ -34,36 +33,32 @@ public class AdminMemberService {
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
         Long memberId = parseMemberId(normalizedKeyword);
 
-        Page<Member> result = memberRepository.searchForAdmin(
-                provider,
+        // 순서(가입 최신순, 같으면 id 큰 순)는 회원 창구가 정한다. 회원 엔티티의 필드 이름을 admin이 알지 않게 한다.
+        Page<AdminMemberSummary> result = adminMemberQuery.searchForAdmin(
                 normalizedKeyword,
+                provider,
                 memberId,
-                PageRequest.of(
-                        page,
-                        size,
-                        Sort.by(Sort.Direction.DESC, "createdAt")
-                                .and(Sort.by(Sort.Direction.DESC, "id"))
-                )
+                PageRequest.of(page, size)
         );
 
         List<Long> memberIds = result.getContent().stream()
-                .map(Member::getId)
+                .map(AdminMemberSummary::id)
                 .toList();
         Map<Long, Long> recordCounts = memberIds.isEmpty()
                 ? Map.of()
-                : adminTravelRecordQueryRepository.countByMemberIds(memberIds).stream()
+                : travelRecordQuery.countsByMembers(memberIds).stream()
                         .collect(Collectors.toMap(
-                                AdminTravelRecordQueryRepository.MemberRecordCount::getMemberId,
-                                AdminTravelRecordQueryRepository.MemberRecordCount::getRecordCount
+                                MemberRecordCount::memberId,
+                                MemberRecordCount::recordCount
                         ));
 
         List<AdminMemberListResponse.MemberItem> members = result.getContent().stream()
                 .map(member -> new AdminMemberListResponse.MemberItem(
-                        member.getId(),
+                        member.id(),
                         displayName(member),
-                        member.getProvider(),
-                        member.getCreatedAt(),
-                        recordCounts.getOrDefault(member.getId(), 0L)
+                        member.provider(),
+                        member.createdAt(),
+                        recordCounts.getOrDefault(member.id(), 0L)
                 ))
                 .toList();
 
@@ -78,32 +73,27 @@ public class AdminMemberService {
 
     @Transactional(readOnly = true)
     public AdminMemberDetailResponse getMemberDetail(Long memberId, int page, int size) {
-        Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new BusinessException(MemberErrorCode.MEMBER_NOT_FOUND));
+        AdminMemberSummary member = adminMemberQuery.getForAdmin(memberId);
 
-        Page<AdminTravelRecordQueryRepository.MemberRecordDetail> recordPage =
-                adminTravelRecordQueryRepository.findAdminRecordDetailsByMemberId(
-                        memberId,
-                        PageRequest.of(page, size)
-                );
+        Page<RecordDetail> recordPage = travelRecordQuery.recordDetailsOf(memberId, PageRequest.of(page, size));
 
         List<AdminMemberDetailResponse.TravelRecordItem> records = recordPage.getContent().stream()
                 .map(record -> new AdminMemberDetailResponse.TravelRecordItem(
-                        record.getRecordId(),
-                        record.getCreatedAt(),
-                        record.getPhotoCount()
+                        record.recordId(),
+                        record.createdAt(),
+                        record.photoCount()
                 ))
                 .toList();
 
         return new AdminMemberDetailResponse(
                 new AdminMemberDetailResponse.MemberSummary(
-                        member.getId(),
+                        member.id(),
                         displayName(member),
-                        member.getProvider(),
-                        member.getCreatedAt()
+                        member.provider(),
+                        member.createdAt()
                 ),
                 recordPage.getTotalElements(),
-                adminTravelRecordQueryRepository.countMediaByMemberId(memberId),
+                travelRecordQuery.countMedia(memberId),
                 records,
                 recordPage.getNumber(),
                 recordPage.getSize(),
@@ -123,12 +113,13 @@ public class AdminMemberService {
         }
     }
 
-    private String displayName(Member member) {
-        String name = member.getName();
-        // 닉네임을 제공하지 않은 소셜 회원은 현재 "회원12345" 형식으로 저장된다.
-        if (name == null || name.isBlank() || name.matches("^회원\\d{5}$")) {
-            return String.valueOf(member.getId());
+    /**
+     * 이름이 기본 이름이면(비었거나 "회원12345" 형식, 판단은 회원 컨텍스트) 이름 대신 회원 id를 보여 준다.
+     */
+    static String displayName(AdminMemberSummary member) {
+        if (member.defaultName()) {
+            return String.valueOf(member.id());
         }
-        return name;
+        return member.name();
     }
 }

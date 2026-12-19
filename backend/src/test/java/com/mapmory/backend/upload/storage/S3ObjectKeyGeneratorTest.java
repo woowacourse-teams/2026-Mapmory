@@ -2,6 +2,7 @@ package com.mapmory.backend.upload.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import com.mapmory.backend.upload.domain.UploadFileType;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;

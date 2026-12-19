@@ -6,8 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.mapmory.backend.upload.service.port.PresignedRequest;
-import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
+import com.mapmory.backend.upload.api.PresignedRequest;
+import com.mapmory.backend.upload.api.PresignedGetUrlProvider;
 import java.net.URI;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +17,7 @@ class ShareVideoDownloadUrlServiceTest {
 
     private static final Duration EXPIRATION = Duration.ofMinutes(5);
 
-    private final PresignedUrlProvider presignedUrlProvider = mock(PresignedUrlProvider.class);
+    private final PresignedGetUrlProvider presignedUrlProvider = mock(PresignedGetUrlProvider.class);
     private ShareVideoDownloadUrlService downloadUrlService;
 
     @BeforeEach

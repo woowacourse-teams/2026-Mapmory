@@ -8,9 +8,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.member.AuthProvider;
-import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.travelrecord.domain.AdminTravelRecordQueryRepository;
+import com.mapmory.backend.member.api.AuthProvider;
+import com.mapmory.backend.member.api.AdminMemberQuery;
+import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 
 class AdminDashboardServiceTest {
 
-    private final MemberRepository members = mock(MemberRepository.class);
-    private final AdminTravelRecordQueryRepository records = mock(AdminTravelRecordQueryRepository.class);
+    private final AdminMemberQuery members = mock(AdminMemberQuery.class);
+    private final TravelRecordQuery records = mock(TravelRecordQuery.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-13T15:30:00Z"), ZoneId.of("Asia/Seoul"));
     private final AdminDashboardService service = new AdminDashboardService(members, records, clock);
 
@@ -33,7 +33,7 @@ class AdminDashboardServiceTest {
 
         LocalDateTime from = LocalDateTime.of(2026, 10, 12, 15, 0);
         LocalDateTime to = LocalDateTime.of(2026, 10, 13, 15, 0);
-        verify(members).countCreatedBetween(from, to);
+        verify(members).countJoinedBetween(from, to);
         verify(records).countCreatedBetween(from, to);
     }
 
@@ -43,7 +43,7 @@ class AdminDashboardServiceTest {
 
         assertThat(response.period().from()).isEqualTo(LocalDate.of(2026, 10, 8));
         assertThat(response.period().to()).isEqualTo(LocalDate.of(2026, 10, 14));
-        verify(members).countCreatedBetween(
+        verify(members).countJoinedBetween(
                 LocalDateTime.of(2026, 10, 7, 15, 0), LocalDateTime.of(2026, 10, 14, 15, 0)
         );
     }
@@ -57,7 +57,7 @@ class AdminDashboardServiceTest {
         var response = utcService.getDashboard(null, null);
 
         assertThat(response.period().to()).isEqualTo(LocalDate.of(2026, 10, 14));
-        verify(members).countCreatedBetween(
+        verify(members).countJoinedBetween(
                 LocalDateTime.of(2026, 10, 7, 15, 0), LocalDateTime.of(2026, 10, 14, 15, 0)
         );
     }

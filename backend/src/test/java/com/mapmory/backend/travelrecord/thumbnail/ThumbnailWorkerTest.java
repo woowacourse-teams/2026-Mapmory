@@ -14,8 +14,8 @@ import com.mapmory.backend.travelrecord.domain.MediaWithoutThumbnail;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.thumbnail.ThumbnailMaker.Outcome;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -191,15 +191,15 @@ class ThumbnailWorkerTest {
         verify(orphanedMediaRepository, never()).enqueue(any());
     }
 
-    // 옛 키처럼 영구히 건너뛰는 사진이 앞쪽에 많아도, 새 사진이 그만큼 기다리지 않게 한다.
+    // 낯선 형식의 키처럼 영구히 건너뛰는 사진이 앞쪽에 많아도, 새 사진이 그만큼 기다리지 않게 한다.
     @Test
     void 할_일이_없는_쪽은_기다리지_않고_다음_쪽을_읽는다() {
-        MediaWithoutThumbnail legacy1 = new MediaWithoutThumbnail(1L, "travel-records/7/a.jpg");
-        MediaWithoutThumbnail legacy2 = new MediaWithoutThumbnail(2L, "travel-records/7/b.jpg");
-        MediaWithoutThumbnail legacy3 = new MediaWithoutThumbnail(3L, "travel-records/7/c.jpg");
-        MediaWithoutThumbnail legacy4 = new MediaWithoutThumbnail(4L, "travel-records/7/d.jpg");
-        when(repository.findMediaWithoutThumbnail(eq(0L), any(Pageable.class))).thenReturn(List.of(legacy1, legacy2));
-        when(repository.findMediaWithoutThumbnail(eq(2L), any(Pageable.class))).thenReturn(List.of(legacy3, legacy4));
+        MediaWithoutThumbnail skipped1 = new MediaWithoutThumbnail(1L, "travel-records/7/a.jpg");
+        MediaWithoutThumbnail skipped2 = new MediaWithoutThumbnail(2L, "travel-records/7/b.jpg");
+        MediaWithoutThumbnail skipped3 = new MediaWithoutThumbnail(3L, "travel-records/7/c.jpg");
+        MediaWithoutThumbnail skipped4 = new MediaWithoutThumbnail(4L, "travel-records/7/d.jpg");
+        when(repository.findMediaWithoutThumbnail(eq(0L), any(Pageable.class))).thenReturn(List.of(skipped1, skipped2));
+        when(repository.findMediaWithoutThumbnail(eq(2L), any(Pageable.class))).thenReturn(List.of(skipped3, skipped4));
         when(repository.findMediaWithoutThumbnail(eq(4L), any(Pageable.class))).thenReturn(List.of(PHOTO));
 
         worker.processNext();
@@ -300,7 +300,7 @@ class ThumbnailWorkerTest {
         assertThat(maker.calls).isEqualTo(2);
     }
 
-    // 접두사를 붙이기 전에 저장된 옛 키는 우리 원본 형식이 아니라 썸네일을 만들지 않는다.
+    // 접두사 밖의 키는 우리 원본 형식이 아니라 썸네일을 만들지 않는다.
     @Test
     void 우리_원본_형식이_아닌_키는_건너뛰고_한_번만_센다() {
         pending(new MediaWithoutThumbnail(12L, "travel-records/7/old.jpg"));

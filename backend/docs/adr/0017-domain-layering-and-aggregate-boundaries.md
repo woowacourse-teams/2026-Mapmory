@@ -113,7 +113,7 @@ ADR 0013은 "별도 Tags·MemberTags aggregate는 지금 도입하지 않는다"
 연결 엔티티는 정렬 순서 같은 컬렉션 자체의 불변식도 없어 루트가 소유해서 얻는 것이 적다.
 이 예외는 `TravelRecordTag`에 한하며, 컬렉션 자체의 규칙이 생기면 다시 검토한다.
 
-**조회 전용 집계 리포지토리도 이 규칙의 예외로 둔다.** `TravelStatisticsRepository`(ADR 0016)처럼
+**조회 전용 집계 리포지토리도 이 규칙의 예외로 둔다.** `RegionRecordCountRepository`·`RecordMediaCountRepository`(지도 요약·통계가 쓰는 창구, ADR 0009·0016)처럼
 애그리거트 상태를 바꾸지 않고 원본 테이블을 집계만 하는 리포지토리는 루트당 하나 제한을 적용하지 않는다.
 제한의 목적은 불변식이 깨질 수 있는 **쓰기 경로**를 좁히는 것이지 조회 수단을 줄이는 것이 아니다.
 
@@ -142,7 +142,7 @@ ADR 0013은 "별도 Tags·MemberTags aggregate는 지금 도입하지 않는다"
 어셈블러는 리포지토리를 호출하고 presigned URL 같은 인프라 산출물을 붙이므로 **애그리거트 내부가 아니다.**
 애그리거트는 I/O를 하지 않는다. 어셈블러는 응용 계층에 속한다.
 
-`travelrecord.statistics`(ADR 0016)는 어셈블러를 두지 않는다. 자체 집계 쿼리와 읽기 모델을 갖는
+`statistics`(ADR 0016)는 어셈블러를 두지 않는다. 여행 기록 창구에서 받은 값으로 계산하는 읽기 모델을 갖는
 조회 전용 모듈이므로, 애그리거트 상태를 조립하는 어셈블러와는 역할이 다르다.
 
 애그리거트가 제자리를 찾을수록 어셈블러는 얇아진다. `synchronizeMedia`가 `TravelRecord`로 들어가면
@@ -246,7 +246,7 @@ travelrecord/
 | 대안 | 기각 사유 |
 |---|---|
 | 전면 CQRS (읽기·쓰기 모델과 저장소 분리) | 단일 DB에 읽기 부하 문제가 없다. 결과적 일관성이라는 비용만 남는다 |
-| 상세·목록도 조회 전용 모듈로 분리 | 조회 전용 모듈 자체는 `travelrecord.statistics`로 이미 존재한다. 다만 상세·목록은 수정 후 재조회가 필요해 쿼리가 늘고, 쓰기·읽기 트랜잭션이 갈리면서 "수정 성공 후 404" 엣지 케이스가 생긴다. 목록 조회가 프로젝션 쿼리를 요구할 때 재검토한다 |
+| 상세·목록도 조회 전용 모듈로 분리 | 조회 전용 모듈 자체는 `statistics`로 이미 존재한다. 다만 상세·목록은 수정 후 재조회가 필요해 쿼리가 늘고, 쓰기·읽기 트랜잭션이 갈리면서 "수정 성공 후 404" 엣지 케이스가 생긴다. 목록 조회가 프로젝션 쿼리를 요구할 때 재검토한다 |
 | 어셈블러를 애그리거트 내부에 배치 | 애그리거트가 리포지토리와 presigned URL 발급을 알게 된다 |
 | 어셈블러를 유스케이스당 하나로 | 엔드포인트 수만큼 클래스가 늘고 조립 책임의 소재가 흩어진다 |
 | 패키지를 `domain` / `application`으로 분리 | 이득이 가독성뿐인데 diff가 크고 충돌을 유발한다. 규칙으로 대체한다 |
@@ -479,3 +479,75 @@ delete from travel_record where id=?                          -- 연결은 DB가
 `TravelRecordTagRepository`가 그랬다(2026-10-28 앞 보완).
 
 `group`의 `TravelGroup`, `Album`도 `CascadeType.ALL`이다. 이 보완은 `travelrecord`에만 적용하고, `group`은 따로 본다.
+
+## 2026-12-06 보완: `travelrecord`도 계층으로 나눈다 (결정 6과 2026-10-22 보완의 단서 철회)
+
+결정 6은 `travelrecord`를 평평하게 두기로 했고, 2026-10-22 보완도 "`travelrecord`, `tag`는 결정 6대로 평평하게 둔다"고 적었다.
+그런데 PR #500(2026-10-26)이 `travelrecord`를 `web` / `application` / `domain`으로 나눴고 이 ADR은 고치지 않았다.
+지금 문서와 코드가 다르다. 코드가 맞다고 보고 문서를 코드에 맞춘다.
+
+#500이 든 이유는 "루트에 컨트롤러·서비스·엔티티·DTO가 섞여 어느 계층의 코드인지 패키지로 구분되지 않는다"였고,
+2026-10-22 보완이 `group`을 나눈 이유와 같다. 지금 `travelrecord` 아래 main 클래스는 82개다.
+결정 6이 걱정한 "diff가 크고 다른 브랜치와 충돌한다"는 비용은 여전하므로, 이동은 하위 기능 하나씩 나눠
+이동과 import만 바꾸는 PR로 한다.
+
+### 남은 불일치: 같은 기능 안에 층 이름 규칙이 두 가지다
+
+| 위치 | 지금 | 맞출 이름 |
+|---|---|---|
+| 기록 본체 | `web` / `application` / `domain` / `infrastructure` | 그대로 |
+| `mapsummary` (ADR 0009) | `travelrecord/mapsummary` 아래 `controller` / `service` / `repository` / `dto` / `cache` / `policy` | 최상위 `mapsummary` + `web` / `application` / `infrastructure` |
+| `statistics` (ADR 0016) | `travelrecord/statistics` 아래 `controller` / `service` / `repository` / `dto` / `model` / `cache` | 최상위 `statistics` + `web` / `application` / `infrastructure` |
+| `thumbnail` | 하위 폴더 없이 8개 | `application`(워커) / `infrastructure`(S3, 프로세스 실행, 설정) |
+
+- 의존 방향은 `group`과 같은 `web → application → domain`이다.
+- `RecordMedia`, `ObjectKey`는 애그리거트 내부라 `travelrecord/domain`에 둔다(결정 6 마지막 문단은 그대로 유효하다).
+
+### `recordmedia` 패키지를 없앤다 (결정 6의 "`recordmedia`에 남는다" 철회)
+
+결정 6은 URL 서명을 "인프라 관심사"라서 `recordmedia`에 남겼다. 지금은 그 이유가 맞지 않는다.
+
+- 서명 서비스 `RecordMediaUrlService`를 부르는 곳은 `travelrecord/application`의
+  `TravelRecordQueryService`, `TravelRecordAssembler`뿐이다.
+- `group`은 서명기를 쓰지 않는다. 결과 타입 `ExpiringUrl`만 쓰고, URL은 `travelrecord/api`의 `RecordView`로 받는다.
+- 인프라 코드는 기능 밖이 아니라 그 기능의 `infrastructure`에 두는 것이 이 보완의 계층 규칙이다.
+- 패키지 이름이 `recordmedia`인데 `RecordMedia`는 없고 URL 서명기만 있어서, 이름으로 코드를 찾을 수 없다.
+
+그래서 서명기(`RecordMediaUrlService`, `MediaViewUrlSigner`와 구현 2개, 설정 3개)는 `travelrecord/infrastructure`로,
+다른 기능에 나가는 `ExpiringUrl`은 `travelrecord/api`로 옮기고 `recordmedia` 패키지는 지운다.
+결정 6이 끊은 순환(서명기가 `RecordMedia` 리포지토리를 쓰던 것)은 이미 끊겨 있어 다시 생기지 않는다.
+
+남은 일(#818 시점, 새 결정이 아니다. #840에서 해결한 것은 지웠다):
+
+- `sharevideo`도 조회 URL 서명 창구(`upload/api/PresignedGetUrlProvider`)로 다운로드 URL을 서명한다. 위에서 "서명 서비스를 부르는 곳은
+  `travelrecord/application`뿐"이라고 한 것은 사진 보기 URL 서명기(`RecordMediaUrlService`)에 한해 맞다.
+- 후속: S3 설정(`upload/api/S3StorageProperties`, 설정 키 `upload.storage.s3.*`)에 `sharevideo`의 값(영상 업로드 시도·전체 타임아웃
+  `videoUploadAttemptTimeout`, `videoUploadTotalTimeout`)이 함께 들어 있다. #840은 설정을 그대로 창구로 옮겼고, 기능별 설정으로 나누는 것은 따로 한다.
+
+### `mapsummary`, `statistics`는 `travelrecord` 밖으로 뺀다
+
+두 모듈은 `TravelRecord` 애그리거트의 일부가 아니라, 여러 기능의 테이블을 모아 읽는 조회 전용 모듈이다.
+
+- 데이터는 네이티브 SQL로 `travel_record`, `record_media`, `travel_record_tag`, `region` 테이블을 직접 읽는다.
+  `TravelRecord`는 `JpaRepository<TravelRecord, Long>`의 타입 인자로만 쓰고, 애그리거트의 규칙은 하나도 쓰지 않는다.
+- 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 둔다고 해서
+  다른 기능과의 경계가 지켜지고 있지는 않다.
+- 변경은 `TravelRecordChanged`, `TagChanged` 이벤트를 받아 캐시만 비운다(#835 전 이름은 `TravelRecordChangedEvent`, `TagChangedEvent`). 기록의 쓰기 흐름과 묶여 있지 않다.
+
+애그리거트 안의 것이라면 `travelrecord/application`, `travelrecord/web`에 완전히 섞어 넣어야 하고,
+아니라면 밖에 둬야 한다. 지금처럼 `travelrecord` 아래 별도 폴더로 두면 둘 중 어느 쪽인지 패키지로 읽히지 않는다.
+두 모듈은 애그리거트 밖이므로 최상위로 뺀다. 그러면 `travelrecord` 패키지는 기록의 쓰기와 그 규칙만 담는다.
+
+이 보완은 위치만 정한다. 다른 기능을 어디까지 직접 읽어도 되는지(`api` 패키지로만 읽을지)는
+2026-10-22 보완에 `group` 기준으로 한 줄 적혀 있을 뿐 팀이 기능 전체 규칙으로 합의한 적이 없어서, 여기서 정하지 않는다.
+
+### 이 보완에서 정하지 않은 것
+
+- 기능 사이를 어디까지 직접 읽어도 되는지(위 문단). 지금 `sharevideo`가 `api` 패키지를 거치지 않고 `travelrecord/domain`을 직접 쓰는 것,
+  `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
+  - `admin`의 기록 조회는 2026-12-19(#817)에 `TravelRecordQuery` 창구로 바꿨다. 관리자 전용 집계 쿼리(`AdminTravelRecordQueryRepository`)는
+    쿼리를 바꾸지 않고 `travelrecord/infrastructure`로 돌려보내 package-private으로 닫았다. 결정 3의 조회 전용 예외는 같은 컨텍스트 안에서
+    루트당 리포지토리 하나라는 규칙에 대한 것이라, 여행 기록 컨텍스트 안에 있을 때 그 설명이 맞다.
+  - `admin`의 회원 읽기도 2026-12-20(#839)에 회원 창구로 바꿨다. 관리자용 메서드는 전체 회원을 세거나 아무 회원이나 읽으므로,
+    그룹·알림이 쓰는 `MemberQuery`와 나눠 관리자 전용 창구 `member/api/AdminMemberQuery`에 둔다. 다른 기능은 이 창구를 쓰지 않는다. 관리자용 회원 쿼리는 같은 방식으로 `member/infrastructure`(`AdminMemberQueryRepository`, package-private)에 두고,
+    `AuthProvider`는 다른 컨텍스트에 나가는 값이라 `member/api`로 옮겼다. 표시 이름의 "기본 이름" 판단은 회원 컨텍스트(`MemberName`)가, "기본 이름이면 id를 보여 준다"는 표시 규칙은 admin이 맡는다.

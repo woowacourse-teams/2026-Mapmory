@@ -72,8 +72,8 @@ API 서버에서는 켜지 않는다(기본값 `false`).
 
 ### 켠 뒤 볼 것
 
-- `mapmory.thumbnail.worker{result}`: `created`가 늘고 `failed`·`given_up`이 드문지. `unsupported_key`는 접두사를 붙이기 전의 옛 키 수다. `not_ready`가 늘었으면 변환 환경(경로, Python, 패키지)이 준비되지 않아 워커가 멈춘 것이다. 워커는 10분마다 다시 확인하므로, 가상환경을 고치면 재시작 없이 10분 안에 이어 간다. 환경변수를 고쳤다면 서비스를 다시 띄운다.
-- `mapmory.thumbnail.backlog`: 한 시간이 넘었는데 썸네일이 없는 사진 수. 옛 키와 원본 내용 때문에 못 만든 사진도 들어가므로, 백필이 끝나면 `unsupported_key` 수 근처에 머문다. 그보다 많으면 `given_up`·`undecodable` 로그로 원인을 본다.
+- `mapmory.thumbnail.worker{result}`: `created`가 늘고 `failed`·`given_up`이 드문지. `unsupported_key`는 우리 원본 형식이 아닌 키 수로, 평소에는 0이다. `not_ready`가 늘었으면 변환 환경(경로, Python, 패키지)이 준비되지 않아 워커가 멈춘 것이다. 워커는 10분마다 다시 확인하므로, 가상환경을 고치면 재시작 없이 10분 안에 이어 간다. 환경변수를 고쳤다면 서비스를 다시 띄운다.
+- `mapmory.thumbnail.backlog`: 한 시간이 넘었는데 썸네일이 없는 사진 수. 형식이 아닌 키와 원본 내용 때문에 못 만든 사진도 들어가므로, 백필이 끝나면 `unsupported_key` 수 근처에 머문다. 그보다 많으면 `given_up`·`undecodable` 로그로 원인을 본다.
 - `SELECT COUNT(*) FROM record_media WHERE thumb_key IS NULL OR thumb_key = '';`
 - 렌더러 CPU 크레딧(CloudWatch). 백필 중 바닥나면 `THUMBNAIL_WORKER_BATCH_SIZE`를 줄이거나 `THUMBNAIL_WORKER_POLL_DELAY`를 늘린다.
 - 영상 처리 시간(`renderDurationMs`)이 켜기 전과 같은지. 워커는 영상을 만드는 동안 쉰다.

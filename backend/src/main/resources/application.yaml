@@ -4,6 +4,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  web:
+    error:
+      # /error(ERROR 디스패치) 응답에 원본 URI를 path로 넣지 않는다. 초대 토큰 같은 경로 변수가 실린다(#744).
+      include-path: never
   profiles:
     default: local
   jpa:
@@ -54,12 +58,16 @@ google:
   # Google 장소 검색(Places API)과 사진 좌표 → 지역(Geocoding API)이 같이 쓰는 키와 타임아웃이다.
   # 키가 비어 있으면 두 기능 모두 PLACE_PROVIDER_UNAVAILABLE로 실패한다. GCP에서 이 키에 두 API를 다 허용해야 한다. (docs/place-search.md)
   api-key: ${GOOGLE_PLACES_API_KEY:}
-  # 2026-11-04 dev EC2에서 자동완성·상세를 200번 잰 값의 약 3배로 둔다. 클라이언트는 Apache HttpClient다(GoogleHttpClients).
-  # connect는 TCP+TLS 연결 한도다. 잰 연결 최대 134ms × 3 = 402ms → 400ms.
-  # read는 연결된 뒤 응답을 기다리는 한도다. 잰 응답 대기 p99 303ms × 3 = 909ms → 1s. 둘을 합쳐 최악 1.4초쯤 기다린다.
+  # 클라이언트는 Apache HttpClient다(GoogleHttpClients). 2026-11-04 dev EC2에서 자동완성·상세를 200번 잰 값은
+  # 연결 최대 134ms, 응답 대기 p99 303ms다. 처음에는 그 3배(400ms/1s)로 뒀다가 2026-11-23에 아래 이유로 늘렸다.
+  # connect는 TCP+TLS 연결 한도다. 첫 SYN이 유실되면 TCP는 1초 뒤에 다시 보낸다. 1초보다 짧으면 패킷 하나만 잃어도
+  # 재전송을 기다리지 못하고 실패하므로, 재전송 한 번을 받아 주는 1.5s로 둔다.
+  # read는 연결된 뒤 응답을 기다리는 한도다. 요청이 Google에 닿은 뒤 끊으면 과금은 되고 사용자는 결과를 못 받는다.
+  # 200번의 p99는 사실상 두 번째로 느린 값이라 그보다 드문 느린 응답을 모른다. 그런 응답도 받도록 1.5s로 둔다.
+  # 둘을 합쳐 최악 3초쯤 기다린다. Google 호출은 트랜잭션 밖이라 기다리는 동안 DB 커넥션을 쥐지 않는다.
   # 다른 외부 호출(JWKS, 애플)은 재지 않아 spring.http.clients 공통 값(2초/3초)을 그대로 쓴다.
-  connect-timeout: 400ms
-  read-timeout: 1s
+  connect-timeout: 1500ms
+  read-timeout: 1500ms
   # 장소 검색(places)과 사진 좌표 → 지역(geocoding)은 연결 풀·한도·서킷 브레이커를 따로 쓴다. 한쪽이 몰리거나 멈춰도 다른 쪽을 막지 않는다.
   # Google 쿼터와 월 무료 사용량이 API(SKU)마다 따로라(자동완성·상세·Geocoding 각 10,000건) 우리 한도도 API마다 둔다.
   # 호스트 주소(base-url)는 코드의 기본값을 쓴다. 테스트만 바꾼다.
@@ -122,6 +130,8 @@ travel-record:
     # 앱 한 세션은 화면을 보는 시간 평균 약 5분, 백그라운드 포함 약 21분이다(GA4 앱, 9/24~10/21).
     # 한 세션과 잠깐 나갔다 오는 경우를 덮고, 틀려도 30분 안에 고쳐진다.
     # 상한은 항목 수가 아니라 지역 줄 수 합이다. 1줄 약 200B라 20만 줄 ≈ 40MB, 회원 1명 약 50줄이면 약 4,000명분.
+    # 전체 요약(GET /map-summary) 항목은 그 회원의 계층 항목(roots·children)을 모두 더한 줄 수와 같다.
+    # 옛 앱(계층)과 새 앱(전체)이 섞여 쓰는 동안 회원 1명이 둘 다 가지면 약 100줄, 약 2,000명분이다.
     cache:
       maximum-weight: 200000
       time-to-live: 30m
@@ -132,6 +142,13 @@ travel-record:
     cache:
       maximum-weight: 50000
       time-to-live: 30m
+  statistics:
+    # 회원별 여행 통계를 서버 메모리에 둔다. 일지 생성·수정(사진 포함)·삭제가 커밋되면 그 회원 것을 지운다. 태그는 통계에 없다.
+    # 캐시가 켜진 상태에서 앱 열기 조회의 DB 시간 약 92%가 통계였다(dev 측정 2026-12-04). 쿼리는 인덱스만 읽지만 회원 데이터 양에 비례한다.
+    # TTL은 지도 요약·목록과 같은 30분. 상한은 항목 수다. 회원 1명에 항목 1개, 약 1~2KB라 1만 명 ≈ 10~20MB.
+    cache:
+      maximum-size: 10000
+      time-to-live: 30m
 
 place:
   # 회원별 한도. 서버 여러 대가 함께 세도록 DB(place_rate_limit_bucket)에서 센다.
@@ -141,6 +158,9 @@ place:
 
 group:
   invitation:
+    # 초대 링크 = base-url + 토큰. 앱 링크(assetlinks.json, apple-app-site-association)가 이 도메인의 /invite/*를 연다.
+    link:
+      base-url: ${INVITATION_LINK_BASE_URL:https://map-mory.com/invite/}
     # 초대 미리보기·수락을 합쳐 회원별로 센다. 6자리 코드를 아무거나 넣어 보는 시도를 막는다.
     # 서버마다 메모리에서 센다.
     rate-limit:
@@ -152,10 +172,20 @@ upload:
     max-file-size: 10MB
     max-files-per-request: 100
   # 회원별 업로드 URL 발급 한도. 파일 수로 세고 서버마다 메모리에서 센다.
-  # 시간 한도는 100장짜리 기록 세 개를 한 번에 올릴 수 있는 양이다. 이 값으로 회원 한 명이 하루에 쓸 수 있는 저장량은 최대 10GB다.
+  # 하루 한도만 둔다. 이 값으로 회원 한 명이 하루에 쓸 수 있는 저장량은 최대 20GB다(장당 10MB). S3 Standard 서울 기준 한 달 꽉 채우면 회원 한 명당 월 약 $15이고, 지우지 않으므로(#186) 계속하면 달마다 그만큼 늘어난다.
+  # 시간 한도(300장)는 몰아서 정리하는 사용자를 막아 없앴다(2026-11-12). 재시도로 다시 받은 URL도 같이 센다.
   rate-limit:
-    files-per-member-per-hour: 300
-    files-per-member-per-day: 1000
+    files-per-member-per-day: 2000
+  # 기록 저장 때 사진이 S3에 있는지 확인(HEAD)하는 방식(ADR 0018, #480).
+  # 한 장씩 차례로 확인하면 dev에서 장당 약 20ms씩 늘어 100장이 2.2초였다(2026-12-01). 요청 하나에서 동시에 확인할 수를 concurrency로,
+  # 서버 전체 동시 확인 수를 max-in-flight로 묶는다. S3 연결 풀(SDK 기본 50)은 사진 정리 배치·공유 영상 업로드와 같이 쓴다.
+  # concurrency를 1로 두면 예전처럼 차례로 확인한다(재배포 없이 되돌릴 때).
+  # timeout은 사진 전체를 확인하는 한도다. 넘으면 기록을 저장하지 않고 503으로 끝낸다. Android 앱은 응답을 10초 기다리고(OkHttp 기본),
+  # 저장 요청을 보낸 뒤에는 자동 재시도하지 않는다. 앱이 먼저 끊고 서버가 저장하는 일을 막으려고 그보다 넉넉히 짧은 5초로 둔다.
+  verify:
+    concurrency: ${UPLOAD_VERIFY_CONCURRENCY:8}
+    max-in-flight: ${UPLOAD_VERIFY_MAX_IN_FLIGHT:32}
+    timeout: ${UPLOAD_VERIFY_TIMEOUT:5s}
   storage:
     s3:
       bucket: ${AWS_S3_BUCKET:mapmory-local}
@@ -249,6 +279,21 @@ logging:
     org.flywaydb: debug
     org.springframework.boot.autoconfigure: debug
 
+monitoring:
+  # 느린 요청·느린 쿼리 로그(SLOW_REQUEST, SLOW_QUERY)의 기준이다(ADR 0032). 고쳐야 하는 기준(SLO, ADR 0031)이 아니라 로그를 남기는 기준이다.
+  # 측정할 때는 /etc/mapmory.env에 환경변수를 넣고 재시작해 0까지 낮추고, 끝나면 지운다.
+  db:
+    # dev·prod 모두 켠다. false면 DataSource를 감싸지 않고 두 로그도 남기지 않는다. 계측 때문에 문제가 생기면 재배포 없이 재시작으로 뺀다.
+    enabled: ${DB_MONITORING_ENABLED:true}
+  slow-request:
+    # 비우면 요청마다 SLO 기준(조회 300ms·저장 2s·인증 1s·그 밖 1s, SloClass)을 넘을 때 남긴다. 0ms면 모든 요청을 남긴다.
+    latency-threshold: ${SLOW_REQUEST_LATENCY_THRESHOLD:}
+    # 요청 하나의 SQL 실행 수가 이 값을 넘어도 남긴다. 0이면 쓰지 않는다. API별 평소 쿼리 수를 dev에서 잰 뒤 정한다.
+    query-count-threshold: ${SLOW_REQUEST_QUERY_COUNT_THRESHOLD:0}
+  slow-query:
+    # SQL 하나가 이 시간을 넘으면 남긴다. 조회 SLO 300ms의 1/3이다. 지금 조회 API 평균이 11~30ms라 100ms짜리 SQL은 비정상이다.
+    threshold: ${SLOW_QUERY_THRESHOLD:100ms}
+
 management:
   endpoints:
     access:
@@ -258,6 +303,7 @@ management:
         include:
           - health
           - prometheus
+          - deploymentcache
       discovery:
         enabled: false
 
@@ -267,6 +313,8 @@ management:
       show-details: never
     prometheus:
       access: read-only
+    deploymentcache:
+      access: unrestricted
 
   metrics:
     tags:

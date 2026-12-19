@@ -1,7 +1,7 @@
 package com.mapmory.backend.admin.member;
 
 import com.mapmory.backend.common.dto.ApiResponse;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.validation.annotation.Validated;

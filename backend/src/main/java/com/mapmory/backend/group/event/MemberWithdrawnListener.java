@@ -1,7 +1,7 @@
 package com.mapmory.backend.group.event;
 
 import com.mapmory.backend.group.application.InactiveMemberGroupCleanup;
-import com.mapmory.backend.member.event.MemberWithdrawn;
+import com.mapmory.backend.member.api.MemberWithdrawn;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;

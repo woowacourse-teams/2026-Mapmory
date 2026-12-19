@@ -1,0 +1,14 @@
+# 로그 규칙 중 코드 모양만으로 판별할 수 있는 것. 규칙을 더할 때는 고치기 전 코드에서 걸리고 고친 뒤 저장소 전체에서 0건인지 확인한다.
+rules:
+  - id: log-requestid-duplicated
+    languages: [java]
+    severity: WARNING
+    message: >-
+      requestId는 RequestIdFilter가 MDC에 넣고, dev·prod 구조화 로그(logstash)가 MDC 값을 JSON 필드로 자동으로 쓴다.
+      addKeyValue("requestId", ...)로 또 넣으면 인코더가 "The name 'requestId' has already been written"으로 실패하고
+      logback은 그 줄을 콘솔·파일 모두에서 버린다(#796). 이 줄을 빼면 requestId는 그대로 남는다.
+    metadata:
+      source: "#796 LockConflictExceptionHandler, UnexpectedExceptionHandler, AppleWithdrawalService"
+    paths:
+      include: ["backend/src/main/**/*.java"]
+    pattern: $LOG.addKeyValue("requestId", ...)

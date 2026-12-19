@@ -6,8 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.mapmory.backend.group.application.InactiveMemberGroupCleanup;
-import com.mapmory.backend.member.AuthProvider;
-import com.mapmory.backend.member.event.MemberWithdrawn;
+import com.mapmory.backend.member.api.AuthProvider;
+import com.mapmory.backend.member.api.MemberWithdrawn;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 

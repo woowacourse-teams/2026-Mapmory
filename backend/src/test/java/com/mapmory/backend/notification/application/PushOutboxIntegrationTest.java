@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 
 import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.group.api.AlbumUpdated;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.notification.domain.PushOutbox;
