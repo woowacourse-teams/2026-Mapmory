@@ -14,7 +14,7 @@ import com.mapmory.backend.upload.PresignedUpload;
 import com.mapmory.backend.upload.UploadErrorCode;
 import com.mapmory.backend.upload.domain.UploadPolicy;
 import com.mapmory.backend.upload.ratelimit.UploadRateLimiter;
-import com.mapmory.backend.upload.service.port.PresignedRequest;
+import com.mapmory.backend.upload.api.PresignedRequest;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import com.mapmory.backend.upload.storage.S3ObjectKeyGenerator;
 import com.mapmory.backend.upload.storage.S3StorageProperties;

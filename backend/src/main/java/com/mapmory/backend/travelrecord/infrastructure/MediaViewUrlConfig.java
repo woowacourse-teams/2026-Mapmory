@@ -1,6 +1,6 @@
 package com.mapmory.backend.travelrecord.infrastructure;
 
-import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
+import com.mapmory.backend.upload.api.PresignedGetUrlProvider;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
 import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -20,7 +20,7 @@ public class MediaViewUrlConfig {
     public MediaViewUrlSigner mediaViewUrlSigner(
             CloudFrontProperties cloudFrontProperties,
             S3StorageProperties s3StorageProperties,
-            PresignedUrlProvider presignedUrlProvider,
+            PresignedGetUrlProvider presignedUrlProvider,
             Clock clock
     ) {
         if (!cloudFrontProperties.enabled()) {

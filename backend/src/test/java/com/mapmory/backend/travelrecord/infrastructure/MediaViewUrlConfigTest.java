@@ -3,7 +3,7 @@ package com.mapmory.backend.travelrecord.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
+import com.mapmory.backend.upload.api.PresignedGetUrlProvider;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +32,7 @@ class MediaViewUrlConfigTest {
         CloudFrontProperties off = new CloudFrontProperties(false, null, "mapmory", null, null);
 
         MediaViewUrlSigner signer = config.mediaViewUrlSigner(
-                off, s3StorageProperties, mock(PresignedUrlProvider.class), Clock.systemUTC());
+                off, s3StorageProperties, mock(PresignedGetUrlProvider.class), Clock.systemUTC());
 
         assertThat(signer).isInstanceOf(S3MediaViewUrlSigner.class);
     }
@@ -48,7 +48,7 @@ class MediaViewUrlConfigTest {
         CloudFrontProperties on = new CloudFrontProperties(true, "d123.cloudfront.net", "mapmory", "KTEST", key);
 
         MediaViewUrlSigner signer = config.mediaViewUrlSigner(
-                on, s3StorageProperties, mock(PresignedUrlProvider.class), Clock.systemUTC());
+                on, s3StorageProperties, mock(PresignedGetUrlProvider.class), Clock.systemUTC());
 
         assertThat(signer).isInstanceOf(CloudFrontMediaViewUrlSigner.class);
     }

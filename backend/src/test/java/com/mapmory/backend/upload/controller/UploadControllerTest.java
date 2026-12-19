@@ -15,7 +15,7 @@ import com.mapmory.backend.member.application.ActiveMemberGuard;
 import com.mapmory.backend.upload.domain.UploadPolicy;
 import com.mapmory.backend.upload.ratelimit.UploadRateLimiter;
 import com.mapmory.backend.upload.service.UploadService;
-import com.mapmory.backend.upload.service.port.PresignedRequest;
+import com.mapmory.backend.upload.api.PresignedRequest;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import com.mapmory.backend.upload.storage.S3ObjectKeyGenerator;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
