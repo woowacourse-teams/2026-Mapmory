@@ -1,4 +1,4 @@
-package com.mapmory.backend.admin;
+package com.mapmory.backend.travelrecord.infrastructure;
 
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import java.time.LocalDateTime;
