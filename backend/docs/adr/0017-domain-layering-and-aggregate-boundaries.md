@@ -551,7 +551,7 @@ delete from travel_record where id=?                          -- 연결은 DB가
   `TravelRecord`는 `JpaRepository<TravelRecord, Long>`의 타입 인자로만 쓰고, 애그리거트의 규칙은 하나도 쓰지 않는다.
 - 이미 `region.domain`, `tag.TagService`를 직접 import하고 있다. `travelrecord` 안에 둔다고 해서
   다른 기능과의 경계가 지켜지고 있지는 않다.
-- 변경은 `TravelRecordChangedEvent`, `TagChangedEvent`를 받아 캐시만 비운다. 기록의 쓰기 흐름과 묶여 있지 않다.
+- 변경은 `TravelRecordChanged`, `TagChanged` 이벤트를 받아 캐시만 비운다(#835 전 이름은 `TravelRecordChangedEvent`, `TagChangedEvent`). 기록의 쓰기 흐름과 묶여 있지 않다.
 
 애그리거트 안의 것이라면 `travelrecord/application`, `travelrecord/web`에 완전히 섞어 넣어야 하고,
 아니라면 밖에 둬야 한다. 지금처럼 `travelrecord` 아래 별도 폴더로 두면 둘 중 어느 쪽인지 패키지로 읽히지 않는다.

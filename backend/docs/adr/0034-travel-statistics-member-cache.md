@@ -26,7 +26,7 @@ dev에서 앱 열기(지도 요약 → 통계 → 목록 → 내 정보)를 초�
 통계를 지도 요약·일지 목록과 같은 방식의 회원별 Caffeine 캐시(`TravelStatisticsCache`)에 둔다.
 
 - 키: 배포 세대, 회원 세대, 회원 ID. 회원 하나에 항목 하나다.
-- 무효화: `TravelRecordChangedEvent` 커밋 뒤 그 회원 세대를 올린다. 기록 생성·수정(사진 동기화 포함)·삭제가 이 이벤트를 낸다. 태그는 통계에 없어 듣지 않는다.
+- 무효화: `travelrecord.api.TravelRecordChanged` 커밋 뒤 그 회원 세대를 올린다. 기록 생성·수정(사진 동기화 포함)·삭제가 이 이벤트를 낸다. 태그는 통계에 없어 듣지 않는다.
 - 배포 중 우회(`DeploymentCacheControl`)를 따른다.
 - TTL 30분, 항목 수 상한 1만(약 10~20MB). 지표 이름 `travelStatistics`.
 - 캐시가 맞으면 트랜잭션을 열지 않는다. 미스일 때만 읽기 전용 트랜잭션 하나에서 SQL 3개를 돈다.

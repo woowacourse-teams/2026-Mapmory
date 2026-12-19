@@ -73,9 +73,9 @@
 - 자기·부모·국가로 올려 세는 것은 지도 요약(`mapsummary/domain/RegionRollup`)이 메모리에서 한다. 세는 규칙은 그대로다. 시·도 기록은 국가에 한 번만 세고, 부모나 국가가 자기 자신이어도 두 번 세지 않는다.
 - 지역 계층(현재 496줄)은 `region/application/RegionTree`가 메모리에 둔다. 처음 쓸 때 전부 읽고, 모르는 ID가 나오면 한 번 다시 읽는다(테스트는 앱이 뜬 뒤 지역을 넣는다). 다시 읽어도 없는 ID는 경고 로그를 남기고 뺀다. 예전 쿼리가 region과 inner join해서 뺀 것과 결과가 같다.
 - 계층 조회(루트·하위)와 전체 조회는 같은 올려 센 결과에서 고르기만 다르다. 쿼리를 두 벌 두지 않는다. 정렬은 그대로다(계층 조회는 코드 순, 전체 조회는 단계 → 코드 순).
-- 지도 요약이 import하는 다른 컨텍스트는 `travelrecord.api`, 변경 이벤트 두 개(`travelrecord.TravelRecordChangedEvent`, `tag.TagChangedEvent`), `region`(공유 데이터), `common`뿐이다. 컨트롤러의 `@LoginMember Member`만 예외로 둔다.
-  - 태그 삭제는 DB가 기록-태그 연결을 지우므로(`ON DELETE CASCADE`) 그 태그로 걸러 둔 캐시를 비워야 한다. 그래서 `TagChangedEvent`를 직접 받는다. 다른 컨텍스트 이벤트를 받을 때 모두 보낸 쪽의 타입을 그대로 받으므로 같은 방식이다. 다시 발행하는 방식은 전례가 없고 통계 캐시까지 비우게 되어 쓰지 않는다.
-  - 두 이벤트가 `api/` 밖에 있는 것은 #835에서 맞춘다.
+- 지도 요약이 import하는 다른 컨텍스트는 `travelrecord.api`, `tag.api`, `region`(공유 데이터), `common`뿐이다. 컨트롤러의 `@LoginMember Member`만 예외로 둔다.
+  - 태그 삭제는 DB가 기록-태그 연결을 지우므로(`ON DELETE CASCADE`) 그 태그로 걸러 둔 캐시를 비워야 한다. 그래서 태그 변경 이벤트(`tag.api.TagChanged`)를 직접 받는다. 다른 컨텍스트 이벤트를 받을 때 모두 보낸 쪽의 타입을 그대로 받으므로 같은 방식이다. 다시 발행하는 방식은 전례가 없고 통계 캐시까지 비우게 되어 쓰지 않는다.
+  - 변경 이벤트 두 개는 #835에서 각 컨텍스트의 `api`로 옮겼다(`travelrecord.api.TravelRecordChanged`, `tag.api.TagChanged`).
 - `MAP_SUMMARY_QUERY`는 창구 호출(태그 확인 + 세기)만 잰다. 지역 계층 읽기와 올려 세기는 넣지 않아 "DB 구간"이라는 뜻을 유지한다.
 
 측정(M2, Testcontainers MySQL 8.4, 30회 중앙값, 두 방식 결과가 같은지 assert 통과):
