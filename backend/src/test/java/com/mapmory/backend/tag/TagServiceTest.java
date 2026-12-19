@@ -229,6 +229,21 @@ class TagServiceTest {
         assertError(() -> tagService.getOwnedTag(member, 1L), "TAG_NOT_FOUND");
     }
 
+    @Test
+    void 회원_ID로_내_태그를_찾아_돌려준다() {
+        Tag tag = Tag.of(member, "친구");
+        when(tagRepository.findByIdAndMemberId(1L, 10L)).thenReturn(Optional.of(tag));
+
+        assertThat(tagService.getOwnedTag(10L, 1L)).isSameAs(tag);
+    }
+
+    @Test
+    void 회원_ID로_찾을_때도_없거나_남의_태그면_태그_없음으로_거절한다() {
+        when(tagRepository.findByIdAndMemberId(1L, 10L)).thenReturn(Optional.empty());
+
+        assertError(() -> tagService.getOwnedTag(10L, 1L), "TAG_NOT_FOUND");
+    }
+
     private void memberIsLocked() {
         when(memberRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(member));
     }

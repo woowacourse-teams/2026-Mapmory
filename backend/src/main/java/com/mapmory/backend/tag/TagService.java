@@ -77,9 +77,17 @@ public class TagService {
         return findOwnedTag(member, tagId);
     }
 
-    private Tag findOwnedTag(Member member, Long tagId) {
-        return tagRepository.findByIdAndMemberId(tagId, member.getId())
+    /**
+     * 회원 엔티티 없이 ID로 소유를 확인한다. 없거나 남의 태그면 {@code TAG_NOT_FOUND}다.
+     */
+    @Transactional(readOnly = true)
+    public Tag getOwnedTag(Long memberId, Long tagId) {
+        return tagRepository.findByIdAndMemberId(tagId, memberId)
                 .orElseThrow(() -> new BusinessException(TagErrorCode.TAG_NOT_FOUND));
+    }
+
+    private Tag findOwnedTag(Member member, Long tagId) {
+        return getOwnedTag(member.getId(), tagId);
     }
 
     // 회원 행이 없으면 ActiveMemberGuard와 같이 INACTIVE_MEMBER다. 활동 중인지는 여기서 보지 않는다(잠금만 담당).
