@@ -8,7 +8,7 @@ import static org.mockito.BDDMockito.willReturn;
 import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.common.exception.AcceptedLockConflictException;
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.travelrecord.api.ExpiringUrl;

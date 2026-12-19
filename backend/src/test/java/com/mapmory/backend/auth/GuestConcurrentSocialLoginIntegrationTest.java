@@ -10,7 +10,7 @@ import com.mapmory.backend.auth.application.model.LoginResult;
 import com.mapmory.backend.auth.application.model.SocialIdentity;
 import com.mapmory.backend.auth.application.model.SocialProvider;
 import com.mapmory.backend.auth.token.refresh.RefreshTokenService;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.member.application.MemberJoinService;

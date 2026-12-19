@@ -2,6 +2,7 @@ package com.mapmory.backend.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.support.MySqlTestContainerSupport;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;

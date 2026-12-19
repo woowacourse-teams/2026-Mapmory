@@ -28,7 +28,7 @@ import com.mapmory.backend.auth.token.jwt.JwtProvider;
 import com.mapmory.backend.auth.token.refresh.RefreshTokenRepository;
 import com.mapmory.backend.auth.token.refresh.RefreshTokenService;
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import org.junit.jupiter.api.Test;

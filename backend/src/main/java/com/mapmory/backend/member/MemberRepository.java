@@ -1,6 +1,7 @@
 package com.mapmory.backend.member;
 
 
+import com.mapmory.backend.member.api.AuthProvider;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.Collection;

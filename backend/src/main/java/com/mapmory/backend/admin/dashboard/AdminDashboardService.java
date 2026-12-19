@@ -7,7 +7,7 @@ import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse.TravelReco
 import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.time.ServiceTime;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;

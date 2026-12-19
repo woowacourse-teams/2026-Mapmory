@@ -1,4 +1,4 @@
-package com.mapmory.backend.member;
+package com.mapmory.backend.member.api;
 
 public enum AuthProvider {
     KAKAO,

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse.MemberStatistics;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import java.time.LocalDateTime;
