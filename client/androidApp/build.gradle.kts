@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import java.util.Properties
 
 plugins {
@@ -76,6 +77,19 @@ android {
                 value = debugApiBaseUrl,
             )
         }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            resValue(
+                type = "string",
+                name = "mapmory_api_base_url",
+                value = releaseApiBaseUrl,
+            )
+        }
         create("internal") {
             initWith(getByName("release"))
             applicationIdSuffix = ".internal"
@@ -83,14 +97,12 @@ android {
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.findByName("internal")
             resValue("string", "mapmory_api_base_url", debugApiBaseUrl)
-        }
-        release {
-            isMinifyEnabled = false
-            resValue(
-                type = "string",
-                name = "mapmory_api_base_url",
-                value = releaseApiBaseUrl,
-            )
+            // Google Services is disabled for internal, so there is no Firebase app ID for uploads.
+            if (pluginManager.hasPlugin("com.google.firebase.crashlytics")) {
+                configure<CrashlyticsExtension> {
+                    mappingFileUploadEnabled = false
+                }
+            }
         }
     }
 }

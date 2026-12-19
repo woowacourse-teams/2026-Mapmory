@@ -3,6 +3,8 @@ package com.mapmory.shared.data.remote
 import com.mapmory.shared.data.remote.model.ProblemFieldErrorDto
 import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.remoteFailureMessageResource
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
@@ -70,6 +72,28 @@ class ApiCallTest {
         val result = rawError.toRemoteFailure()
 
         assertIs<MapmoryConnectionException>(result)
+        assertEquals(ConnectionFailureKind.TIMEOUT, result.kind)
+        assertEquals(Res.string.network_timed_out, result.remoteFailureMessageResource())
+        assertSame(rawError, result.cause)
+    }
+
+    @Test
+    fun `원인 예외의 타입으로 DNS 오류를 분류한다`() {
+        val rawError = IllegalStateException("request failed", UnresolvedAddressException())
+
+        val result = assertIs<MapmoryConnectionException>(rawError.toRemoteFailure())
+
+        assertEquals(ConnectionFailureKind.UNAVAILABLE, result.kind)
+        assertEquals(Res.string.network_connection_failed, result.remoteFailureMessageResource())
+        assertSame(rawError, result.cause)
+    }
+
+    @Test
+    fun `메시지에 시간 초과 문구가 없어도 소켓 시간 초과를 분류한다`() {
+        val rawError = SocketTimeoutException("read failed")
+
+        val result = assertIs<MapmoryConnectionException>(rawError.toRemoteFailure())
+
         assertEquals(ConnectionFailureKind.TIMEOUT, result.kind)
         assertEquals(Res.string.network_timed_out, result.remoteFailureMessageResource())
         assertSame(rawError, result.cause)

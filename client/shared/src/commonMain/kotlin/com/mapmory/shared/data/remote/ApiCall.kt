@@ -1,6 +1,13 @@
 package com.mapmory.shared.data.remote
 
+import io.ktor.client.call.NoTransformationFoundException
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.serialization.JsonConvertException
+import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
 
 internal suspend inline fun <T> apiCall(
     crossinline block: suspend () -> T,
@@ -34,28 +41,33 @@ internal fun Throwable.toRemoteFailure(): Throwable {
 
     val causes = generateSequence(this) { error -> error.cause }
     val isNameResolutionFailure = causes.any { error ->
-        error::class.simpleName in NameResolutionExceptionNames ||
+        error is UnresolvedAddressException ||
+            error.platformNetworkFailure() == PlatformNetworkFailure.Dns ||
             error.message.containsAny(NameResolutionMessageFragments)
     }
     if (isNameResolutionFailure) {
         return MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, this)
     }
 
-    val isTimeout = generateSequence(this) { error -> error.cause }.any { error ->
-        error::class.simpleName in TimeoutExceptionNames ||
+    val isTimeout = causes.any { error ->
+        error is HttpRequestTimeoutException ||
+            error is ConnectTimeoutException ||
+            error is SocketTimeoutException ||
+            error.platformNetworkFailure() == PlatformNetworkFailure.Timeout ||
             error.message.containsAny(TimeoutMessageFragments)
     }
     if (isTimeout) {
         return MapmoryConnectionException(ConnectionFailureKind.TIMEOUT, this)
     }
 
-    val isConnectionFailure = generateSequence(this) { error -> error.cause }.any { error ->
-        error::class.simpleName in ConnectionExceptionNames ||
+    val isConnectionFailure = causes.any { error ->
+        error.platformNetworkFailure() == PlatformNetworkFailure.Connection ||
             error.message.containsAny(ConnectionMessageFragments)
     }
-    val isResponseParsingFailure = generateSequence(this) { error -> error.cause }.any { error ->
-        val name = error::class.simpleName.orEmpty()
-        name in ResponseParsingExceptionNames || name.endsWith("SerializationException")
+    val isResponseParsingFailure = causes.any { error ->
+        error is JsonConvertException ||
+            error is NoTransformationFoundException ||
+            error is SerializationException
     }
     return if (isConnectionFailure) {
         MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, this)
@@ -73,18 +85,10 @@ private fun String?.containsAny(fragments: Set<String>): Boolean {
     return fragments.any(normalized::contains)
 }
 
-private val NameResolutionExceptionNames = setOf("UnknownHostException", "UnresolvedAddressException")
-private val TimeoutExceptionNames = setOf(
-    "HttpRequestTimeoutException",
-    "ConnectTimeoutException",
-    "SocketTimeoutException",
-)
-private val ConnectionExceptionNames = setOf("ConnectException", "ConnectionRefusedException")
-private val ResponseParsingExceptionNames = setOf(
-    "JsonConvertException",
-    "JsonDecodingException",
-    "NoTransformationFoundException",
-)
+internal enum class PlatformNetworkFailure { Dns, Timeout, Connection }
+
+internal expect fun Throwable.platformNetworkFailure(): PlatformNetworkFailure?
+
 private val NameResolutionMessageFragments = setOf(
     "unable to resolve host",
     "no address associated with hostname",
