@@ -8,7 +8,7 @@ import java.util.Optional;
  * 다른 컨텍스트가 여행 기록을 읽는 창구. 읽기만 하고 엔티티 대신 값을 넘긴다(ADR 0017, ADR 0022 결정 5).
  *
  * <p>{@link #findOwned} 말고는 소유자를 확인하지 않는다. 부르는 쪽이 먼저 권한을 확인해야 한다
- * (그룹: 요청한 사람이 멤버이고, 기록이 이 그룹의 앨범에 담겨 있다). 그룹과 지도 요약({@link #countsByRegion})이 쓴다.
+ * (그룹: 요청한 사람이 멤버이고, 기록이 이 그룹의 앨범에 담겨 있다). 그룹, 지도 요약·통계({@link #countsByRegion}, {@link #countMedia})가 쓴다.
  *
  * <p>여러 기록을 받는 메서드는 없는(지워진) id를 오류 없이 결과에서 뺀다. 결과 순서는 정하지 않으므로 부르는 쪽이 id로 짝짓는다.
  * 쿼리 수는 id 수와 상관없이 일정하다(기록 한 번, 사진 한 번).
@@ -47,4 +47,9 @@ public interface TravelRecordQuery {
      * <p>tagId가 있으면 그 태그가 붙은 기록만 센다. 태그가 없거나 이 회원의 것이 아니면 {@code TAG_NOT_FOUND}다.
      */
     List<RegionRecordCount> countsByRegion(Long memberId, Long tagId);
+
+    /**
+     * 회원 기록에 달린 사진 수. 통계에서 쓴다.
+     */
+    long countMedia(Long memberId);
 }

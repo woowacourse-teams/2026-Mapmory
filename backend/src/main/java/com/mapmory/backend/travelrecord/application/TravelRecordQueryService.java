@@ -12,6 +12,7 @@ import com.mapmory.backend.travelrecord.domain.RecordMedia;
 import com.mapmory.backend.travelrecord.domain.RecordedPlace;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
+import com.mapmory.backend.travelrecord.infrastructure.RecordMediaCounter;
 import com.mapmory.backend.travelrecord.infrastructure.RegionRecordCounter;
 import java.util.Collection;
 import java.util.List;
@@ -35,13 +36,16 @@ public class TravelRecordQueryService implements TravelRecordQuery {
     private final TravelRecordRepository travelRecordRepository;
     private final RecordMediaUrlService recordMediaUrlService;
     private final RegionRecordCounter regionRecordCounter;
+    private final RecordMediaCounter recordMediaCounter;
 
     public TravelRecordQueryService(TravelRecordRepository travelRecordRepository,
                                     RecordMediaUrlService recordMediaUrlService,
-                                    RegionRecordCounter regionRecordCounter) {
+                                    RegionRecordCounter regionRecordCounter,
+                                    RecordMediaCounter recordMediaCounter) {
         this.travelRecordRepository = travelRecordRepository;
         this.recordMediaUrlService = recordMediaUrlService;
         this.regionRecordCounter = regionRecordCounter;
+        this.recordMediaCounter = recordMediaCounter;
     }
 
     @Override
@@ -58,6 +62,11 @@ public class TravelRecordQueryService implements TravelRecordQuery {
     @Override
     public List<RegionRecordCount> countsByRegion(Long memberId, Long tagId) {
         return regionRecordCounter.count(memberId, tagId);
+    }
+
+    @Override
+    public long countMedia(Long memberId) {
+        return recordMediaCounter.count(memberId);
     }
 
     @Override
