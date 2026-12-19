@@ -8,7 +8,7 @@ import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.time.ServiceTime;
 import com.mapmory.backend.member.api.AuthProvider;
-import com.mapmory.backend.member.MemberRepository;
+import com.mapmory.backend.member.api.MemberQuery;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -22,16 +22,16 @@ public class AdminDashboardService {
 
     private static final int DEFAULT_PERIOD_DAYS = 7;
 
-    private final MemberRepository memberRepository;
+    private final MemberQuery memberQuery;
     private final TravelRecordQuery travelRecordQuery;
     private final Clock clock;
 
     public AdminDashboardService(
-            MemberRepository memberRepository,
+            MemberQuery memberQuery,
             TravelRecordQuery travelRecordQuery,
             Clock clock
     ) {
-        this.memberRepository = memberRepository;
+        this.memberQuery = memberQuery;
         this.travelRecordQuery = travelRecordQuery;
         this.clock = clock;
     }
@@ -48,12 +48,12 @@ public class AdminDashboardService {
         return new AdminDashboardResponse(
                 new Period(from, to),
                 new MemberStatistics(
-                        memberRepository.countActive(),
-                        memberRepository.countActiveByProvider(AuthProvider.GUEST),
-                        memberRepository.countActiveByProvider(AuthProvider.KAKAO),
-                        memberRepository.countActiveByProvider(AuthProvider.GOOGLE),
-                        memberRepository.countActiveByProvider(AuthProvider.APPLE),
-                        memberRepository.countCreatedBetween(fromInclusive, toExclusive)
+                        memberQuery.countActive(),
+                        memberQuery.countActiveByProvider(AuthProvider.GUEST),
+                        memberQuery.countActiveByProvider(AuthProvider.KAKAO),
+                        memberQuery.countActiveByProvider(AuthProvider.GOOGLE),
+                        memberQuery.countActiveByProvider(AuthProvider.APPLE),
+                        memberQuery.countJoinedBetween(fromInclusive, toExclusive)
                 ),
                 new TravelRecordStatistics(
                         travelRecordQuery.countAll(),

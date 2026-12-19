@@ -8,7 +8,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -39,22 +38,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Query("select m from Member m where m.id = :id")
     Optional<Member> findByIdForShare(@Param("id") Long id);
 
-    @Query("""
-        SELECT m FROM Member m
-        WHERE (:provider IS NULL OR m.provider = :provider)
-          AND (
-              :keyword IS NULL
-              OR LOWER(m.memberName.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-              OR (:memberId IS NOT NULL AND m.id = :memberId)
-          )
-    """)
-    Page<Member> searchForAdmin(
-            @Param("provider") AuthProvider provider,
-            @Param("keyword") String keyword,
-            @Param("memberId") Long memberId,
-            Pageable pageable
-    );
-
     // 활동 중이 아닌 회원. Member#isActive와 같은 조건이다.
     @Query("select m.id from Member m where m.id in :ids and (m.withdrawnAt is not null or m.abandonedAt is not null)")
     Set<Long> findInactiveIdsAmong(@Param("ids") Collection<Long> ids);
@@ -74,19 +57,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     @Transactional
     @Query("UPDATE Member m SET m.purgedAt = :purgedAt WHERE m.id = :id")
     void markPurged(@Param("id") Long id, @Param("purgedAt") LocalDateTime purgedAt);
-
-    // 탈퇴하거나 버려져도 회원 행은 남으므로 활동 회원만 센다. (#550)
-    @Query("SELECT COUNT(m) FROM Member m WHERE m.withdrawnAt IS NULL AND m.abandonedAt IS NULL")
-    long countActive();
-
-    @Query("""
-            SELECT COUNT(m) FROM Member m
-            WHERE m.provider = :provider AND m.withdrawnAt IS NULL AND m.abandonedAt IS NULL
-            """)
-    long countActiveByProvider(@Param("provider") AuthProvider provider);
-
-    @Query("SELECT COUNT(m) FROM Member m WHERE m.createdAt >= :from AND m.createdAt < :to")
-    long countCreatedBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     boolean existsByProviderAndProviderId(AuthProvider provider, String providerId);
 }
