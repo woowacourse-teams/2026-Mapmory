@@ -1,4 +1,4 @@
-package com.mapmory.backend.member.event;
+package com.mapmory.backend.member.api;
 
 import java.time.LocalDateTime;
 

@@ -4,7 +4,7 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.member.event.MemberWithdrawn;
+import com.mapmory.backend.member.api.MemberWithdrawn;
 import com.mapmory.backend.member.exception.MemberErrorCode;
 import java.time.Clock;
 import java.time.LocalDateTime;
