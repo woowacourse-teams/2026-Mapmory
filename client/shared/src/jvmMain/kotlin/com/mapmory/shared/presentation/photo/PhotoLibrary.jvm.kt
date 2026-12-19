@@ -1,5 +1,8 @@
 package com.mapmory.shared.presentation.photo
 
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.platform_desktop_photo_picker
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
@@ -12,10 +15,13 @@ actual fun rememberPhotoLibraryActions(
     onLoadingProgressChanged: (PhotoLoadingProgress) -> Unit,
     onRecommendationLoadingChanged: (Boolean) -> Unit,
     onPermissionRequired: (PhotoLibraryPermissionIssue) -> Unit,
-): PhotoLibraryActions = remember(onMessage, onLoadingChanged, onLoadingProgressChanged) {
-    PhotoLibraryActions(
-        pickFromGallery = { onMessage("사진 선택은 Android와 iOS 앱에서 사용할 수 있어요.") },
-        recommendForLocation = { _, _ -> },
-        recommendationsAvailable = false,
-    )
+): PhotoLibraryActions {
+    val unavailableMessage = stringResource(Res.string.platform_desktop_photo_picker)
+    return remember(onMessage, onLoadingChanged, onLoadingProgressChanged, unavailableMessage) {
+        PhotoLibraryActions(
+            pickFromGallery = { onMessage(unavailableMessage) },
+            recommendForLocation = { _, _ -> },
+            recommendationsAvailable = false,
+        )
+    }
 }

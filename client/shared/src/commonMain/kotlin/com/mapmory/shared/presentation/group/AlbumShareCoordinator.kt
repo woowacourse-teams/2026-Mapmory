@@ -13,6 +13,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.group_share_storage_read
+import mapmoryclient.shared.generated.resources.group_share_storage_write
+import org.jetbrains.compose.resources.StringResource
 
 @Serializable
 enum class AlbumShareStatus { RUNNING, SUCCESS, FAILURE, UNKNOWN }
@@ -37,15 +41,15 @@ class AlbumShareCoordinator(
     private val mutex = Mutex()
     private var accountEpoch = 0L
     private val groupEpochs = mutableMapOf<Long, Long>()
-    private val mutableStorageError = MutableStateFlow<String?>(null)
-    val storageError = mutableStorageError.asStateFlow()
+    private val mutableStorageError = MutableStateFlow<StringResource?>(null)
+    internal val storageError = mutableStorageError.asStateFlow()
     private val mutableOperations = MutableStateFlow(
         try {
             store.read()?.let { Json.decodeFromString<List<AlbumShareOperation>>(it) }.orEmpty().map {
                 if (it.status == AlbumShareStatus.RUNNING) it.copy(status = AlbumShareStatus.UNKNOWN) else it
             }
         } catch (error: Exception) {
-            mutableStorageError.value = "이전 공유 상태를 읽지 못했어요. 앱을 다시 실행해 주세요."
+            mutableStorageError.value = Res.string.group_share_storage_read
             emptyList()
         },
     )
@@ -123,7 +127,7 @@ class AlbumShareCoordinator(
         mutableStorageError.value = null
         true
     } catch (error: Exception) {
-        mutableStorageError.value = "공유 상태를 저장하지 못했어요. 앱을 다시 실행해 주세요."
+        mutableStorageError.value = Res.string.group_share_storage_write
         false
     }
 }

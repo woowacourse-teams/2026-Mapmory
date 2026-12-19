@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">Kontolöschung konnte nicht bestätigt werden</string>
+    <string name="app_withdrawal_unconfirmed_message">Deine Anmeldung ist abgelaufen. Deshalb konnte die Kontolöschung nicht bestätigt werden. Melde dich im Gruppen-Tab erneut an, prüfe dein Konto und versuche die Löschung bei Bedarf erneut.</string>
+    <string name="app_finish_withdrawal">Schließe die Kontolöschung ab</string>
+    <string name="app_finish_signout">Schließe die Abmeldung ab</string>
+    <string name="app_withdrawal_interrupted">Die Kontolöschung wurde unterbrochen. Du kannst es erneut versuchen oder das Fenster schließen. Beim Schließen werden deine Anmeldedaten auf diesem Gerät gelöscht. Melde dich erneut an, um den Status zu prüfen.</string>
+    <string name="app_signout_interrupted">Die Anmeldedaten werden gelöscht und die Kontoseiten geschlossen. Versuche es erneut.</string>
+    <string name="app_retry_withdrawal">Kontolöschung erneut versuchen</string>
+    <string name="app_retry_signout">Abmeldung erneut versuchen</string>
+    <string name="app_withdrawal_busy">Konto wird gelöscht</string>
+    <string name="app_signout_busy">Du wirst abgemeldet</string>
+    <string name="app_checking_account">Dein Konto wird geprüft</string>
+    <string name="flow_update_entry">Änderungen speichern</string>
+    <string name="journal_saved_cover">Gespeichertes Reisefoto</string>
+    <string name="journal_saved_named">Dein Eintrag für %1$s wurde gespeichert.</string>
+    <string name="journal_saved">Eintrag gespeichert.</string>
+    <string name="journal_saved_count">Fotos: %1$s</string>
+    <string name="journal_view_saved">Ansehen</string>
+    <string name="journal_skeleton_photo_caption">Fotos von dieser Reise</string>
+    <string name="journal_skeleton_photo_count">Fotos: %1$s</string>
+</resources>

@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mapmory.shared.app.AppContainer
@@ -13,6 +12,10 @@ import com.mapmory.shared.data.auth.MemberProvider
 import com.mapmory.shared.navigation.MapmoryBackHandlerRegistry
 import com.mapmory.shared.presentation.auth.SocialLoginPanel
 import com.mapmory.shared.presentation.triprecord.screen.*
+import kotlinx.coroutines.flow.first
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun GroupAccountRoute(
@@ -36,11 +39,11 @@ internal fun GroupAccountRoute(
     var busy by remember { mutableStateOf(false) }
     var retry by remember { mutableStateOf(0) }
     var restoring by remember { mutableStateOf(account?.member == null) }
-    var restoreError by remember { mutableStateOf<String?>(null) }
+    var restoreError by remember { mutableStateOf<StringResource?>(null) }
     val invitationInbox = LocalGroupInvitationInbox.current
     val invitationUrl = invitationInbox?.pendingUrl
     var invitationPreview by remember(invitationUrl) { mutableStateOf<com.mapmory.shared.domain.group.GroupInvitationPreview?>(null) }
-    var invitationError by remember(invitationUrl) { mutableStateOf<String?>(null) }
+    var invitationError by remember(invitationUrl) { mutableStateOf<StringResource?>(null) }
     var invitationLoading by remember(invitationUrl) { mutableStateOf(false) }
     var invitationCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     LaunchedEffect(invitationUrl, restoring, account?.generation, retry) {
@@ -54,8 +57,8 @@ internal fun GroupAccountRoute(
         try {
             repository.previewInvitation(token).onSuccess { invitationPreview = it }.onFailure {
                 invitationError = if ((it as? com.mapmory.shared.data.remote.MapmoryApiException)?.code == "INVITATION_NOT_FOUND")
-                    "초대가 없거나 만료됐어요. 새 초대를 요청해 주세요."
-                else "초대 정보를 불러오지 못했어요. 다시 시도해 주세요."
+                    Res.string.group_invitation_missing
+                else Res.string.group_invitation_load_error
             }
         } finally { invitationLoading = false }
     }
@@ -66,7 +69,7 @@ internal fun GroupAccountRoute(
         val member = result?.getOrNull()
         restoring = false
         if (member == null) {
-            if (account?.pendingLogin != true) restoreError = "계정 정보를 불러오지 못했어요. 연결 상태를 확인한 뒤 화면을 다시 열어 주세요."
+            if (account?.pendingLogin != true) restoreError = Res.string.group_account_load_error
             return@LaunchedEffect
         }
     }
@@ -81,44 +84,44 @@ internal fun GroupAccountRoute(
                     modifier = Modifier.weight(1f),
                 )
                 account?.recoveryRequired == true -> Column(Modifier.weight(1f).fillMaxWidth().padding(20.dp)) {
-                    Text("그룹 연결을 복구해 주세요", style = MaterialTheme.typography.headlineMedium)
-                    Text("현재 계정을 다시 인증하면 그룹을 계속 이용할 수 있어요.")
+                    Text(stringResource(Res.string.group_account_reconnect_title), style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(Res.string.group_account_reconnect_help))
                     TextButton(
                         onClick = { container.accountLoginController?.requestRecoveryPrompt() },
                         enabled = container.accountLoginController != null,
-                    ) { Text("계정 복구") }
+                    ) { Text(stringResource(Res.string.group_account_recover)) }
                 }
                 restoreError != null || needsLogin -> Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                    Text("그룹", style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(Res.string.group_title), style = MaterialTheme.typography.headlineMedium)
                     invitationInbox?.pendingUrl?.let { url ->
                         invitationPreview?.let { preview ->
-                            Text("${preview.groupName} 그룹에 초대됐어요.", style = MaterialTheme.typography.titleMedium)
-                            Text("멤버 ${preview.memberCount}명 / 최대 30명")
+                            Text(stringResource(Res.string.group_invitation_received, preview.groupName), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(Res.string.group_member_limit, preview.memberCount))
                         }
                         if (invitationLoading) CircularProgressIndicator()
                         invitationError?.let { message ->
-                            Text(message)
-                            TextButton(onClick = { retry++ }) { Text("초대 다시 확인") }
+                            Text(stringResource(message))
+                            TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.group_invitation_check_again)) }
                         }
-                        Text("로그인 후 이 초대에 참여할 수 있어요.")
-                        TextButton(onClick = { invitationInbox.dismiss(url) }) { Text("초대 닫기") }
+                        Text(stringResource(Res.string.group_account_sign_in_to_join))
+                        TextButton(onClick = { invitationInbox.dismiss(url) }) { Text(stringResource(Res.string.group_invitation_dismiss)) }
                     }
                     if (invitationInbox != null && invitationUrl == null) {
                         OutlinedTextField(
                             value = invitationCode,
                             onValueChange = { value -> invitationCode = value.filter { it.isLetterOrDigit() && it.code < 128 }.take(6).uppercase() },
-                            label = { Text("6자리 초대 코드") },
-                            supportingText = { Text("받은 코드를 입력하거나 길게 눌러 붙여넣어 주세요.") },
+                            label = { Text(stringResource(Res.string.group_invitation_six_digit_code)) },
+                            supportingText = { Text(stringResource(Res.string.group_invitation_paste_hint)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         TextButton(onClick = {
                             invitationInbox.receive("https://map-mory.com/invite/$invitationCode")
                             invitationCode = ""
-                        }, enabled = invitationCode.length == 6) { Text("초대 확인") }
+                        }, enabled = invitationCode.length == 6) { Text(stringResource(Res.string.group_invitation_check)) }
                     }
                     notificationLoginMessage?.let { Text(it, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp)) }
-                    restoreError?.let { Text(it) }
+                    restoreError?.let { Text(stringResource(it)) }
                     SocialLoginPanel(session, container.accountLoginController)
                 }
                 container.groupRepository != null -> key(account?.generation) {
@@ -141,7 +144,7 @@ internal fun GroupAccountRoute(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                else -> Box(Modifier.weight(1f).padding(24.dp)) { Text("그룹 서버 연결을 사용할 수 없어요.") }
+                else -> Box(Modifier.weight(1f).padding(24.dp)) { Text(stringResource(Res.string.group_server_unavailable)) }
             }
             if (!photoVisible) TripBottomBar(selected = TripBottomTab.GROUP, onMapClick = onMapClick,
                 onRecordClick = onRecordClick, onProfileClick = onProfileClick,

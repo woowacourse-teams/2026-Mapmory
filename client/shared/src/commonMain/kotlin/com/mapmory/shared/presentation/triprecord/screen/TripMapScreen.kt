@@ -69,6 +69,8 @@ import com.mapmory.shared.presentation.map.viewmodel.MapPlaceSearchState
 import com.mapmory.shared.preview.PreviewSurface
 import com.mapmory.shared.preview.previewVisitedRegions
 import kotlin.math.roundToInt
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TripMapScreen(
@@ -159,10 +161,10 @@ fun TripMapScreen(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = onCurrentLocationClick) {
-                                Text("다시 시도", color = TripRecordPalette.current.primary)
+                                Text(stringResource(Res.string.common_retry), color = TripRecordPalette.current.primary)
                             }
                             TextButton(onClick = onCreateClick) {
-                                Text("장소 직접 선택", color = TripRecordPalette.current.secondaryText)
+                                Text(stringResource(Res.string.map_pick_place), color = TripRecordPalette.current.secondaryText)
                             }
                         }
                     }
@@ -181,7 +183,7 @@ fun TripMapScreen(
                             MapmoryBackButton(
                                 onClick = onMapDetailBackClick,
                                 color = TripRecordPalette.current.headingText,
-                                label = "$mapDetailTitle 지도에서 뒤로가기",
+                                label = stringResource(Res.string.map_back_from, mapDetailTitle),
                                 modifier = Modifier.size(34.dp),
                             )
                             Spacer(Modifier.width(8.dp))
@@ -201,7 +203,7 @@ fun TripMapScreen(
                     )
                     if (mapScope == MapScope.KOREA) {
                         TripTagChip(
-                            text = if (showRegionLabels) "지역명 숨기기" else "지역명 표시",
+                            text = if (showRegionLabels) stringResource(Res.string.map_hide_labels) else stringResource(Res.string.map_show_labels),
                             selected = showRegionLabels,
                             onClick = onRegionLabelsToggle,
                         )
@@ -235,6 +237,8 @@ private fun MapPlaceSearchField(
     modifier: Modifier = Modifier,
 ) {
     val palette = TripRecordPalette.current
+    val searchLabel = stringResource(Res.string.map_search_label)
+    val clearSearch = stringResource(Res.string.map_clear_search)
     Row(
         modifier = modifier
             .height(48.dp)
@@ -263,7 +267,7 @@ private fun MapPlaceSearchField(
         ) {
             if (state.query.isBlank()) {
                 Text(
-                    text = "장소 검색",
+                    text = searchLabel,
                     color = palette.secondaryText,
                     fontSize = 12.sp,
                     maxLines = 1,
@@ -283,7 +287,7 @@ private fun MapPlaceSearchField(
                 keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "장소 검색" },
+                    .semantics { contentDescription = searchLabel },
             )
         }
         when {
@@ -296,8 +300,8 @@ private fun MapPlaceSearchField(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = "검색어 지우기") { onQueryChange("") }
-                    .semantics { contentDescription = "검색어 지우기" },
+                    .clickable(role = Role.Button, onClickLabel = clearSearch) { onQueryChange("") }
+                    .semantics { contentDescription = clearSearch },
                 contentAlignment = Alignment.Center,
             ) {
                 Text("×", color = palette.secondaryText, fontSize = 20.sp)
@@ -333,7 +337,7 @@ private fun MapPlaceSearchResults(
             ) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = palette.primary, strokeWidth = 2.dp)
                 Text(
-                    text = if (state.isSelecting) "지역 정보를 확인하고 있어요." else "장소를 찾고 있어요.",
+                    text = if (state.isSelecting) stringResource(Res.string.map_checking_region) else stringResource(Res.string.map_searching),
                     color = palette.secondaryText,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 9.dp),
@@ -346,7 +350,7 @@ private fun MapPlaceSearchResults(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             state.results.isEmpty() && state.hasSearched -> Text(
-                text = "장소 검색 결과가 없어요.",
+                text = stringResource(Res.string.map_no_matches),
                 color = palette.secondaryText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp),
@@ -432,6 +436,7 @@ private fun CurrentLocationMapButton(
 ) {
     val palette = TripRecordPalette.current
     val iconColor = palette.bodyText
+    val locationLabel = stringResource(if (isLoading) Res.string.map_locating else Res.string.map_show_current_location)
     Box(
         modifier = modifier
             .padding(end = 28.dp, bottom = 89.dp)
@@ -439,7 +444,7 @@ private fun CurrentLocationMapButton(
             .clip(CircleShape)
             .clickable(enabled = !isLoading, role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = if (isLoading) "현재 위치 확인 중" else "현재 위치 표시"
+                contentDescription = locationLabel
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -542,13 +547,13 @@ private fun MapScopeToggle(
         )
         Row(Modifier.fillMaxSize().selectableGroup()) {
             MapScopeChip(
-                label = "⌖ 대한민국",
+                label = stringResource(Res.string.map_scope_korea),
                 selected = selected == MapScope.KOREA,
                 onClick = { if (selected != MapScope.KOREA) onSelected(MapScope.KOREA) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             MapScopeChip(
-                label = "◎ 전세계",
+                label = stringResource(Res.string.map_scope_world),
                 selected = selected == MapScope.WORLD,
                 onClick = { if (selected != MapScope.WORLD) onSelected(MapScope.WORLD) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -593,8 +598,8 @@ private fun MapSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val title = when (mapScope) {
-        MapScope.WORLD -> "나의 세계 지도"
-        MapScope.KOREA -> "나의 ${mapDetailTitle ?: "대한민국"} 지도"
+        MapScope.WORLD -> stringResource(Res.string.map_my_world)
+        MapScope.KOREA -> stringResource(Res.string.map_my_region, mapDetailTitle ?: stringResource(Res.string.map_south_korea))
     }
     val total = mapDetailTotal ?: when (mapScope) {
         MapScope.WORLD -> 195
@@ -654,7 +659,7 @@ private fun MapSummaryCard(
                 }
             }
             Text(
-                text = "$completionPercent% 채움",
+                text = stringResource(Res.string.map_completion, completionPercent),
                 color = TripMapPalette.current.dashboardBadgeText,
                 fontSize = 10.sp,
                 modifier = Modifier
@@ -713,7 +718,7 @@ private fun TripMapDetailScreenPreview() {
 @Composable
 private fun MapScopeChipPreview() {
     MapScopeChip(
-        label = "대한민국",
+        label = stringResource(Res.string.map_south_korea),
         selected = true,
         onClick = {},
     )

@@ -1,0 +1,29 @@
+<resources>
+    <string name="detail_back_to_list">返回列表</string>
+    <string name="detail_delete_title">删除旅行游记</string>
+    <string name="detail_delete_description">已删除的游记无法恢复。</string>
+    <string name="detail_share_preview">预览分享的旅行游记</string>
+    <string name="detail_expand_cover">放大 %1$s 封面照片</string>
+    <string name="detail_daily_note">当天的笔记</string>
+    <string name="detail_record_photo_count">%1$s 张</string>
+    <string name="detail_notes">游记笔记</string>
+    <string name="detail_chronology">游记时间线</string>
+    <string name="detail_view_by_year">按年份查看</string>
+    <string name="detail_year">%1$s 年</string>
+    <string name="detail_group_photo_count">%1$s 张</string>
+    <string name="detail_expand_group_photo">放大 %1$s 的旅行照片</string>
+    <string name="detail_expand_photo">放大 %1$s 的旅行照片</string>
+    <string name="detail_album_title">%1$s相册</string>
+    <string name="detail_travel">旅行</string>
+    <string name="detail_album_description">按日期整理的旅行照片。</string>
+    <string name="detail_album_empty">此游记尚未添加照片。</string>
+    <string name="detail_back_to_album">返回相册</string>
+    <string name="detail_enlarged_photo">%1$s 的第 %2$s 张放大照片</string>
+    <string name="detail_more">更多选项</string>
+    <string name="detail_edit">编辑游记</string>
+    <string name="detail_delete">删除游记</string>
+    <string name="detail_location_date_photo_count">%1$s · %2$s · %3$s 张照片</string>
+    <string name="detail_all_years">全部</string>
+    <string name="detail_date_unknown">日期未知</string>
+    <string name="editor_suggestion_limit">此页面最多可选择 %1$s 张照片。</string>
+</resources>

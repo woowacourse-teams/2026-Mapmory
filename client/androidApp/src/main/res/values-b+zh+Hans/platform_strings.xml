@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_apple_ios_only">可在 iOS 上使用 Apple 登录。</string>
+    <string name="platform_auth_google_not_ready">Google 登录正在配置中。</string>
+    <string name="platform_auth_google_retry">Google 登录失败，请重试。</string>
+    <string name="platform_auth_kakao_missing_id">无法获取 Kakao ID 令牌，请检查应用的 OpenID Connect 设置。</string>
+    <string name="platform_auth_kakao_not_ready">Kakao 登录正在配置中。</string>
+    <string name="platform_auth_kakao_retry">Kakao 登录失败，请重试。</string>
+    <string name="platform_back_press_to_exit">再次按返回键退出应用。</string>
+    <string name="platform_notification_app_update_body">新版本已推出。</string>
+    <string name="platform_notification_app_update_channel">应用更新</string>
+    <string name="platform_notification_app_update_title">Mapmory 更新</string>
+    <string name="platform_notification_trip_record_body">查看已保存的旅行记录。</string>
+    <string name="platform_notification_trip_record_channel">旅行记录完成</string>
+    <string name="platform_notification_trip_video_body">查看你的旅行视频。</string>
+    <string name="platform_notification_trip_video_complete">视频制作完成</string>
+    <string name="platform_photo_upload_complete">照片上传完成</string>
+    <string name="platform_photo_upload_progress">正在上传 %1$s%%</string>
+    <string name="platform_photo_upload_record_in_progress">正在上传旅行记录</string>
+    <string name="platform_photo_upload_record_saved">已保存 %1$s 的记录</string>
+    <string name="platform_photo_upload_title">上传照片</string>
+</resources>

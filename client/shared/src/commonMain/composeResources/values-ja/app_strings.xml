@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">アカウントの削除結果を確認できませんでした</string>
+    <string name="app_withdrawal_unconfirmed_message">ログイン情報の有効期限が切れたため、アカウントの削除結果を確認できません。グループタブから再ログインしてアカウントを確認し、必要に応じて削除をやり直してください。</string>
+    <string name="app_finish_withdrawal">アカウントの削除を完了してください</string>
+    <string name="app_finish_signout">ログアウトを完了してください</string>
+    <string name="app_withdrawal_interrupted">アカウントの削除が中断されました。再試行するか閉じることができます。閉じると端末のログイン情報が消去されます。削除結果は再ログインして確認してください。</string>
+    <string name="app_signout_interrupted">ログイン情報とアカウント画面を整理しています。もう一度お試しください。</string>
+    <string name="app_retry_withdrawal">アカウントの削除を再試行</string>
+    <string name="app_retry_signout">ログアウトを再試行</string>
+    <string name="app_withdrawal_busy">アカウントを削除しています</string>
+    <string name="app_signout_busy">ログアウトしています</string>
+    <string name="app_checking_account">アカウントを確認しています</string>
+    <string name="flow_update_entry">変更を保存</string>
+    <string name="journal_saved_cover">保存した旅行写真</string>
+    <string name="journal_saved_named">%1$s の日記を保存しました。</string>
+    <string name="journal_saved">日記を保存しました。</string>
+    <string name="journal_saved_count">写真 %1$s 枚</string>
+    <string name="journal_view_saved">見る</string>
+    <string name="journal_skeleton_photo_caption">旅で撮った写真</string>
+    <string name="journal_skeleton_photo_count">%1$s 枚</string>
+</resources>

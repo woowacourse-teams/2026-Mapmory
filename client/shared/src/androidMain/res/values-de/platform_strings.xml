@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_account_remove_failed">Die Daten des aktuellen Kontos konnten nicht gelöscht werden.</string>
+    <string name="platform_auth_account_save_failed">Die Daten des aktuellen Kontos konnten nicht gespeichert werden.</string>
+    <string name="platform_auth_link_save_failed">Der Verknüpfungsstatus des Kontos konnte nicht gespeichert werden.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">Die wiederhergestellten Anmeldedaten konnten nicht gespeichert werden.</string>
+    <string name="platform_auth_recovery_subject_save_failed">Die für die Wiederherstellung erforderlichen Kontodaten konnten nicht gespeichert werden.</string>
+    <string name="platform_auth_stored_read_failed">Die gespeicherten Anmeldedaten konnten nicht gelesen werden.</string>
+    <string name="platform_auth_token_remove_failed">Das Authentifizierungstoken konnte nicht gelöscht werden.</string>
+    <string name="platform_auth_token_save_failed">Das Authentifizierungstoken konnte nicht gespeichert werden.</string>
+    <string name="platform_location_android_slow">Die Standortermittlung dauert länger als erwartet. In Innenräumen kann das GPS-Signal schwach und die Netzwerkortung nicht verfügbar sein. Prüfe die Verbindung und die Standortdienste oder suche nach einem Ort.</string>
+    <string name="platform_location_app_settings_failed">Die App-Einstellungen konnten nicht geöffnet werden. Erlaube Mapmory in den Geräteeinstellungen den Standortzugriff.</string>
+    <string name="platform_location_emulator_setup_or_search">Lege im Emulator einen simulierten Standort fest und versuche es erneut. Du kannst auch nach einem Ort suchen.</string>
+    <string name="platform_location_emulator_setup_required">Lege im Emulator einen simulierten Standort fest und versuche es erneut. Wenn das nicht möglich ist, suche nach einem Ort.</string>
+    <string name="platform_location_permission_needed">Der Standortzugriff ist erforderlich. Erlaube den Zugriff oder suche nach einem Ort.</string>
+    <string name="platform_location_permission_revoked">Der Standortzugriff wurde entzogen. Erteile ihn erneut oder suche nach einem Ort.</string>
+    <string name="platform_location_permission_to_view">Erlaube den Standortzugriff, um deinen aktuellen Standort zu sehen, oder suche nach einem Ort.</string>
+    <string name="platform_location_provider_unavailable">Dein Gerät kann den Standort nicht ermitteln. Aktiviere die Standortdienste oder suche nach einem Ort.</string>
+    <string name="platform_location_service_check">Dein Standort konnte nicht ermittelt werden. Prüfe die Standortdienste oder suche nach einem Ort.</string>
+    <string name="platform_location_services_off">Die Standortdienste sind ausgeschaltet</string>
+    <string name="platform_location_services_off_message">Aktiviere die Standortdienste und tippe erneut auf die Schaltfläche für den aktuellen Standort.</string>
+    <string name="platform_location_settings_failed">Die Standorteinstellungen konnten nicht geöffnet werden. Aktiviere den Standort in den Schnelleinstellungen.</string>
+    <string name="platform_location_settings_open">Standorteinstellungen öffnen</string>
+    <string name="platform_location_signal_or_network">Dein Standort konnte nicht ermittelt werden. Das GPS-Signal oder die Netzwerkverbindung ist möglicherweise instabil. Prüfe beides und versuche es erneut.</string>
+    <string name="platform_location_unavailable">Dein aktueller Standort konnte nicht ermittelt werden. Prüfe die Standortdienste und Berechtigungen oder suche nach einem Ort.</string>
+    <string name="platform_notification_trip_video_channel">Reisevideos</string>
+    <string name="platform_notification_trip_video_creating">Dein Reisevideo wird erstellt</string>
+    <string name="platform_notification_trip_video_creating_body">Das Video wird auch nach dem Schließen der App weiter erstellt.</string>
+    <string name="platform_notification_trip_video_ready">Dein Reisevideo ist fertig</string>
+    <string name="platform_notification_trip_video_ready_body">Sieh es dir in der App an, speichere es oder teile es.</string>
+    <string name="platform_photo_file_open_failed">Die Fotodatei konnte nicht geöffnet werden.</string>
+    <string name="platform_photo_recommendations_failed">Die Fotovorschläge konnten nicht geladen werden. Versuche es gleich erneut.</string>
+    <string name="platform_photo_save_permission">Erlaube den Zugriff, um Fotos zu speichern.</string>
+    <string name="platform_photo_selection_read_failed">Die ausgewählten Fotos konnten nicht gelesen werden.</string>
+    <string name="platform_photo_storage_setup_failed">Der Speicherort für das Foto konnte nicht vorbereitet werden.</string>
+    <string name="platform_share_image_failed">Das Bild zum Teilen konnte nicht erstellt werden.</string>
+    <string name="platform_share_invitation_link">Einladungslink für die Gruppe teilen</string>
+    <string name="platform_share_record_title">Reiseeintrag teilen</string>
+    <string name="platform_video_download_empty">Das heruntergeladene Video ist leer. Versuche es erneut.</string>
+    <string name="platform_video_download_failed">Das Video konnte nicht heruntergeladen werden. Versuche es erneut.</string>
+    <string name="platform_video_download_insecure">Der Link zum Herunterladen des Videos ist unsicher.</string>
+    <string name="platform_video_download_missing">Das heruntergeladene Video wurde nicht gefunden. Lade es erneut herunter.</string>
+    <string name="platform_video_file_open_failed">Die Videodatei konnte nicht geöffnet werden.</string>
+    <string name="platform_video_save_permission">Erlaube den Zugriff, um Videos zu speichern.</string>
+    <string name="platform_video_share_title">Reisevideo teilen</string>
+    <string name="platform_video_storage_setup_failed_android">Der Speicherort für das Video konnte nicht vorbereitet werden.</string>
+</resources>

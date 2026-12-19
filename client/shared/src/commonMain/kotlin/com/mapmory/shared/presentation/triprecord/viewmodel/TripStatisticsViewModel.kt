@@ -9,6 +9,8 @@ import com.mapmory.shared.logging.mapmoryDebugLog
 import com.mapmory.shared.presentation.triprecord.state.TopLocationUiModel
 import com.mapmory.shared.presentation.triprecord.state.TripStatisticsUiModel
 import com.mapmory.shared.presentation.triprecord.state.TripStatisticsUiState
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.stats_load_error
 
 /** 전용 여행 통계 API 응답을 화면 상태로 변환한다. */
 class TripStatisticsViewModel(
@@ -62,7 +64,7 @@ class TripStatisticsViewModel(
                 "refresh failed, retained=$canRetainVisibleStatistics: ${error::class.simpleName}",
             )
             if (!canRetainVisibleStatistics) {
-                uiState = TripStatisticsUiState.Error(StatisticsLoadErrorMessage)
+                uiState = TripStatisticsUiState.Error(Res.string.stats_load_error)
             }
             return
         }
@@ -78,7 +80,7 @@ class TripStatisticsViewModel(
 private fun com.mapmory.shared.domain.model.TripStatistics.toUiState() =
     TripStatisticsUiState.Success(
         TripStatisticsUiModel(
-            travelerName = DefaultTravelerName,
+            travelerName = null,
             recordCount = recordCount.toUiCount(),
             photoCount = mediaCount.toUiCount(),
             worldVisitedCount = visitedCountryCount.toUiCount(),
@@ -95,7 +97,5 @@ private fun com.mapmory.shared.domain.model.TripStatistics.toUiState() =
 
 private fun Long.toUiCount(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
-private const val DefaultTravelerName = "여행자"
 private const val StatisticsLogTag = "MapmoryStatistics"
-private const val StatisticsLoadErrorMessage = "여행 통계를 불러오지 못했습니다."
 private const val InitialDataRevision = 0L

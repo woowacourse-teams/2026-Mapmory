@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">无法确认账号注销结果</string>
+    <string name="app_withdrawal_unconfirmed_message">登录信息已过期，无法确认账号是否已注销。请在群组页面重新登录以检查账号，必要时重新注销。</string>
+    <string name="app_finish_withdrawal">请完成账号注销</string>
+    <string name="app_finish_signout">请完成退出登录</string>
+    <string name="app_withdrawal_interrupted">账号注销已中断。你可以重试或关闭。关闭后会清除设备上的登录信息。请重新登录确认注销结果。</string>
+    <string name="app_signout_interrupted">正在清除登录信息并关闭账号页面，请重试。</string>
+    <string name="app_retry_withdrawal">重试注销账号</string>
+    <string name="app_retry_signout">重试退出登录</string>
+    <string name="app_withdrawal_busy">正在注销账号</string>
+    <string name="app_signout_busy">正在退出登录</string>
+    <string name="app_checking_account">正在检查账号</string>
+    <string name="flow_update_entry">保存修改</string>
+    <string name="journal_saved_cover">已保存的旅行照片</string>
+    <string name="journal_saved_named">已保存 %1$s 的游记。</string>
+    <string name="journal_saved">游记已保存。</string>
+    <string name="journal_saved_count">%1$s 张照片</string>
+    <string name="journal_view_saved">查看</string>
+    <string name="journal_skeleton_photo_caption">这次旅行的照片</string>
+    <string name="journal_skeleton_photo_count">%1$s 张</string>
+</resources>

@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.app
 
+import com.mapmory.shared.localization.localizedPlatformString
 import platform.UserNotifications.*
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationState.UIApplicationStateBackground
@@ -25,7 +26,7 @@ class IosBackgroundSaveExecution(namespace: String) : BackgroundSaveExecution {
         lastNotificationBucket = bucket
         val content = UNMutableNotificationContent().apply {
             setTitle(save.title)
-            setBody("${save.progressPercent}% 업로드 중")
+            setBody(localizedPlatformString("photo_upload_progress", save.progressPercent.toString()))
         }
         UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(
             UNNotificationRequest.requestWithIdentifier("record-progress", content, null),
@@ -51,8 +52,8 @@ class IosBackgroundSaveExecution(namespace: String) : BackgroundSaveExecution {
         ) return
         val content = UNMutableNotificationContent().apply {
             setUserInfo(mapOf("type" to "PHOTO_RECORD_COMPLETED", "recordId" to recordId.toString()))
-            setTitle("사진 업로드 완료")
-            setBody("${save.locationName} 기록이 저장됐어요")
+            setTitle(localizedPlatformString("photo_upload_complete"))
+            setBody(localizedPlatformString("photo_upload_record_saved", save.locationName))
             setSound(UNNotificationSound.defaultSound())
         }
         UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(

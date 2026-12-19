@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.localization.localizedPlatformString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import platform.UserNotifications.UNAuthorizationOptionAlert
@@ -46,8 +47,8 @@ private class IosTripTimelineVideoNotifier : TripTimelineVideoNotifier {
         if (!isTravelVideoCompletionNotificationEnabled()) return
         clearProgress(jobId)
         val content = UNMutableNotificationContent().apply {
-            setTitle("여행 영상 생성 중")
-            setBody("앱 화면을 닫아도 생성은 계속돼요. 앱을 다시 열면 완료 여부를 확인해요.")
+            setTitle(localizedPlatformString("notification_trip_video_creating"))
+            setBody(localizedPlatformString("notification_trip_video_creating_check_body"))
         }
         center.addNotificationRequest(
             UNNotificationRequest.requestWithIdentifier(progressIdentifier(jobId), content, null),
@@ -74,8 +75,8 @@ private class IosTripTimelineVideoNotifier : TripTimelineVideoNotifier {
                 clearProgress(jobId)
                 val content = UNMutableNotificationContent().apply {
                     setUserInfo(mapOf("type" to "VIDEO_COMPLETED", "jobId" to jobId.toString()))
-                    setTitle("여행 영상이 준비됐어요")
-                    setBody("앱에서 미리 보고 저장하거나 공유해 보세요.")
+                    setTitle(localizedPlatformString("notification_trip_video_ready"))
+                    setBody(localizedPlatformString("notification_trip_video_ready_body"))
                     setSound(platform.UserNotifications.UNNotificationSound.defaultSound())
                 }
                 center.addNotificationRequest(

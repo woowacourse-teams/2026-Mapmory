@@ -16,20 +16,28 @@ internal suspend inline fun <T> apiCall(
 } catch (error: CancellationException) {
     throw error
 } catch (error: Exception) {
-    Result.failure(error.toUserFriendlyRemoteFailure())
+    Result.failure(error.toRemoteFailure())
+}
+
+internal enum class ConnectionFailureKind {
+    UNAVAILABLE,
+    TIMEOUT,
 }
 
 internal class MapmoryConnectionException(
-    message: String,
+    val kind: ConnectionFailureKind,
     cause: Throwable,
-) : IllegalStateException(message, cause)
+) : IllegalStateException(null, cause)
 
 internal class MapmoryRemoteRequestException(
     cause: Throwable,
-) : IllegalStateException(RemoteRequestFailureMessage, cause)
+) : IllegalStateException(null, cause)
 
-internal fun Throwable.toUserFriendlyRemoteFailure(): Throwable {
-    if (this is MapmoryApiException || this is MapmoryConnectionException) return this
+internal fun Throwable.toRemoteFailure(): Throwable {
+    if (this is CancellationException) throw this
+    if (this is MapmoryApiException || this is MapmoryConnectionException || this is MapmoryRemoteRequestException) {
+        return this
+    }
 
     val causes = generateSequence(this) { error -> error.cause }
     val isNameResolutionFailure = causes.any { error ->
@@ -38,7 +46,7 @@ internal fun Throwable.toUserFriendlyRemoteFailure(): Throwable {
             error.message.containsAny(NameResolutionMessageFragments)
     }
     if (isNameResolutionFailure) {
-        return MapmoryConnectionException(ServerConnectionFailureMessage, this)
+        return MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, this)
     }
 
     val isTimeout = causes.any { error ->
@@ -49,7 +57,7 @@ internal fun Throwable.toUserFriendlyRemoteFailure(): Throwable {
             error.message.containsAny(TimeoutMessageFragments)
     }
     if (isTimeout) {
-        return MapmoryConnectionException(ServerTimeoutMessage, this)
+        return MapmoryConnectionException(ConnectionFailureKind.TIMEOUT, this)
     }
 
     val isConnectionFailure = causes.any { error ->
@@ -62,7 +70,7 @@ internal fun Throwable.toUserFriendlyRemoteFailure(): Throwable {
             error is SerializationException
     }
     return if (isConnectionFailure) {
-        MapmoryConnectionException(ServerConnectionFailureMessage, this)
+        MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, this)
     } else if (isResponseParsingFailure) {
         MapmoryRemoteRequestException(this)
     } else if (this is IllegalArgumentException || this is MissingAccessTokenException) {
@@ -87,16 +95,11 @@ private val NameResolutionMessageFragments = setOf(
     "could not resolve host",
     "nodename nor servname provided",
 )
-private val TimeoutMessageFragments = setOf("timed out", "timeout")
+private val TimeoutMessageFragments = setOf("timed out", "timeout", "nsurlerrordomain code=-1001")
 private val ConnectionMessageFragments = setOf(
     "failed to connect",
     "connection refused",
     "network is unreachable",
+    "internet connection appears to be offline",
+    "nsurlerrordomain code=-1009",
 )
-
-private const val ServerConnectionFailureMessage =
-    "서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 잠시 후 다시 시도해 주세요."
-private const val ServerTimeoutMessage =
-    "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요."
-private const val RemoteRequestFailureMessage =
-    "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."

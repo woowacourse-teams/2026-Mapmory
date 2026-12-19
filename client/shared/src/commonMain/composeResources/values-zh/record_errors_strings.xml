@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">无法刷新列表。</string>
+    <string name="journal_error_collection_load">无法按目的地加载游记。</string>
+    <string name="journal_error_region_photos_load">无法加载此地区的照片。</string>
+    <string name="journal_error_more_entries">无法加载更多游记。</string>
+    <string name="journal_error_delete">无法删除旅行游记。</string>
+    <string name="journal_error_tags_load">无法加载标签。</string>
+    <string name="journal_error_place_search_unavailable">地点搜索暂不可用，请稍后重试。</string>
+    <string name="journal_error_tag_save">无法保存标签。</string>
+    <string name="journal_error_save">无法保存旅行游记。</string>
+    <string name="journal_error_place_area_unavailable">暂时无法在应用中选择此地点所属地区，请手动搜索并选择地区。</string>
+    <string name="journal_error_jeju_scope">无法选择整个济州岛作为游记地区。请搜索济州市或西归浦市。</string>
+    <string name="journal_error_start_date_required">请输入开始日期。</string>
+    <string name="journal_error_start_date_invalid">请输入有效的开始日期。</string>
+    <string name="journal_error_end_date_invalid">请输入有效的结束日期。</string>
+    <string name="journal_error_date_order">结束日期不能早于开始日期。</string>
+    <string name="journal_error_fields_invalid">请检查输入内容。</string>
+    <string name="journal_error_photo_required">请至少添加一张照片。</string>
+    <string name="journal_error_photo_limit">每篇游记最多可添加 100 张照片。</string>
+    <string name="journal_error_tag_id">无法验证所选标签。</string>
+    <string name="journal_error_tag_name_required">请输入标签名。</string>
+    <string name="journal_error_tag_hash">请输入标签名，无需添加 #。</string>
+    <string name="journal_error_tag_name_length">标签名不得超过 30 个字符。</string>
+    <string name="journal_error_tag_spaces">请移除标签名首尾及连续的空格。</string>
+    <string name="journal_error_tag_account_limit">最多可创建 10 个标签。</string>
+    <string name="journal_error_tag_duplicate_name">已存在同名标签。</string>
+    <string name="journal_error_tag_entry_limit">每篇游记最多可选 5 个标签。</string>
+    <string name="journal_error_tag_duplicate_id">不能重复选择同一标签。</string>
+    <string name="journal_error_load">无法加载旅行游记。</string>
+    <string name="journal_error_destination_required">请选择旅行目的地。</string>
+    <string name="journal_card_info">%1$s · %2$s 张照片</string>
+    <string name="journal_card_info_with_note">%1$s · %2$s 张照片 · 笔记</string>
+</resources>

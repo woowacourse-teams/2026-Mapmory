@@ -39,6 +39,8 @@ import com.mapmory.shared.presentation.triprecord.screen.TripMapScreen
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MapRoute(
@@ -256,12 +258,12 @@ internal fun MapRoute(
                         )
 
                         is KoreaMapUiState.DistrictLoading -> KoreaMapStatusMessage(
-                            "${mapState.provinceCode} 시·군·구 지도를 불러오는 중...",
+                            stringResource(Res.string.map_district_loading, mapState.provinceCode),
                         )
 
                         is KoreaMapUiState.Error -> KoreaMapStatusMessage(
                             message = mapState.message,
-                            actionLabel = "다시 시도",
+                            actionLabel = stringResource(Res.string.common_retry),
                             onAction = {
                                 analytics.emit(MapmoryAnalyticsEvent.MAP_RETRY_CLICKED)
                                 gestureClosedProvinceCode = null

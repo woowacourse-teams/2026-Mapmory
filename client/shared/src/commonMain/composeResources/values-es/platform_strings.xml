@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_desktop_external_share">Puedes compartir contenido con otras aplicaciones desde Android e iOS.</string>
+    <string name="platform_desktop_image_save">Puedes guardar imágenes en las aplicaciones de Android e iOS.</string>
+    <string name="platform_desktop_location">La ubicación actual está disponible en la aplicación móvil.</string>
+    <string name="platform_desktop_photo_picker">Puedes seleccionar fotos en las aplicaciones de Android e iOS.</string>
+    <string name="platform_desktop_privacy_policy">Puedes consultar la política de privacidad en la aplicación móvil.</string>
+    <string name="platform_desktop_video_download">Puedes descargar vídeos en las aplicaciones de Android e iOS.</string>
+    <string name="platform_desktop_video_preview">Previsualiza el vídeo en la aplicación de Android o iOS.</string>
+    <string name="platform_desktop_video_save">Puedes guardar vídeos en las aplicaciones de Android e iOS.</string>
+</resources>

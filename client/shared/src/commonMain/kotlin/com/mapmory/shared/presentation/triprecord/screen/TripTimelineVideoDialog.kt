@@ -58,12 +58,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mapmory.shared.data.remote.MapmoryApiException
-import com.mapmory.shared.data.remote.MapmoryConnectionException
-import com.mapmory.shared.data.remote.toUserFriendlyRemoteFailure
+import com.mapmory.shared.data.remote.toRemoteFailure
 import com.mapmory.shared.data.settings.ShareVideoJobStore
 import com.mapmory.shared.domain.model.ShareVideoStatus
 import com.mapmory.shared.domain.model.ShareVideoStyle
 import com.mapmory.shared.domain.repository.ShareVideoRepository
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.share.ShareVideoFile
 import com.mapmory.shared.presentation.triprecord.share.TripTimelineVideoPreview
 import com.mapmory.shared.presentation.triprecord.share.rememberAnalyticsTripTimelineVideoNotifier
@@ -73,6 +74,61 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.video_change_style
+import mapmoryclient.shared.generated.resources.video_check_now
+import mapmoryclient.shared.generated.resources.video_close
+import mapmoryclient.shared.generated.resources.video_country_count_failed
+import mapmoryclient.shared.generated.resources.video_country_count_loading
+import mapmoryclient.shared.generated.resources.video_country_count_required
+import mapmoryclient.shared.generated.resources.video_country_count_requirement
+import mapmoryclient.shared.generated.resources.video_country_count_unlock
+import mapmoryclient.shared.generated.resources.video_create_new_style
+import mapmoryclient.shared.generated.resources.video_create_style
+import mapmoryclient.shared.generated.resources.video_creation_continues
+import mapmoryclient.shared.generated.resources.video_creation_failed_retry
+import mapmoryclient.shared.generated.resources.video_download_failed
+import mapmoryclient.shared.generated.resources.video_elapsed
+import mapmoryclient.shared.generated.resources.video_export_failed
+import mapmoryclient.shared.generated.resources.video_failed
+import mapmoryclient.shared.generated.resources.video_job_already_running
+import mapmoryclient.shared.generated.resources.video_job_missing
+import mapmoryclient.shared.generated.resources.video_not_ready
+import mapmoryclient.shared.generated.resources.video_notification_job_unavailable
+import mapmoryclient.shared.generated.resources.video_pending
+import mapmoryclient.shared.generated.resources.video_preview
+import mapmoryclient.shared.generated.resources.video_preview_failed
+import mapmoryclient.shared.generated.resources.video_preview_preparing
+import mapmoryclient.shared.generated.resources.video_reload_new_preview
+import mapmoryclient.shared.generated.resources.video_reload_preview
+import mapmoryclient.shared.generated.resources.video_rendering
+import mapmoryclient.shared.generated.resources.video_replacement_failed
+import mapmoryclient.shared.generated.resources.video_replacement_keep_current
+import mapmoryclient.shared.generated.resources.video_replacement_pending
+import mapmoryclient.shared.generated.resources.video_replacement_preview_loading
+import mapmoryclient.shared.generated.resources.video_replacement_rendering
+import mapmoryclient.shared.generated.resources.video_replacement_requesting
+import mapmoryclient.shared.generated.resources.video_request_failed
+import mapmoryclient.shared.generated.resources.video_request_wait
+import mapmoryclient.shared.generated.resources.video_requesting
+import mapmoryclient.shared.generated.resources.video_requesting_short
+import mapmoryclient.shared.generated.resources.video_restoring_job
+import mapmoryclient.shared.generated.resources.video_retry
+import mapmoryclient.shared.generated.resources.video_retry_check
+import mapmoryclient.shared.generated.resources.video_retry_style
+import mapmoryclient.shared.generated.resources.video_save_to_photos
+import mapmoryclient.shared.generated.resources.video_saved
+import mapmoryclient.shared.generated.resources.video_share
+import mapmoryclient.shared.generated.resources.video_style
+import mapmoryclient.shared.generated.resources.video_style_choose_description
+import mapmoryclient.shared.generated.resources.video_style_classic
+import mapmoryclient.shared.generated.resources.video_style_horizon
+import mapmoryclient.shared.generated.resources.video_style_orbit
+import mapmoryclient.shared.generated.resources.video_style_select
+import mapmoryclient.shared.generated.resources.video_style_zoom
+import mapmoryclient.shared.generated.resources.video_title_sample
+import mapmoryclient.shared.generated.resources.video_title_timeline
+import org.jetbrains.compose.resources.stringResource
 
 internal fun shouldExpandTripTimelineVideoDialog(
     hasPreview: Boolean,
@@ -166,13 +222,16 @@ internal fun TripTimelineVideoDialog(
         onDismiss()
     }
 
+    val requestInProgressMessage = stringResource(Res.string.video_request_wait)
+    val existingJobMessage = stringResource(Res.string.video_job_already_running)
+
     fun createVideo() {
         if (!canCreate || busy || activeJob) return
         if (!jobStore.tryStartCreationRequest()) {
             message = if (jobStore.state.value.isCreationRequestInProgress) {
-                "영상 생성을 요청하고 있어요.\n잠시만 기다려 주세요."
+                requestInProgressMessage
             } else {
-                "이미 진행 중인 영상이 있어요.\n현재 작업을 확인해 주세요."
+                existingJobMessage
             }
             return
         }
@@ -188,15 +247,15 @@ internal fun TripTimelineVideoDialog(
                 jobStore.updateStatus(job.status)
                 if (job.status == ShareVideoStatus.FAILED) {
                     message = if (video != null) {
-                        "새 영상 생성에 실패했어요.\n이전 영상은 그대로 볼 수 있어요."
+                        getString(Res.string.video_replacement_failed)
                     } else {
-                        "영상 생성에 실패했어요. 다시 만들어 주세요."
+                        getString(Res.string.video_creation_failed_retry)
                     }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                message = error.message ?: "영상 생성을 요청하지 못했어요.\n다시 시도해 주세요."
+                message = error.localizedFailureMessage() ?: getString(Res.string.video_request_failed)
             } finally {
                 jobStore.finishCreationRequest()
                 busy = false
@@ -235,24 +294,19 @@ internal fun TripTimelineVideoDialog(
                 when ((error as? MapmoryApiException)?.code) {
                     "SHARE_VIDEO_NOT_READY" -> {
                         jobStore.updateStatus(ShareVideoStatus.RENDERING)
-                        message = "영상이 아직 준비 중이에요. 완료되면 미리보기를 불러올게요."
+                        message = getString(Res.string.video_not_ready)
                     }
                     "SHARE_VIDEO_GENERATION_FAILED", "SHARE_VIDEO_JOB_NOT_FOUND" -> {
                         if (notificationOnly) {
-                            message = "이 영상을 확인할 수 없어요. 로그인 계정과 연결 상태를 확인한 뒤 다시 시도해 주세요."
+                            message = getString(Res.string.video_notification_job_unavailable)
                         } else {
                             notifier.clearProgress(activeJobId)
                             jobStore.clear()
-                            message = error.message ?: "영상 작업을 찾지 못했어요. 다시 만들어 주세요."
+                            message = error.message ?: getString(Res.string.video_job_missing)
                         }
                     }
                     else -> {
-                        val friendlyError = error.toUserFriendlyRemoteFailure()
-                        message = if (friendlyError is MapmoryConnectionException) {
-                            friendlyError.message
-                        } else {
-                            friendlyError.message ?: "영상을 다운로드하지 못했어요. 다시 시도해 주세요."
-                        }
+                        message = error.toRemoteFailure().localizedFailureMessage() ?: getString(Res.string.video_download_failed)
                     }
                 }
             } finally {
@@ -278,7 +332,7 @@ internal fun TripTimelineVideoDialog(
                     analytics.videoAction("save", reportErrors = false) {
                         telemetry.observe(ShareMediaOperation.SAVE) { exporter.save(downloadedVideo) }
                     }
-                    snackbarHostState.showSnackbar("동영상을 사진 앱에 저장했어요.")
+                    snackbarHostState.showSnackbar(getString(Res.string.video_saved))
                 } else {
                     analytics.videoAction("share_sheet", reportErrors = false) {
                         telemetry.observe(ShareMediaOperation.SHARE_SHEET) { exporter.share(downloadedVideo) }
@@ -287,7 +341,7 @@ internal fun TripTimelineVideoDialog(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                message = error.message ?: "동영상을 내보내지 못했어요. 다시 시도해 주세요."
+                message = error.message ?: getString(Res.string.video_export_failed)
             } finally {
                 busy = false
             }
@@ -333,9 +387,17 @@ internal fun TripTimelineVideoDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(if (showSample) "생성 전 미리보기" else "여행 타임라인 영상", color = TripRecordPalette.current.headingText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(if (showSample) Res.string.video_title_sample else Res.string.video_title_timeline),
+                            color = TripRecordPalette.current.headingText,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                         TextButton(onClick = ::dismissDialog, enabled = !creationInProgress) {
-                            Text(if (creationInProgress) "요청 중…" else "닫기", color = TripRecordPalette.current.secondaryText)
+                            Text(
+                                stringResource(if (creationInProgress) Res.string.video_requesting_short else Res.string.video_close),
+                                color = TripRecordPalette.current.secondaryText,
+                            )
                         }
                     }
                 }
@@ -345,17 +407,22 @@ internal fun TripTimelineVideoDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (!showFullscreenPreview) {
-                            Text("영상 미리보기", color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(Res.string.video_preview),
+                                color = TripRecordPalette.current.headingText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                         val preview = video
                         if (preview != null) {
                             if (!showFullscreenPreview && videoJobId != jobId && (busy || activeJob || creationInProgress)) {
                                 Text(
                                     when {
-                                        creationInProgress -> "새 영상 생성을 요청하고 있어요.\n현재 영상은 계속 볼 수 있어요."
-                                        status == ShareVideoStatus.PENDING -> "새 영상 생성 대기 중이에요.\n현재 영상은 계속 볼 수 있어요."
-                                        status == ShareVideoStatus.RENDERING -> "새 영상을 만들고 있어요.\n완료되면 미리보기가 바뀌어요."
-                                        else -> "새 영상 미리보기를 준비하고 있어요."
+                                        creationInProgress -> stringResource(Res.string.video_replacement_requesting)
+                                        status == ShareVideoStatus.PENDING -> stringResource(Res.string.video_replacement_pending)
+                                        status == ShareVideoStatus.RENDERING -> stringResource(Res.string.video_replacement_rendering)
+                                        else -> stringResource(Res.string.video_replacement_preview_loading)
                                     },
                                     color = TripRecordPalette.current.secondaryText,
                                     fontSize = 12.sp,
@@ -377,7 +444,7 @@ internal fun TripTimelineVideoDialog(
                                     TextButton(
                                         onClick = { showFullscreenPreview = false },
                                         modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
-                                    ) { Text("닫기", color = Color.White) }
+                                    ) { Text(stringResource(Res.string.video_close), color = Color.White) }
                                 }
                             }
                             if (!showFullscreenPreview) {
@@ -398,11 +465,11 @@ internal fun TripTimelineVideoDialog(
                                         onClick = { telemetry.action(ShareMediaAction.DOWNLOAD_RETRY_CLICKED); downloadVideo() },
                                         modifier = Modifier.fillMaxWidth().height(48.dp),
                                         shape = RoundedCornerShape(14.dp),
-                                    ) { Text("새 미리보기 다시 불러오기") }
+                                    ) { Text(stringResource(Res.string.video_reload_new_preview)) }
                                 }
                                 if (message == null && videoJobId != jobId && status == ShareVideoStatus.FAILED) {
                                     Text(
-                                        "새 영상 생성에 실패했어요.\n이전 영상은 그대로 볼 수 있어요.",
+                                        stringResource(Res.string.video_replacement_failed),
                                         color = TripRecordPalette.current.secondaryText,
                                         fontSize = 12.sp,
                                     )
@@ -412,7 +479,7 @@ internal fun TripTimelineVideoDialog(
                                         Text(it, color = TripRecordPalette.current.secondaryText, fontSize = 12.sp, modifier = Modifier.weight(1f))
                                         TextButton(
                                             onClick = { telemetry.action(ShareMediaAction.STATUS_RETRY_CLICKED); jobStore.retryStatusCheck() },
-                                        ) { Text("다시 확인") }
+                                        ) { Text(stringResource(Res.string.video_retry_check)) }
                                     }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -421,21 +488,21 @@ internal fun TripTimelineVideoDialog(
                                         enabled = !busy,
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(14.dp),
-                                    ) { Text("사진 앱에 저장") }
+                                    ) { Text(stringResource(Res.string.video_save_to_photos)) }
                                     Button(
                                         onClick = { exportVideo(save = false) },
                                         enabled = !busy,
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(14.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = TripRecordPalette.current.primary),
-                                    ) { Text("공유하기", color = Color.White) }
+                                    ) { Text(stringResource(Res.string.video_share), color = Color.White) }
                                 }
                                 if (!notificationOnly) {
                                     TextButton(
                                         onClick = { showStyleSheet = true },
                                         enabled = !busy && !creationInProgress && !activeJob,
                                         modifier = Modifier.fillMaxWidth().height(44.dp),
-                                    ) { Text("영상 스타일 바꾸기", color = TripRecordPalette.current.primary) }
+                                    ) { Text(stringResource(Res.string.video_change_style), color = TripRecordPalette.current.primary) }
                                 }
                             }
                         } else {
@@ -452,7 +519,7 @@ internal fun TripTimelineVideoDialog(
                                     )
                                 }
                                 Text(
-                                    message ?: if (busy) "미리보기를 준비하고 있어요." else "미리보기를 불러오지 못했어요.",
+                                    message ?: stringResource(if (busy) Res.string.video_preview_preparing else Res.string.video_preview_failed),
                                     color = TripRecordPalette.current.secondaryText,
                                     fontSize = 13.sp,
                                 )
@@ -460,14 +527,14 @@ internal fun TripTimelineVideoDialog(
                                     Text(it, color = TripRecordPalette.current.secondaryText, fontSize = 12.sp)
                                     TextButton(
                                         onClick = { telemetry.action(ShareMediaAction.STATUS_RETRY_CLICKED); jobStore.retryStatusCheck() },
-                                    ) { Text("지금 다시 확인") }
+                                    ) { Text(stringResource(Res.string.video_check_now)) }
                                 }
                                 if (!busy) {
                                     OutlinedButton(
                                         onClick = { telemetry.action(ShareMediaAction.DOWNLOAD_RETRY_CLICKED); downloadVideo() },
                                         modifier = Modifier.fillMaxWidth().height(48.dp),
                                         shape = RoundedCornerShape(14.dp),
-                                    ) { Text("미리보기 다시 불러오기") }
+                                    ) { Text(stringResource(Res.string.video_reload_preview)) }
                                 }
                             }
                             if (status == ShareVideoStatus.COMPLETED && !notificationOnly) {
@@ -475,7 +542,7 @@ internal fun TripTimelineVideoDialog(
                                     onClick = { showStyleSheet = true },
                                     enabled = !busy && !creationInProgress && !activeJob,
                                     modifier = Modifier.fillMaxWidth().height(44.dp),
-                                ) { Text("영상 스타일 바꾸기", color = TripRecordPalette.current.primary) }
+                                ) { Text(stringResource(Res.string.video_change_style), color = TripRecordPalette.current.primary) }
                             }
                         }
                     }
@@ -497,26 +564,26 @@ internal fun TripTimelineVideoDialog(
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     when {
-                                        retryCountryCount != null -> "기록한 국가 수를 확인하지 못했어요."
-                                        countryCount == null -> "기록한 국가 수를 확인하고 있어요."
-                                        else -> "기록한 국가 ${countryCount}/2곳\n서로 다른 두 나라에 기록을 남기면 영상 만들기가 열려요."
+                                        retryCountryCount != null -> stringResource(Res.string.video_country_count_failed)
+                                        countryCount == null -> stringResource(Res.string.video_country_count_loading)
+                                        else -> stringResource(Res.string.video_country_count_unlock, countryCount)
                                     },
                                     color = TripRecordPalette.current.secondaryText,
                                     fontSize = 13.sp,
                                 )
                                 if (retryCountryCount != null) {
-                                    TextButton(onClick = retryCountryCount) { Text("다시 확인") }
+                                    TextButton(onClick = retryCountryCount) { Text(stringResource(Res.string.video_retry_check)) }
                                 }
                             }
                         }
                         val statusMessage = when (status) {
-                            ShareVideoStatus.PENDING -> "영상 생성 대기 중이에요."
-                            ShareVideoStatus.RENDERING -> "여행 기록을 영상으로 만들고 있어요."
+                            ShareVideoStatus.PENDING -> stringResource(Res.string.video_pending)
+                            ShareVideoStatus.RENDERING -> stringResource(Res.string.video_rendering)
                             ShareVideoStatus.COMPLETED -> null
-                            ShareVideoStatus.FAILED -> "영상 생성에 실패했어요."
+                            ShareVideoStatus.FAILED -> stringResource(Res.string.video_failed)
                             null -> when {
-                                creationInProgress -> "영상 생성을 요청하고 있어요."
-                                jobId != null -> "저장된 영상 작업을 확인하고 있어요."
+                                creationInProgress -> stringResource(Res.string.video_requesting)
+                                jobId != null -> stringResource(Res.string.video_restoring_job)
                                 else -> null
                             }
                         }
@@ -528,7 +595,10 @@ internal fun TripTimelineVideoDialog(
                                 if (activeJob && startedAtEpochMillis != null) {
                                     val elapsedSeconds = ((nowEpochMillis - startedAtEpochMillis).coerceAtLeast(0L) / 1_000L)
                                     Text(
-                                        "${elapsedSeconds / 60}:${(elapsedSeconds % 60).toString().padStart(2, '0')} 경과",
+                                        stringResource(
+                                            Res.string.video_elapsed,
+                                            "${elapsedSeconds / 60}:${(elapsedSeconds % 60).toString().padStart(2, '0')}",
+                                        ),
                                         color = TripRecordPalette.current.secondaryText,
                                         fontSize = 12.sp,
                                     )
@@ -549,11 +619,11 @@ internal fun TripTimelineVideoDialog(
                                 onClick = { telemetry.action(ShareMediaAction.STATUS_RETRY_CLICKED); jobStore.retryStatusCheck() },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
-                            ) { Text("지금 다시 확인") }
+                            ) { Text(stringResource(Res.string.video_check_now)) }
                         }
                         if (status == ShareVideoStatus.PENDING || status == ShareVideoStatus.RENDERING) {
                             Text(
-                                "화면을 닫아도 서버 생성은 계속돼요.",
+                                stringResource(Res.string.video_creation_continues),
                                 color = TripRecordPalette.current.secondaryText,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(top = 8.dp),
@@ -571,9 +641,9 @@ internal fun TripTimelineVideoDialog(
                         ) {
                             Text(
                                 when {
-                                    status == ShareVideoStatus.FAILED -> "선택한 스타일로 다시 만들기"
-                                    jobId == null -> "이 스타일로 내 영상 만들기"
-                                    else -> "다시 시도"
+                                    status == ShareVideoStatus.FAILED -> stringResource(Res.string.video_retry_style)
+                                    jobId == null -> stringResource(Res.string.video_create_style)
+                                    else -> stringResource(Res.string.video_retry)
                                 },
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -603,9 +673,9 @@ internal fun TripTimelineVideoDialog(
                     .padding(horizontal = 20.dp).padding(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("영상 스타일", color = TripRecordPalette.current.headingText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.video_style), color = TripRecordPalette.current.headingText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "새 영상이 준비될 때까지 현재 영상은 그대로 볼 수 있어요.",
+                    stringResource(Res.string.video_replacement_keep_current),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 13.sp,
                 )
@@ -618,12 +688,12 @@ internal fun TripTimelineVideoDialog(
                 )
                 if (!canCreate) {
                     Text(
-                        if (countryCount == null) "기록한 국가 수를 확인해야 새 영상을 만들 수 있어요."
-                        else "서로 다른 두 나라에 기록을 남기면 새 영상을 만들 수 있어요.",
+                        if (countryCount == null) stringResource(Res.string.video_country_count_required)
+                        else stringResource(Res.string.video_country_count_requirement),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 13.sp,
                     )
-                    if (retryCountryCount != null) TextButton(onClick = retryCountryCount) { Text("다시 확인") }
+                    if (retryCountryCount != null) TextButton(onClick = retryCountryCount) { Text(stringResource(Res.string.video_retry_check)) }
                 }
                 Button(
                     onClick = {
@@ -635,7 +705,7 @@ internal fun TripTimelineVideoDialog(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = TripRecordPalette.current.primary),
                 ) {
-                    Text("이 스타일로 새 영상 만들기", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.video_create_new_style), color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -643,7 +713,14 @@ internal fun TripTimelineVideoDialog(
 }
 
 internal val ShareVideoStyle.previewLabel: String
-    get() = if (this == ShareVideoStyle.CLASSIC) "기본 지구본" else label
+    @Composable get() = stringResource(
+        when (this) {
+            ShareVideoStyle.CLASSIC -> Res.string.video_style_classic
+            ShareVideoStyle.ZOOM -> Res.string.video_style_zoom
+            ShareVideoStyle.ORBIT -> Res.string.video_style_orbit
+            ShareVideoStyle.HORIZON -> Res.string.video_style_horizon
+        },
+    )
 
 @Composable
 private fun ShareVideoStyleSelector(
@@ -654,7 +731,12 @@ private fun ShareVideoStyleSelector(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)) {
-        Text(if (compact) "영상 스타일" else "영상 스타일 선택", color = TripRecordPalette.current.headingText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(if (compact) Res.string.video_style else Res.string.video_style_select),
+            color = TripRecordPalette.current.headingText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ShareVideoStyleOption(ShareVideoStyle.CLASSIC, selectedStyle, enabled, onSelect, Modifier.weight(1f))
             ShareVideoStyleOption(ShareVideoStyle.ZOOM, selectedStyle, enabled, onSelect, Modifier.weight(1f))
@@ -676,6 +758,8 @@ private fun ShareVideoStyleOption(
 ) {
     val shape = RoundedCornerShape(14.dp)
     val selected = style == selectedStyle
+    val styleLabel = style.previewLabel
+    val chooseStyleLabel = stringResource(Res.string.video_style_choose_description, styleLabel)
     Box(
         modifier = modifier.height(48.dp)
             .clip(shape)
@@ -690,11 +774,11 @@ private fun ShareVideoStyleOption(
                 role = Role.RadioButton,
                 onClick = { onSelect(style) },
             )
-            .semantics { contentDescription = "${style.previewLabel} 영상 스타일 선택" },
+            .semantics { contentDescription = chooseStyleLabel },
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            style.previewLabel,
+            styleLabel,
             color = if (selected) Color.White else TripRecordPalette.current.headingText,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,

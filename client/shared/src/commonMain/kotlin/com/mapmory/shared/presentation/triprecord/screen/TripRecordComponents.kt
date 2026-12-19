@@ -50,9 +50,10 @@ import com.mapmory.shared.analytics.LocalMapmoryAnalytics
 import com.mapmory.shared.analytics.MapmoryAnalyticsEvent
 import com.mapmory.shared.presentation.map.ui.KoreaMapArtwork
 import com.mapmory.shared.preview.PreviewSurface
-import mapmoryclient.shared.generated.resources.Res
-import mapmoryclient.shared.generated.resources.settings_24px
 import org.jetbrains.compose.resources.painterResource
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TripRecordTopBar(
@@ -167,6 +168,7 @@ internal fun TripRecordCreateButton(
     modifier: Modifier = Modifier,
 ) {
     val palette = TripRecordPalette.current
+    val createRecordDescription = stringResource(Res.string.nav_create_record)
     val analytics = LocalMapmoryAnalytics.current
     Box(
         modifier = modifier
@@ -181,7 +183,7 @@ internal fun TripRecordCreateButton(
                 )
                 onClick()
             }
-            .semantics { contentDescription = "새 기록 작성" },
+            .semantics { contentDescription = createRecordDescription },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(24.dp)) {
@@ -344,12 +346,12 @@ internal fun TripBottomBar(
     }
 }
 
-internal enum class TripBottomTab(val label: String) {
-    MAP("지도"),
-    RECORD("일지"),
-    GROUP("그룹"),
-    PROFILE("통계"),
-    SETTINGS("설정"),
+internal enum class TripBottomTab(val label: StringResource) {
+    MAP(Res.string.nav_map),
+    RECORD(Res.string.nav_journal),
+    GROUP(Res.string.nav_group),
+    PROFILE(Res.string.nav_statistics),
+    SETTINGS(Res.string.settings_title),
 }
 
 @Composable
@@ -378,7 +380,7 @@ private fun TripBottomItem(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = tab.label,
+            text = stringResource(tab.label),
             color = labelColor,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,

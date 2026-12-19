@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "旅行記録に追加する写真を撮るためにカメラを使用します。";
+"NSLocationWhenInUseUsageDescription" = "地図を現在地に移動したり、写真を探すエリアを自動で選択したりするために位置情報を使用します。";
+"NSPhotoLibraryAddUsageDescription" = "旅行の写真や共有カードを写真ライブラリに保存するためにアクセスします。";
+"NSPhotoLibraryUsageDescription" = "旅行先で撮った写真を探し、旅行記録に追加するために写真ライブラリにアクセスします。";

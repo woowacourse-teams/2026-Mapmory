@@ -1,14 +1,16 @@
 package com.mapmory.shared.presentation.triprecord.state
 
+import org.jetbrains.compose.resources.StringResource
+
 sealed interface TripStatisticsUiState {
     data object Loading : TripStatisticsUiState
     data class Success(val statistics: TripStatisticsUiModel) : TripStatisticsUiState
-    data class Error(val message: String) : TripStatisticsUiState
+    data class Error(val message: StringResource) : TripStatisticsUiState
 }
 
 /** 서버 통계 응답을 화면이 바로 렌더링할 수 있는 형태로 변환한 모델. */
 data class TripStatisticsUiModel(
-    val travelerName: String,
+    val travelerName: String?,
     val recordCount: Int,
     val photoCount: Int,
     val worldVisitedCount: Int,
@@ -18,7 +20,7 @@ data class TripStatisticsUiModel(
 ) {
     companion object {
         val Empty = TripStatisticsUiModel(
-            travelerName = "여행자",
+            travelerName = null,
             recordCount = 0,
             photoCount = 0,
             worldVisitedCount = 0,

@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">Die Liste konnte nicht aktualisiert werden.</string>
+    <string name="journal_error_collection_load">Die Einträge nach Reiseziel konnten nicht geladen werden.</string>
+    <string name="journal_error_region_photos_load">Die Fotos für diese Region konnten nicht geladen werden.</string>
+    <string name="journal_error_more_entries">Weitere Einträge konnten nicht geladen werden.</string>
+    <string name="journal_error_delete">Der Reiseeintrag konnte nicht gelöscht werden.</string>
+    <string name="journal_error_tags_load">Die Tags konnten nicht geladen werden.</string>
+    <string name="journal_error_place_search_unavailable">Die Ortssuche ist momentan nicht verfügbar. Versuche es gleich noch einmal.</string>
+    <string name="journal_error_tag_save">Der Tag konnte nicht gespeichert werden.</string>
+    <string name="journal_error_save">Der Reiseeintrag konnte nicht gespeichert werden.</string>
+    <string name="journal_error_place_area_unavailable">Die Region dieses Orts ist noch nicht auswählbar. Suche nach einer Region und wähle sie manuell aus.</string>
+    <string name="journal_error_jeju_scope">Ganz Jeju ist als Region für Einträge nicht auswählbar. Suche nach der Stadt Jeju oder Seogwipo.</string>
+    <string name="journal_error_start_date_required">Gib ein Startdatum ein.</string>
+    <string name="journal_error_start_date_invalid">Gib ein gültiges Startdatum ein.</string>
+    <string name="journal_error_end_date_invalid">Gib ein gültiges Enddatum ein.</string>
+    <string name="journal_error_date_order">Das Enddatum darf nicht vor dem Startdatum liegen.</string>
+    <string name="journal_error_fields_invalid">Prüfe deine Eingaben.</string>
+    <string name="journal_error_photo_required">Füge mindestens ein Foto hinzu.</string>
+    <string name="journal_error_photo_limit">Du kannst bis zu 100 Fotos pro Eintrag hinzufügen.</string>
+    <string name="journal_error_tag_id">Der ausgewählte Tag konnte nicht bestätigt werden.</string>
+    <string name="journal_error_tag_name_required">Gib einen Namen für den Tag ein.</string>
+    <string name="journal_error_tag_hash">Gib den Namen des Tags ohne # ein.</string>
+    <string name="journal_error_tag_name_length">Ein Tag-Name darf höchstens 30 Zeichen lang sein.</string>
+    <string name="journal_error_tag_spaces">Entferne führende, nachgestellte und doppelte Leerzeichen aus dem Tag-Namen.</string>
+    <string name="journal_error_tag_account_limit">Du kannst bis zu 10 Tags erstellen.</string>
+    <string name="journal_error_tag_duplicate_name">Ein Tag mit diesem Namen ist bereits vorhanden.</string>
+    <string name="journal_error_tag_entry_limit">Du kannst bis zu 5 Tags pro Eintrag auswählen.</string>
+    <string name="journal_error_tag_duplicate_id">Wähle jeden Tag nur einmal aus.</string>
+    <string name="journal_error_load">Die Reiseeinträge konnten nicht geladen werden.</string>
+    <string name="journal_error_destination_required">Wähle ein Reiseziel.</string>
+    <string name="journal_card_info">%1$s · Fotos: %2$s</string>
+    <string name="journal_card_info_with_note">%1$s · Fotos: %2$s · Notizen</string>
+</resources>

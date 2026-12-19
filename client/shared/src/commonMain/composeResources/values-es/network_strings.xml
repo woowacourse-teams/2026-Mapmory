@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_connection_failed">No se pudo conectar con el servidor. Comprueba tu conexión a Internet e inténtalo de nuevo.</string>
+    <string name="network_timed_out">El servidor tarda demasiado en responder. Inténtalo de nuevo en unos instantes.</string>
+    <string name="network_request_failed">No se pudo procesar la solicitud. Inténtalo de nuevo en unos instantes.</string>
+</resources>

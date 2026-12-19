@@ -16,6 +16,7 @@ import com.mapmory.android.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.mapmory.android.isMapmoryAppInForeground
+import com.mapmory.shared.R as SharedR
 import com.mapmory.shared.MapmoryNotificationIntent
 import com.mapmory.shared.MapmoryNotificationTarget
 import com.mapmory.shared.parseMapmoryNotificationData
@@ -30,7 +31,7 @@ internal fun ensureAppUpdateNotificationChannel(context: android.content.Context
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(
                 AppUpdateNotificationChannelId,
-                "앱 업데이트",
+                context.getString(R.string.platform_notification_app_update_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
@@ -41,9 +42,9 @@ internal fun ensureCompletionNotificationChannels(context: android.content.Conte
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannel(NotificationChannel(
-        PhotoRecordNotificationChannelId, "여행 기록 완료", NotificationManager.IMPORTANCE_DEFAULT))
+        PhotoRecordNotificationChannelId, context.getString(R.string.platform_notification_trip_record_channel), NotificationManager.IMPORTANCE_DEFAULT))
     manager.createNotificationChannel(NotificationChannel(
-        TravelVideoNotificationChannelId, "여행 영상", NotificationManager.IMPORTANCE_DEFAULT))
+        TravelVideoNotificationChannelId, context.getString(SharedR.string.platform_notification_trip_video_channel), NotificationManager.IMPORTANCE_DEFAULT))
 }
 
 class MapmoryFirebaseMessagingService : FirebaseMessagingService() {
@@ -81,8 +82,8 @@ class MapmoryFirebaseMessagingService : FirebaseMessagingService() {
         }
         val builder = NotificationCompat.Builder(this, AppUpdateNotificationChannelId)
             .setSmallIcon(R.drawable.ic_notification_pin)
-            .setContentTitle(notification.title ?: "Mapmory 업데이트")
-            .setContentText(notification.body ?: "새 버전이 준비됐어요.")
+            .setContentTitle(notification.title ?: getString(R.string.platform_notification_app_update_title))
+            .setContentText(notification.body ?: getString(R.string.platform_notification_app_update_body))
             .setAutoCancel(true)
         if (pendingIntent != null) builder.setContentIntent(pendingIntent)
         manager.notify(message.messageId?.hashCode() ?: System.currentTimeMillis().toInt(), builder.build())
@@ -105,7 +106,7 @@ class MapmoryFirebaseMessagingService : FirebaseMessagingService() {
         val manager = getSystemService(NotificationManager::class.java)
         val channelId = if (isRecord) PhotoRecordNotificationChannelId else TravelVideoNotificationChannelId
         manager.createNotificationChannel(
-            NotificationChannel(channelId, if (isRecord) "여행 기록 완료" else "여행 영상", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(channelId, if (isRecord) getString(R.string.platform_notification_trip_record_channel) else getString(SharedR.string.platform_notification_trip_video_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE
@@ -124,8 +125,8 @@ class MapmoryFirebaseMessagingService : FirebaseMessagingService() {
         )
         val readyNotification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification_pin)
-            .setContentTitle(if (isRecord) "사진 업로드 완료" else "영상이 완성됐어요")
-            .setContentText(if (isRecord) "저장된 여행 기록을 확인해 보세요." else "여행 영상을 확인해 보세요.")
+            .setContentTitle(if (isRecord) getString(R.string.platform_photo_upload_complete) else getString(R.string.platform_notification_trip_video_complete))
+            .setContentText(if (isRecord) getString(R.string.platform_notification_trip_record_body) else getString(R.string.platform_notification_trip_video_body))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()

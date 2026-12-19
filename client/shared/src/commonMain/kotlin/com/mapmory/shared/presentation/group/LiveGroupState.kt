@@ -3,19 +3,21 @@ package com.mapmory.shared.presentation.group
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.mapmory.shared.data.remote.MapmoryApiException
 import com.mapmory.shared.analytics.MapmoryAnalytics
 import com.mapmory.shared.analytics.NoOpMapmoryAnalytics
 import com.mapmory.shared.analytics.emit
 import com.mapmory.shared.analytics.reportFailure
-import kotlin.time.TimeSource
-import kotlin.time.TimeMark
-import kotlin.time.Duration.Companion.minutes
+import com.mapmory.shared.data.remote.MapmoryApiException
 import com.mapmory.shared.domain.group.GroupDetail
 import com.mapmory.shared.domain.group.GroupInvitationPreview
 import com.mapmory.shared.domain.group.GroupSummary as RemoteGroupSummary
 import com.mapmory.shared.domain.group.IssuedGroupInvitation
 import com.mapmory.shared.domain.repository.GroupRepository
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 
 internal enum class LiveGroupSheet { CREATE, JOIN, INVITE, RENAME, LEAVE }
 
@@ -33,7 +35,7 @@ internal class LiveGroupState(
         private set
     var busy by mutableStateOf(false)
         private set
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<StringResource?>(null)
         private set
     var sheet by mutableStateOf<LiveGroupSheet?>(null)
         private set
@@ -48,7 +50,7 @@ internal class LiveGroupState(
 
     private data class NavigationSnapshot(
         val group: GroupDetail?, val sheet: LiveGroupSheet?,
-        val invitation: IssuedGroupInvitation?, val preview: GroupInvitationPreview?, val error: String?,
+        val invitation: IssuedGroupInvitation?, val preview: GroupInvitationPreview?, val error: StringResource?,
         val invitationToken: String?,
     )
     private var forward: NavigationSnapshot? = null
@@ -173,7 +175,7 @@ internal class LiveGroupState(
                 showGroup(it)
             }.onFailure {
                 creationUncertain = it !is MapmoryApiException || it.statusCode >= 500
-                error = if (creationUncertain) "그룹 생성 결과를 확인하지 못했어요. 다시 만들기 전에 그룹 목록을 확인해 주세요." else message(it)
+                error = if (creationUncertain) Res.string.group_create_uncertain else message(it)
             }
         }
     }
@@ -248,14 +250,14 @@ internal class LiveGroupState(
         try { block() } finally { busy = false }
     }
 
-    private fun message(error: Throwable): String = when ((error as? MapmoryApiException)?.code) {
-        "INVALID_GROUP_NAME" -> "그룹 이름은 공백을 제외하고 1~30자로 입력해 주세요."
-        "SOCIAL_LOGIN_REQUIRED" -> "그룹 기능은 소셜 로그인 후 사용할 수 있어요."
-        "GROUP_NOT_FOUND" -> "그룹이 없거나 참여한 그룹이 아니에요. 목록을 새로고침해 주세요."
-        "INVITATION_NOT_FOUND" -> "초대 코드가 없거나 만료됐어요. 코드를 확인하거나 새 초대를 요청해 주세요."
-        "GROUP_FULL" -> "그룹 정원이 가득 찼어요. 최대 30명까지 참여할 수 있어요."
-        "TOO_MANY_GROUPS" -> "그룹은 최대 10개까지 만들거나 참여할 수 있어요."
-        "INVITATION_RATE_LIMITED" -> "초대를 너무 자주 확인했어요. 잠시 후 다시 시도해 주세요."
-        else -> "요청을 처리하지 못했어요. 다시 시도해 주세요."
+    private fun message(error: Throwable): StringResource = when ((error as? MapmoryApiException)?.code) {
+        "INVALID_GROUP_NAME" -> Res.string.group_invalid_name
+        "SOCIAL_LOGIN_REQUIRED" -> Res.string.group_social_sign_in_required
+        "GROUP_NOT_FOUND" -> Res.string.group_not_found
+        "INVITATION_NOT_FOUND" -> Res.string.group_invitation_code_missing
+        "GROUP_FULL" -> Res.string.group_full_error
+        "TOO_MANY_GROUPS" -> Res.string.group_too_many
+        "INVITATION_RATE_LIMITED" -> Res.string.group_invitation_rate_limit
+        else -> Res.string.group_request_error
     }
 }

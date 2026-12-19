@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.R
 import android.Manifest
 import android.content.ClipData
 import android.content.ContentValues
@@ -42,7 +43,7 @@ internal actual fun rememberShareImageExporter(): ShareImageExporter {
                     permission[0] = result
                     try {
                         launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        if (!result.await()) throw ShareMediaPermissionDeniedException("사진 저장 권한을 허용해 주세요.")
+                        if (!result.await()) throw ShareMediaPermissionDeniedException(context.getString(R.string.platform_photo_save_permission))
                     } finally {
                         permission[0] = null
                     }
@@ -58,12 +59,12 @@ internal actual fun rememberShareImageExporter(): ShareImageExporter {
                     }
                     val resolver = context.contentResolver
                     val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                        ?: error("사진을 저장할 공간을 만들지 못했어요.")
+                        ?: error(context.getString(R.string.platform_photo_storage_setup_failed))
                     try {
-                        val output = resolver.openOutputStream(uri) ?: error("사진 파일을 열지 못했어요.")
+                        val output = resolver.openOutputStream(uri) ?: error(context.getString(R.string.platform_photo_file_open_failed))
                         output.use {
                             check(image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)) {
-                                "공유 이미지를 만들지 못했어요."
+                                context.getString(R.string.platform_share_image_failed)
                             }
                         }
                         if (Build.VERSION.SDK_INT >= 29) {
@@ -85,7 +86,7 @@ internal actual fun rememberShareImageExporter(): ShareImageExporter {
                     try {
                         file.outputStream().use {
                             check(image.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)) {
-                                "공유 이미지를 만들지 못했어요."
+                                context.getString(R.string.platform_share_image_failed)
                             }
                         }
                         FileProvider.getUriForFile(context, "${context.packageName}.share-images", file)
@@ -101,7 +102,7 @@ internal actual fun rememberShareImageExporter(): ShareImageExporter {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 withContext(Dispatchers.Main) {
-                    context.startActivity(Intent.createChooser(intent, "여행 기록 공유"))
+                    context.startActivity(Intent.createChooser(intent, context.getString(R.string.platform_share_record_title)))
                 }
             }
         }

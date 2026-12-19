@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">No se pudo actualizar la lista.</string>
+    <string name="journal_error_collection_load">No se pudieron cargar las entradas por destino.</string>
+    <string name="journal_error_region_photos_load">No se pudieron cargar las fotos de esta región.</string>
+    <string name="journal_error_more_entries">No se pudieron cargar más entradas.</string>
+    <string name="journal_error_delete">No se pudo eliminar la entrada de viaje.</string>
+    <string name="journal_error_tags_load">No se pudieron cargar las etiquetas.</string>
+    <string name="journal_error_place_search_unavailable">El buscador de lugares no está disponible. Inténtalo de nuevo en unos momentos.</string>
+    <string name="journal_error_tag_save">No se pudo guardar la etiqueta.</string>
+    <string name="journal_error_save">No se pudo guardar la entrada de viaje.</string>
+    <string name="journal_error_place_area_unavailable">Aún no se puede seleccionar la región de este lugar. Busca una región y elígela manualmente.</string>
+    <string name="journal_error_jeju_scope">No se puede usar toda la isla de Jeju como región de la entrada. Busca la ciudad de Jeju o Seogwipo.</string>
+    <string name="journal_error_start_date_required">Introduce una fecha de inicio.</string>
+    <string name="journal_error_start_date_invalid">Introduce una fecha de inicio válida.</string>
+    <string name="journal_error_end_date_invalid">Introduce una fecha de fin válida.</string>
+    <string name="journal_error_date_order">La fecha de fin no puede ser anterior a la de inicio.</string>
+    <string name="journal_error_fields_invalid">Revisa la información que has introducido.</string>
+    <string name="journal_error_photo_required">Añade al menos una foto.</string>
+    <string name="journal_error_photo_limit">Puedes añadir hasta 100 fotos por entrada.</string>
+    <string name="journal_error_tag_id">No se pudo verificar la etiqueta seleccionada.</string>
+    <string name="journal_error_tag_name_required">Introduce un nombre para la etiqueta.</string>
+    <string name="journal_error_tag_hash">Introduce el nombre de la etiqueta sin #.</string>
+    <string name="journal_error_tag_name_length">El nombre de la etiqueta puede tener hasta 30 caracteres.</string>
+    <string name="journal_error_tag_spaces">Elimina los espacios iniciales, finales y repetidos del nombre de la etiqueta.</string>
+    <string name="journal_error_tag_account_limit">Puedes crear hasta 10 etiquetas.</string>
+    <string name="journal_error_tag_duplicate_name">Ya existe una etiqueta con este nombre.</string>
+    <string name="journal_error_tag_entry_limit">Puedes seleccionar hasta 5 etiquetas por entrada.</string>
+    <string name="journal_error_tag_duplicate_id">Selecciona cada etiqueta una sola vez.</string>
+    <string name="journal_error_load">No se pudieron cargar las entradas de viaje.</string>
+    <string name="journal_error_destination_required">Elige un destino.</string>
+    <string name="journal_card_info">%1$s · Fotos: %2$s</string>
+    <string name="journal_card_info_with_note">%1$s · Fotos: %2$s · Notas</string>
+</resources>

@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.presentation.map
 
+import com.mapmory.shared.localization.localizedPlatformString
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -64,10 +65,10 @@ actual fun rememberCurrentLocationActions(
                 val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString)
                 if (url != null) {
                     UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { opened ->
-                        if (!opened) latestError.value("앱 설정을 열지 못했어요. 기기 설정에서 Mapmory의 위치 권한을 허용해 주세요.")
+                        if (!opened) latestError.value(localizedPlatformString("location_app_settings_failed"))
                     }
                 } else {
-                    latestError.value("앱 설정을 열지 못했어요. 기기 설정에서 Mapmory의 위치 권한을 허용해 주세요.")
+                    latestError.value(localizedPlatformString("location_app_settings_failed"))
                 }
             },
         )
@@ -100,7 +101,7 @@ private class IosCurrentLocationController(
         if (isLoading) return
         isLoading = true
         if (!CLLocationManager.locationServicesEnabled()) {
-            fail("기기의 위치 서비스가 꺼져 있어요. 설정 앱의 개인정보 보호 및 보안에서 위치 서비스를 켜 주세요.")
+            fail(localizedPlatformString("location_services_off_ios"))
             return
         }
         when (manager.authorizationStatus) {
@@ -113,8 +114,8 @@ private class IosCurrentLocationController(
             kCLAuthorizationStatusDenied -> {
                 handlePermissionDenied()
             }
-            kCLAuthorizationStatusRestricted -> fail("이 기기에서는 위치 권한을 변경할 수 없어요. 기기 설정 제한을 확인하거나 장소를 직접 검색해 주세요.")
-            else -> fail("현재 위치 권한이 필요해요. 설정에서 권한을 허용하거나 장소를 직접 검색해 주세요.")
+            kCLAuthorizationStatusRestricted -> fail(localizedPlatformString("location_permission_restricted"))
+            else -> fail(localizedPlatformString("location_permission_needed_settings"))
         }
     }
 
@@ -139,8 +140,8 @@ private class IosCurrentLocationController(
             kCLAuthorizationStatusAuthorizedWhenInUse,
             kCLAuthorizationStatusAuthorizedAlways -> requestLocation()
             kCLAuthorizationStatusDenied -> handlePermissionDenied()
-            kCLAuthorizationStatusRestricted -> fail("이 기기에서는 위치 권한을 변경할 수 없어요. 기기 설정 제한을 확인하거나 장소를 직접 검색해 주세요.")
-            else -> fail("현재 위치 권한이 필요해요. 설정에서 권한을 허용하거나 장소를 직접 검색해 주세요.")
+            kCLAuthorizationStatusRestricted -> fail(localizedPlatformString("location_permission_restricted"))
+            else -> fail(localizedPlatformString("location_permission_needed_settings"))
         }
     }
 
@@ -149,7 +150,7 @@ private class IosCurrentLocationController(
         val location = didUpdateLocations.lastOrNull() as? CLLocation
         cancel()
         if (location == null || location.horizontalAccuracy < 0) {
-            onError("현재 위치를 가져오지 못했어요. 위치 서비스와 권한을 확인하거나 장소를 직접 검색해 주세요.")
+            onError(localizedPlatformString("location_unavailable"))
             return
         }
         location.coordinate.useContents {
@@ -161,9 +162,9 @@ private class IosCurrentLocationController(
         if (!isLoading) return
         when (didFailWithError.code) {
             kCLErrorDenied -> handlePermissionDenied()
-            kCLErrorNetwork -> fail("네트워크를 사용할 수 없어 위치를 확인하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 장소를 직접 검색해 주세요.")
-            kCLErrorLocationUnknown -> fail("현재 위치 신호를 아직 찾지 못했어요. 잠시 뒤 다시 시도하거나 장소를 직접 검색해 주세요.")
-            else -> fail("현재 위치를 가져오지 못했어요. 위치 서비스와 권한을 확인하거나 장소를 직접 검색해 주세요.")
+            kCLErrorNetwork -> fail(localizedPlatformString("location_network_unavailable"))
+            kCLErrorLocationUnknown -> fail(localizedPlatformString("location_signal_pending"))
+            else -> fail(localizedPlatformString("location_unavailable"))
         }
     }
 
@@ -177,7 +178,7 @@ private class IosCurrentLocationController(
         timeout?.cancel()
         timeout = scope.launch {
             delay(15_000L)
-            fail("위치 확인이 지연되고 있어요. 실내에서는 GPS 신호가 약할 수 있어요. 네트워크와 위치 서비스를 확인하거나 장소를 직접 검색해 주세요.")
+            fail(localizedPlatformString("location_ios_slow"))
         }
         manager.requestLocation()
     }
@@ -192,7 +193,7 @@ private class IosCurrentLocationController(
         if (CLLocationManager.locationServicesEnabled()) {
             onPermissionRequired()
         } else {
-            onError("기기의 위치 서비스가 꺼져 있어요. 설정 앱의 개인정보 보호 및 보안에서 위치 서비스를 켜 주세요.")
+            onError(localizedPlatformString("location_services_off_ios"))
         }
     }
 }

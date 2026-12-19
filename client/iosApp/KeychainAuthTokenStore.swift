@@ -25,7 +25,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
         if let payload = UserDefaults.standard.string(forKey: legacyKey) {
             guard let tokens = decode(payload) else {
                 throw NSError(domain: "Mapmory.AuthStorage", code: 3,
-                              userInfo: [NSLocalizedDescriptionKey: "저장된 로그인 정보를 읽지 못했습니다."])
+                              userInfo: [NSLocalizedDescriptionKey: String(localized: "auth_stored_read_failed")])
             }
             if saveToKeychain(tokens) { UserDefaults.standard.removeObject(forKey: legacyKey) }
             return tokens
@@ -38,7 +38,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
             UserDefaults.standard.removeObject(forKey: legacyKey)
         } else {
             throw NSError(domain: "Mapmory.AuthStorage", code: 2,
-                          userInfo: [NSLocalizedDescriptionKey: "로그인 정보를 안전하게 저장하지 못했습니다. 다시 시도해 주세요."])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "auth_secure_save_failed")])
         }
     }
 
@@ -75,7 +75,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
         let status = SecItemDelete(baseQuery() as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw NSError(domain: "Mapmory.AuthStorage", code: Int(status),
-                          userInfo: [NSLocalizedDescriptionKey: "만료된 로그인 정보를 삭제하지 못했습니다. 다시 시도해 주세요."])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "auth_expired_sign_in_delete_failed")])
         }
         UserDefaults.standard.removeObject(forKey: legacyKey)
     }
@@ -89,7 +89,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
         let status = SecItemDelete(baseQuery() as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw NSError(domain: "Mapmory.AuthStorage", code: Int(status),
-                          userInfo: [NSLocalizedDescriptionKey: "로그인 정보를 삭제하지 못했습니다. 다시 시도해 주세요."])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "auth_secure_delete_failed")])
         }
         UserDefaults.standard.removeObject(forKey: legacyKey)
         UserDefaults.standard.removeObject(forKey: legacyKey + "_session_provider")
@@ -110,7 +110,7 @@ final class KeychainAuthTokenStore: NSObject, AuthTokenStore {
               let tokens = decode(payload) else {
             // Locked/unavailable Keychain and corrupt payloads are not an absent identity.
             throw NSError(domain: "Mapmory.AuthStorage", code: Int(status == errSecSuccess ? errSecDecode : status),
-                          userInfo: [NSLocalizedDescriptionKey: "로그인 정보를 읽지 못했습니다. 잠금을 해제하고 다시 시도해 주세요."])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "auth_unlock_and_retry")])
         }
         return tokens
     }

@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">Elegir el lugar manualmente</string>
+    <string name="map_back_from">Volver desde el mapa de %1$s</string>
+    <string name="map_hide_labels">Ocultar nombres de regiones</string>
+    <string name="map_show_labels">Mostrar nombres de regiones</string>
+    <string name="map_search_label">Buscar lugares</string>
+    <string name="map_clear_search">Borrar búsqueda</string>
+    <string name="map_checking_region">Comprobando los datos de la región…</string>
+    <string name="map_searching">Buscando lugares…</string>
+    <string name="map_no_matches">No se han encontrado lugares.</string>
+    <string name="map_locating">Buscando tu ubicación</string>
+    <string name="map_show_current_location">Mostrar ubicación actual</string>
+    <string name="map_scope_korea">⌖ Corea del Sur</string>
+    <string name="map_scope_world">◎ Mundo</string>
+    <string name="map_my_world">Mi mapa del mundo</string>
+    <string name="map_my_region">Mi mapa de %1$s</string>
+    <string name="map_south_korea">Corea del Sur</string>
+    <string name="map_completion">%1$s% completado</string>
+    <string name="map_district_loading">Cargando el mapa de distritos de %1$s…</string>
+    <string name="map_artwork_failed">No se pudo cargar el mapa.</string>
+    <string name="map_artwork_loading">Cargando el mapa…</string>
+    <string name="map_place_search_failed">No se pudo buscar lugares.</string>
+    <string name="map_place_region_missing">No se encontró en el mapa la región de este lugar.</string>
+    <string name="map_place_failed">No se pudieron cargar los datos del lugar.</string>
+    <string name="map_entries_failed">No se pudieron cargar las entradas del mapa.</string>
+    <string name="map_korea_entries_failed">No se pudieron cargar las entradas de Corea del Sur.</string>
+    <string name="map_region_entries_failed">No se pudieron cargar las entradas de la región.</string>
+    <string name="map_districts_failed">No se pudo cargar el mapa de distritos.</string>
+</resources>

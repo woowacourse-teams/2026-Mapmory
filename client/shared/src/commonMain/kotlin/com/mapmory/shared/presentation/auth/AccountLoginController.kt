@@ -3,6 +3,7 @@ package com.mapmory.shared.presentation.auth
 import com.mapmory.shared.analytics.*
 import com.mapmory.shared.data.auth.*
 import com.mapmory.shared.data.remote.MapmoryApiException
+import com.mapmory.shared.presentation.localizedFailureMessage
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,7 +47,7 @@ class AccountLoginController(
         mutableState.value = LoginUiState(busy = true)
         scope.launch {
             val result = session.leaveWithdrawalRecovery()
-            mutableState.value = LoginUiState(message = result.exceptionOrNull()?.message)
+            mutableState.value = LoginUiState(message = result.exceptionOrNull()?.localizedFailureMessage())
         }
     }
 
@@ -154,7 +155,7 @@ class AccountLoginController(
                                     { error ->
                                         analytics.reportFailure("social_account_reauthentication", error, parameters)
                                         finish("failure", "same_account_reauthenticated", started, parameters,
-                                            error.message ?: "현재 계정을 확인하지 못했어요. 요청한 작업은 실행하지 않았습니다.")
+                                            error.localizedFailureMessage() ?: "현재 계정을 확인하지 못했어요. 요청한 작업은 실행하지 않았습니다.")
                                     },
                                 )
                             }

@@ -1,33 +1,35 @@
 package com.mapmory.shared.presentation.group
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mapmory.shared.domain.repository.GroupRepository
 import com.mapmory.shared.analytics.LocalMapmoryAnalytics
+import com.mapmory.shared.domain.repository.GroupRepository
 import com.mapmory.shared.navigation.MapmoryBackHandlerRegistry
 import com.mapmory.shared.navigation.PlatformBackHandler
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,11 +125,12 @@ internal fun LiveGroupContent(
             openedInvitationUrl = null
         }
     }
+    val leftNotice = stringResource(Res.string.group_left)
     LaunchedEffect(leaveResult) {
         if (leaveResult?.status == GroupLeaveStatus.LEFT) {
             retainedNavigation.removeGroup(leaveResult.groupId)
             if (leaveCoordinator.takeDepartureNotice() != null) {
-                showNotice("그룹에서 나왔어요. 내 여행 기록은 그대로 남아 있어요.")
+                showNotice(leftNotice)
             }
         }
     }
@@ -189,9 +192,11 @@ internal fun LiveGroupContent(
         albumNavigation.clearForward()
         state.openSheet(sheet)
     }
-    LaunchedEffect(state.error, state.sheet) {
-        if (state.sheet == null && state.groups != null) state.error?.let {
-            if (snackbar.showSnackbar(it, actionLabel = "다시 시도") == SnackbarResult.ActionPerformed) scope.launch { state.load() }
+    val errorMessage = state.error?.let { stringResource(it) }
+    val retryLabel = stringResource(Res.string.group_retry)
+    LaunchedEffect(errorMessage, state.sheet) {
+        if (state.sheet == null && state.groups != null) errorMessage?.let {
+            if (snackbar.showSnackbar(it, actionLabel = retryLabel) == SnackbarResult.ActionPerformed) scope.launch { state.load() }
         }
     }
     Box(modifier.fillMaxSize()) {
@@ -207,7 +212,7 @@ internal fun LiveGroupContent(
                 }, Modifier.fillMaxSize()) {
                 GroupListScreen(
                     state = when {
-                        state.groups == null && state.error != null -> GroupListUiState.Error(checkNotNull(state.error))
+                        state.groups == null && errorMessage != null -> GroupListUiState.Error(errorMessage)
                         state.groups == null -> GroupListUiState.Loading
                         else -> GroupListUiState.Content(state.groups.orEmpty().map {
                             GroupSummary(it.id.toString(), it.name, it.memberCount.toInt(), albumCount = it.albumCount.toInt(), coverUri = it.coverPhoto?.viewUrl)
@@ -242,15 +247,15 @@ internal fun LiveGroupContent(
         if (state.sheet != LiveGroupSheet.LEAVE && leaveResult != null && leaveResult.status != GroupLeaveStatus.LEFT) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 Text(when (leaveResult.status) {
-                    GroupLeaveStatus.RUNNING -> "그룹에서 나가고 있어요. 화면을 이동해도 계속 진행돼요."
-                    GroupLeaveStatus.LEFT -> "그룹에서 나왔어요. 내 여행 기록은 그대로 남아 있어요."
-                    GroupLeaveStatus.STILL_MEMBER -> "아직 그룹에 참여 중이에요. 그룹에서 다시 나갈 수 있어요."
-                    GroupLeaveStatus.FAILED -> "그룹에서 나가지 못했어요. 참여 상태를 다시 확인해 주세요."
-                    GroupLeaveStatus.UNKNOWN -> "그룹 나가기 결과를 확인하지 못했어요. 참여 상태를 확인해 주세요."
+                    GroupLeaveStatus.RUNNING -> stringResource(Res.string.group_leave_running)
+                    GroupLeaveStatus.LEFT -> stringResource(Res.string.group_left)
+                    GroupLeaveStatus.STILL_MEMBER -> stringResource(Res.string.group_leave_still_member)
+                    GroupLeaveStatus.FAILED -> stringResource(Res.string.group_leave_failed)
+                    GroupLeaveStatus.UNKNOWN -> stringResource(Res.string.group_leave_unknown)
                 })
                 if (leaveResult.status in listOf(GroupLeaveStatus.UNKNOWN, GroupLeaveStatus.FAILED)) {
-                    TextButton(onClick = { leaveCoordinator?.check(leaveResult.groupId) }) { Text("참여 상태 확인") }
-                } else if (!leaving) TextButton(onClick = { leaveCoordinator?.dismiss() }) { Text("확인") }
+                    TextButton(onClick = { leaveCoordinator?.check(leaveResult.groupId) }) { Text(stringResource(Res.string.group_check_membership)) }
+                } else if (!leaving) TextButton(onClick = { leaveCoordinator?.dismiss() }) { Text(stringResource(Res.string.group_ok)) }
             }
         }
     }
@@ -260,20 +265,20 @@ internal fun LiveGroupContent(
         ModalBottomSheet(onDismissRequest = { if (!leaving) state.dismissSheet() }) {
             Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(when (sheet) {
-                    LiveGroupSheet.CREATE -> "새 그룹 만들기"
-                    LiveGroupSheet.RENAME -> "그룹 이름 변경"
-                    LiveGroupSheet.JOIN -> if (linkToken == null) "코드로 참여" else "그룹 초대"
-                    LiveGroupSheet.INVITE -> "멤버 초대"
-                    LiveGroupSheet.LEAVE -> "그룹에서 나갈까요?"
+                    LiveGroupSheet.CREATE -> stringResource(Res.string.group_create_title)
+                    LiveGroupSheet.RENAME -> stringResource(Res.string.group_rename_group)
+                    LiveGroupSheet.JOIN -> if (linkToken == null) stringResource(Res.string.group_join_by_code) else stringResource(Res.string.group_invitation_title)
+                    LiveGroupSheet.INVITE -> stringResource(Res.string.group_invite_members)
+                    LiveGroupSheet.LEAVE -> stringResource(Res.string.group_leave_title)
                 }, style = MaterialTheme.typography.headlineSmall)
                 when (sheet) {
                     LiveGroupSheet.CREATE, LiveGroupSheet.RENAME -> {
                         OutlinedTextField(name, { name = it }, enabled = !state.busy && !(sheet == LiveGroupSheet.CREATE && state.creationUncertain),
-                            label = { Text("그룹 이름") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        GroupMuted("앞뒤 공백을 제외하고 1~30자로 입력해 주세요.")
+                            label = { Text(stringResource(Res.string.group_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        GroupMuted(stringResource(Res.string.group_name_hint))
                         if (sheet == LiveGroupSheet.CREATE && state.creationUncertain) {
-                            GroupButton("그룹 목록 확인", { scope.launch { state.reviewCreationResult() } }, Modifier.fillMaxWidth(), enabled = !state.busy)
-                        } else GroupButton(if (sheet == LiveGroupSheet.CREATE) "그룹 만들기" else "이름 저장", {
+                            GroupButton(stringResource(Res.string.group_review_list), { scope.launch { state.reviewCreationResult() } }, Modifier.fillMaxWidth(), enabled = !state.busy)
+                        } else GroupButton(if (sheet == LiveGroupSheet.CREATE) stringResource(Res.string.group_create) else stringResource(Res.string.group_save_name), {
                             clearNotice()
                             scope.launch {
                                 if (sheet == LiveGroupSheet.CREATE) state.create(name) else state.rename(name)
@@ -286,34 +291,36 @@ internal fun LiveGroupContent(
                             OutlinedTextField(code, { value ->
                                 code = value.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }.take(6).uppercase()
                                 state.resetPreview()
-                            }, label = { Text("6자리 초대 코드") }, enabled = !state.busy, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            GroupButton("초대 확인", { scope.launch { state.checkInvitation(code) } }, Modifier.fillMaxWidth(), enabled = code.length == 6 && !state.busy)
+                            }, label = { Text(stringResource(Res.string.group_invitation_six_digit_code)) }, enabled = !state.busy, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            GroupButton(stringResource(Res.string.group_invitation_check), { scope.launch { state.checkInvitation(code) } }, Modifier.fillMaxWidth(), enabled = code.length == 6 && !state.busy)
                         } else if (state.preview == null) {
-                            GroupButton("초대 다시 확인", { scope.launch { state.checkInvitation(checkNotNull(linkToken)) } }, Modifier.fillMaxWidth(), enabled = !state.busy)
+                            GroupButton(stringResource(Res.string.group_invitation_check_again), { scope.launch { state.checkInvitation(checkNotNull(linkToken)) } }, Modifier.fillMaxWidth(), enabled = !state.busy)
                         }
                         state.preview?.let { preview ->
                             Text(preview.groupName, style = MaterialTheme.typography.titleMedium)
-                            GroupMuted("멤버 ${preview.memberCount}명 / 최대 30명")
-                            GroupButton(if (preview.alreadyMember) "그룹으로 이동" else "참여하기", {
+                            GroupMuted(stringResource(Res.string.group_member_limit, preview.memberCount))
+                            GroupButton(if (preview.alreadyMember) stringResource(Res.string.group_open) else stringResource(Res.string.group_join), {
                                 scope.launch { state.acceptInvitation(linkToken ?: code) }
                             }, Modifier.fillMaxWidth(), enabled = !state.busy && (!preview.full || preview.alreadyMember))
                         }
                     }
                     LiveGroupSheet.INVITE -> {
-                        GroupMuted("멤버 누구나 초대할 수 있어요. 초대 코드는 발급 후 하루 동안 유효해요.")
+                        GroupMuted(stringResource(Res.string.group_invitation_duration))
                         val invitation = state.invitation
-                        if (invitation == null) GroupButton("초대 만들기", { scope.launch { state.issueInvitation() } }, Modifier.fillMaxWidth(), enabled = !state.busy)
+                        if (invitation == null) GroupButton(stringResource(Res.string.group_create_invitation), { scope.launch { state.issueInvitation() } }, Modifier.fillMaxWidth(), enabled = !state.busy)
                         else {
                             invitation.inviteUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                                GroupButton("초대 링크 공유", {
-                                    val message = "Mapmory 그룹에 초대해요.\n$url\n초대 코드: ${invitation.code}\n설치 후 그룹 탭에서 코드를 입력해 주세요."
-                                    runCatching { shareInvitation(message) }.onFailure { showNotice("공유창을 열지 못했어요. 링크를 복사해 주세요.") }
+                                val message = stringResource(Res.string.group_invitation_share_message, url, invitation.code)
+                                val shareError = stringResource(Res.string.group_share_sheet_error)
+                                val linkCopied = stringResource(Res.string.group_invitation_link_copied)
+                                GroupButton(stringResource(Res.string.group_share_invitation_link), {
+                                    runCatching { shareInvitation(message) }.onFailure { showNotice(shareError) }
                                 }, Modifier.fillMaxWidth())
                                 Row(
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        .clickable(role = Role.Button, onClickLabel = "초대 링크 복사") {
+                                        .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.group_copy_invitation_link)) {
                                             clipboard.setText(AnnotatedString(url))
-                                            if (needsClipboardConfirmation()) showNotice("초대 링크를 복사했어요")
+                                            if (needsClipboardConfirmation()) showNotice(linkCopied)
                                         },
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -322,17 +329,19 @@ internal fun LiveGroupContent(
                                     Text(url, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
+                            val codeCopied = stringResource(Res.string.group_invitation_code_copied)
+                            val copyCodeLabel = stringResource(Res.string.group_copy_invitation_code)
                             val copyInvitation = {
                                 clipboard.setText(AnnotatedString(invitation.code))
-                                if (needsClipboardConfirmation()) showNotice("초대 코드를 복사했어요")
+                                if (needsClipboardConfirmation()) showNotice(codeCopied)
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                                 Text(invitation.code, style = MaterialTheme.typography.headlineLarge,
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "초대 코드 복사", onClick = copyInvitation).wrapContentHeight())
+                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = copyCodeLabel, onClick = copyInvitation).wrapContentHeight())
                                 val iconColor = MaterialTheme.colorScheme.primary
                                 val backgroundColor = MaterialTheme.colorScheme.surfaceContainerLow
                                 Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = copyInvitation)
-                                    .semantics { contentDescription = "초대 코드 복사" }, contentAlignment = Alignment.Center) {
+                                    .semantics { contentDescription = copyCodeLabel }, contentAlignment = Alignment.Center) {
                                     Canvas(Modifier.size(24.dp)) {
                                         val stroke = 1.8.dp.toPx()
                                         drawRoundRect(iconColor, topLeft = Offset(size.width * .2f, size.height * .12f), size = Size(size.width * .55f, size.height * .65f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = Stroke(stroke))
@@ -341,23 +350,23 @@ internal fun LiveGroupContent(
                                     }
                                 }
                             }
-                            GroupMuted("만료: ${invitation.expiresAt.date} ${invitation.expiresAt.hour.toString().padStart(2, '0')}:${invitation.expiresAt.minute.toString().padStart(2, '0')}")
+                            GroupMuted(stringResource(Res.string.group_invitation_expires_at, invitation.expiresAt.date, invitation.expiresAt.hour.toString().padStart(2, '0'), invitation.expiresAt.minute.toString().padStart(2, '0')))
                         }
                     }
                     LiveGroupSheet.LEAVE -> {
-                        GroupMuted("이 그룹의 앨범에서 내가 담은 기록과 사진이 내려가요. 내 여행 기록은 삭제되지 않아요.")
-                        GroupMuted("다른 멤버의 기록이 없는 앨범은 삭제돼요. 마지막 멤버가 나가면 그룹과 초대 코드도 삭제돼요. 다시 참여하려면 새 초대가 필요해요.")
+                        GroupMuted(stringResource(Res.string.group_leave_effect_mine))
+                        GroupMuted(stringResource(Res.string.group_leave_effect_others))
                         val currentResult = leaveResult?.takeIf { it.groupId == state.group?.id }
                         val unknown = currentResult?.status == GroupLeaveStatus.UNKNOWN
                         when (currentResult?.status) {
-                            GroupLeaveStatus.FAILED -> Text("나가지 못했어요. 연결과 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
-                            GroupLeaveStatus.UNKNOWN -> Text("요청이 처리됐을 수 있어요. 나가기 전에 참여 상태부터 확인해 주세요.")
-                            GroupLeaveStatus.STILL_MEMBER -> Text("참여 중인 상태를 확인했어요. 다시 나가기를 시도할 수 있어요.")
+                            GroupLeaveStatus.FAILED -> Text(stringResource(Res.string.group_leave_error))
+                            GroupLeaveStatus.UNKNOWN -> Text(stringResource(Res.string.group_leave_check_before_retry))
+                            GroupLeaveStatus.STILL_MEMBER -> Text(stringResource(Res.string.group_still_member_confirmed))
                             else -> Unit
                         }
                         val shareRunning = shareCoordinator?.operations?.collectAsState()?.value?.any { it.status == AlbumShareStatus.RUNNING } == true
-                        if (shareRunning) Text("진행 중인 공유가 끝난 뒤 나갈 수 있어요.")
-                        GroupButton(if (unknown) "참여 상태 확인" else "그룹 나가기", {
+                        if (shareRunning) Text(stringResource(Res.string.group_leave_share_running))
+                        GroupButton(if (unknown) stringResource(Res.string.group_check_membership) else stringResource(Res.string.group_leave), {
                             state.group?.id?.let { id ->
                                 if (unknown) leaveCoordinator?.check(id) else leaveCoordinator?.leave(id)
                             }
@@ -366,7 +375,7 @@ internal fun LiveGroupContent(
                     }
                 }
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 SnackbarHost(snackbar)
             }
         }

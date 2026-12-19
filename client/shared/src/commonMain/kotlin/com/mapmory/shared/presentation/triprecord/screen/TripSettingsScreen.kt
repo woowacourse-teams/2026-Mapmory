@@ -52,6 +52,9 @@ import com.mapmory.shared.presentation.feedback.ServiceFeedbackDialog
 import com.mapmory.shared.presentation.feedback.currentServiceFeedbackPlatform
 import com.mapmory.shared.presentation.privacy.PrivacyPolicyContent
 import kotlinx.coroutines.delay
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TripSettingsScreen(
@@ -94,7 +97,7 @@ internal fun TripSettingsScreen(
                         letterSpacing = 1.2.sp,
                     )
                     Text(
-                        text = "설정",
+                        text = stringResource(Res.string.settings_title),
                         color = TripRecordPalette.current.headingText,
                         fontSize = 25.sp,
                         fontWeight = FontWeight.Bold,
@@ -113,7 +116,7 @@ internal fun TripSettingsScreen(
                         .padding(16.dp),
                 ) {
                     Text(
-                        text = "화면 테마",
+                        text = stringResource(Res.string.settings_appearance),
                         color = TripRecordPalette.current.bodyText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -123,7 +126,7 @@ internal fun TripSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ThemeOption(
-                            label = "라이트 모드",
+                            label = stringResource(Res.string.settings_light),
                             selected = !theme.isDark,
                             onClick = {
                                 analytics.logEvent(
@@ -135,7 +138,7 @@ internal fun TripSettingsScreen(
                             modifier = Modifier.weight(1f),
                         )
                         ThemeOption(
-                            label = "다크 모드",
+                            label = stringResource(Res.string.settings_dark),
                             selected = theme.isDark,
                             onClick = {
                                 analytics.logEvent(
@@ -155,7 +158,7 @@ internal fun TripSettingsScreen(
                             .background(TripRecordPalette.current.line),
                     )
                     Text(
-                        text = "색상 테마",
+                        text = stringResource(Res.string.settings_color_theme),
                         color = TripRecordPalette.current.bodyText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -165,7 +168,7 @@ internal fun TripSettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ThemeOption(
-                            label = "맵모리 그린",
+                            label = stringResource(Res.string.settings_mapmory_green),
                             selected = theme.palette == MapmoryThemePalette.MAPMORY_GREEN,
                             indicatorColor = tripRecordColors(theme.isDark, MapmoryThemePalette.MAPMORY_GREEN).primary,
                             onClick = {
@@ -178,7 +181,7 @@ internal fun TripSettingsScreen(
                             modifier = Modifier.weight(1f),
                         )
                         ThemeOption(
-                            label = "오션 블루",
+                            label = stringResource(Res.string.settings_ocean_blue),
                             selected = theme.palette == MapmoryThemePalette.OCEAN_BLUE,
                             indicatorColor = tripRecordColors(theme.isDark, MapmoryThemePalette.OCEAN_BLUE).primary,
                             onClick = {
@@ -197,15 +200,15 @@ internal fun TripSettingsScreen(
                 NotificationSettingsSection()
                 Spacer(Modifier.height(12.dp))
                 SettingsAction(
-                    title = "의견 보내기",
-                    description = "불편한 점이나 의견을 알려주세요.",
+                    title = stringResource(Res.string.feedback_title),
+                    description = stringResource(Res.string.settings_feedback_description),
                     onClick = { showFeedback = true },
                 )
                 if (PrivacyPolicy.URL.isNotBlank()) {
                     Spacer(Modifier.height(12.dp))
                     SettingsAction(
-                        title = "개인정보 처리방침",
-                        description = "서비스의 개인정보 처리 내용을 확인해요.",
+                        title = stringResource(Res.string.settings_privacy_title),
+                        description = stringResource(Res.string.settings_privacy_description),
                         onClick = {
                             analytics.logEvent(MapmoryAnalyticsEvent.PRIVACY_POLICY_OPENED)
                             showPrivacyPolicy = true
@@ -215,8 +218,8 @@ internal fun TripSettingsScreen(
                 if (developerToolsInfo != null) {
                     Spacer(Modifier.height(12.dp))
                     SettingsAction(
-                        title = "개발자 도구",
-                        description = "개발 환경 정보를 확인해요.",
+                        title = stringResource(Res.string.settings_developer_tools),
+                        description = stringResource(Res.string.settings_developer_description),
                         onClick = onOpenDeveloperTools,
                     )
                 }
@@ -267,10 +270,10 @@ internal fun TripSettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = { showPrivacyPolicy = false }) {
-                        Text("닫기", color = TripRecordPalette.current.primary)
+                        Text(stringResource(Res.string.common_close), color = TripRecordPalette.current.primary)
                     }
                     Text(
-                        text = "개인정보 처리방침",
+                        text = stringResource(Res.string.settings_privacy_title),
                         color = TripRecordPalette.current.headingText,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -359,7 +362,7 @@ private fun ThemeOption(
 @Composable
 private fun AppVersionRow(teamDevice: TeamDeviceState, modifier: Modifier = Modifier) {
     val tapCounter = remember { TeamDeviceTapCounter() }
-    var notice by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<StringResource?>(null) }
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(TeamDeviceNoticeMillis)
@@ -368,7 +371,7 @@ private fun AppVersionRow(teamDevice: TeamDeviceState, modifier: Modifier = Modi
     }
     Column(modifier) {
         Text(
-            text = "앱 버전 ${teamDevice.appVersion}",
+            text = stringResource(Res.string.settings_app_version, teamDevice.appVersion),
             color = TripRecordPalette.current.secondaryText,
             fontSize = 11.sp,
             modifier = Modifier.clickable(
@@ -379,13 +382,13 @@ private fun AppVersionRow(teamDevice: TeamDeviceState, modifier: Modifier = Modi
                 if (tapCounter.tap()) {
                     val enabled = !teamDevice.isTeamDevice
                     teamDevice.onTeamDeviceChange(enabled)
-                    notice = if (enabled) "팀원 기기 모드를 켰어요" else "팀원 기기 모드를 껐어요"
+                    notice = if (enabled) Res.string.settings_team_enabled else Res.string.settings_team_disabled
                 }
             },
         )
         notice?.let { message ->
             Text(
-                text = message,
+                text = stringResource(message),
                 color = TripRecordPalette.current.contentOnMedia,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,

@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.app
 
+import com.mapmory.shared.localization.localizedPlatformString
 import kotlinx.serialization.json.Json
 import kotlinx.cinterop.*
 import platform.Foundation.*
@@ -19,7 +20,7 @@ class IosBackgroundSaveStore(namespace: String) : BackgroundSaveStore {
     override fun read(): List<PendingTripRecordSave> {
         if (!NSFileManager.defaultManager.fileExistsAtPath(path)) return emptyList()
         val payload = NSString.stringWithContentsOfFile(path, NSUTF8StringEncoding, null)
-            ?: error("저장 대기 중인 기록을 읽지 못했어요.")
+            ?: error(localizedPlatformString("background_read_pending_record_failed"))
         return json.decodeFromString(payload)
     }
 
@@ -28,7 +29,7 @@ class IosBackgroundSaveStore(namespace: String) : BackgroundSaveStore {
         check(bytes.usePinned { pinned ->
             NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong()).writeToFile(path, true)
         }) {
-            "기록을 기기에 저장하지 못했어요."
+            localizedPlatformString("background_save_record_failed")
         }
     }
 }

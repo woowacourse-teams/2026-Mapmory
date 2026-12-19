@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_account_remove_failed">現在のアカウント情報を削除できませんでした。</string>
+    <string name="platform_auth_account_save_failed">現在のアカウント情報を保存できませんでした。</string>
+    <string name="platform_auth_link_save_failed">アカウントの連携状態を保存できませんでした。</string>
+    <string name="platform_auth_recovered_tokens_save_failed">復旧したログイン情報を保存できませんでした。</string>
+    <string name="platform_auth_recovery_subject_save_failed">復旧に必要なアカウント情報を保存できませんでした。</string>
+    <string name="platform_auth_stored_read_failed">保存したログイン情報を読み込めませんでした。</string>
+    <string name="platform_auth_token_remove_failed">認証トークンを削除できませんでした。</string>
+    <string name="platform_auth_token_save_failed">認証トークンを保存できませんでした。</string>
+    <string name="platform_location_android_slow">現在地の取得に時間がかかっています。屋内では GPS 信号が弱かったり、ネットワーク測位が使えなかったりします。通信と位置情報サービスを確認するか、場所を検索してください。</string>
+    <string name="platform_location_app_settings_failed">アプリの設定を開けませんでした。端末の設定で Mapmory に位置情報へのアクセスを許可してください。</string>
+    <string name="platform_location_emulator_setup_or_search">エミュレーターで模擬位置情報を設定して、もう一度お試しください。場所を検索することもできます。</string>
+    <string name="platform_location_emulator_setup_required">エミュレーターで模擬位置情報を設定して、もう一度お試しください。設定できない場合は場所を検索してください。</string>
+    <string name="platform_location_permission_needed">位置情報へのアクセスが必要です。アクセスを許可するか、場所を検索してください。</string>
+    <string name="platform_location_permission_revoked">位置情報へのアクセスが取り消されました。再度許可するか、場所を検索してください。</string>
+    <string name="platform_location_permission_to_view">現在地を表示するには位置情報へのアクセスを許可してください。場所を検索することもできます。</string>
+    <string name="platform_location_provider_unavailable">端末の位置情報を利用できません。位置情報サービスをオンにするか、場所を検索してください。</string>
+    <string name="platform_location_service_check">現在地を特定できません。位置情報サービスを確認するか、場所を検索してください。</string>
+    <string name="platform_location_services_off">位置情報サービスがオフです</string>
+    <string name="platform_location_services_off_message">現在地を確認するには位置情報サービスをオンにし、現在地ボタンをもう一度タップしてください。</string>
+    <string name="platform_location_settings_failed">位置情報の設定を開けませんでした。クイック設定で位置情報をオンにしてください。</string>
+    <string name="platform_location_settings_open">位置情報の設定を開く</string>
+    <string name="platform_location_signal_or_network">現在地を取得できませんでした。GPS 信号や通信が不安定な場合があります。位置情報と通信を確認して、もう一度お試しください。</string>
+    <string name="platform_location_unavailable">現在地を取得できませんでした。位置情報サービスと権限を確認するか、場所を検索してください。</string>
+    <string name="platform_notification_trip_video_channel">旅行動画</string>
+    <string name="platform_notification_trip_video_creating">旅行動画を作成中</string>
+    <string name="platform_notification_trip_video_creating_body">アプリの画面を閉じても動画の作成は続きます。</string>
+    <string name="platform_notification_trip_video_ready">旅行動画が完成しました</string>
+    <string name="platform_notification_trip_video_ready_body">アプリでプレビュー、保存、共有できます。</string>
+    <string name="platform_photo_file_open_failed">写真ファイルを開けませんでした。</string>
+    <string name="platform_photo_recommendations_failed">おすすめの写真を読み込めませんでした。少し待ってからもう一度お試しください。</string>
+    <string name="platform_photo_save_permission">写真の保存を許可してください。</string>
+    <string name="platform_photo_selection_read_failed">選択した写真を読み込めませんでした。</string>
+    <string name="platform_photo_storage_setup_failed">写真の保存先を作成できませんでした。</string>
+    <string name="platform_share_image_failed">共有用の画像を作成できませんでした。</string>
+    <string name="platform_share_invitation_link">グループの招待リンクを共有</string>
+    <string name="platform_share_record_title">旅行記録を共有</string>
+    <string name="platform_video_download_empty">ダウンロードした動画は空です。もう一度お試しください。</string>
+    <string name="platform_video_download_failed">動画をダウンロードできませんでした。もう一度お試しください。</string>
+    <string name="platform_video_download_insecure">動画のダウンロードリンクが安全ではありません。</string>
+    <string name="platform_video_download_missing">ダウンロードした動画が見つかりません。もう一度ダウンロードしてください。</string>
+    <string name="platform_video_file_open_failed">動画ファイルを開けませんでした。</string>
+    <string name="platform_video_save_permission">動画の保存を許可してください。</string>
+    <string name="platform_video_share_title">旅行動画を共有</string>
+    <string name="platform_video_storage_setup_failed_android">動画の保存先を作成できませんでした。</string>
+</resources>

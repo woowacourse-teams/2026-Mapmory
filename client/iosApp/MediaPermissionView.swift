@@ -37,11 +37,11 @@ struct MediaPermissionView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("사진 접근 권한")
+            Text("media_access_title")
                 .font(.headline)
 
             permissionRow(
-                title: "카메라",
+                title: String(localized: "media_camera"),
                 status: viewModel.cameraStatus,
                 isRequesting: viewModel.isRequestingCamera
             ) {
@@ -49,7 +49,7 @@ struct MediaPermissionView: View {
             }
 
             permissionRow(
-                title: "사진 보관함",
+                title: String(localized: "media_library"),
                 status: viewModel.photoLibraryStatus,
                 isRequesting: viewModel.isRequestingPhotoLibrary
             ) {
@@ -57,7 +57,7 @@ struct MediaPermissionView: View {
             }
 
             if viewModel.photoLibraryStatus == .limited {
-                Text("일부 사진만 허용되어 있습니다. 전체 갤러리 탐색이 필요하면 설정에서 ‘전체 접근’을 선택해 주세요.")
+                Text("media_access_limited_message")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -123,28 +123,28 @@ private extension MediaPermissionStatus {
     var description: String {
         switch self {
         case .notDetermined:
-            return "요청 전"
+            return String(localized: "media_access_not_requested")
         case .authorized:
-            return "허용됨"
+            return String(localized: "media_access_granted")
         case .limited:
-            return "일부 사진만 허용됨"
+            return String(localized: "media_access_limited")
         case .denied:
-            return "거부됨"
+            return String(localized: "media_access_denied")
         case .restricted:
-            return "기기 정책으로 제한됨"
+            return String(localized: "media_access_restricted_policy")
         }
     }
 
     var actionTitle: String {
         switch self {
         case .notDetermined:
-            return "권한 요청"
+            return String(localized: "media_access_request")
         case .authorized:
-            return "허용됨"
+            return String(localized: "media_access_granted")
         case .limited, .denied:
-            return "설정 열기"
+            return String(localized: "settings_open")
         case .restricted:
-            return "제한됨"
+            return String(localized: "media_access_restricted")
         }
     }
 

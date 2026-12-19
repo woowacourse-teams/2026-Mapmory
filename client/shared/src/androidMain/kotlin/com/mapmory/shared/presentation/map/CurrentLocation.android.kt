@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.map
 
+import com.mapmory.shared.R
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -76,7 +77,7 @@ actual fun rememberCurrentLocationActions(
         clearPendingRequest()
         if (location == null) {
             latestError.value(
-                error ?: "현재 위치를 가져오지 못했어요. 위치 서비스와 권한을 확인하거나 장소를 직접 검색해 주세요.",
+                error ?: context.getString(R.string.platform_location_unavailable),
             )
         } else {
             latestLocation.value(GeoPoint(location.longitude.toFloat(), location.latitude.toFloat()))
@@ -94,7 +95,7 @@ actual fun rememberCurrentLocationActions(
             ) {
                 requestLocation(id)
             } else {
-                finish(id, null, "현재 위치를 보려면 위치 권한이 필요해요. 권한을 허용하거나 장소를 직접 검색해 주세요.")
+                finish(id, null, context.getString(R.string.platform_location_permission_to_view))
                 showSettingsIfPermissionWasPermanentlyDenied()
             }
         }
@@ -104,7 +105,7 @@ actual fun rememberCurrentLocationActions(
         try {
             val providers = manager.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
             if (!LocationManagerCompat.isLocationEnabled(manager) || providers.isEmpty()) {
-                finish(id, null, "기기의 위치 제공자를 사용할 수 없어요. 위치 서비스를 켜거나 장소를 직접 검색해 주세요.")
+                finish(id, null, context.getString(R.string.platform_location_provider_unavailable))
                 showLocationServicesSettings = true
             } else {
                 val now = SystemClock.elapsedRealtimeNanos()
@@ -130,8 +131,8 @@ actual fun rememberCurrentLocationActions(
                     finish(
                         id,
                         null,
-                        if (isEmulator) "에뮬레이터에 모의 위치를 설정한 뒤 다시 눌러 주세요. 위치를 설정할 수 없다면 장소를 직접 검색해 주세요."
-                        else "위치 확인이 지연되고 있어요. 실내에서는 GPS 신호가 약하거나 네트워크 위치를 사용할 수 없어요. 연결과 위치 서비스를 확인하거나 장소를 직접 검색해 주세요.",
+                        if (isEmulator) context.getString(R.string.platform_location_emulator_setup_required)
+                        else context.getString(R.string.platform_location_android_slow),
                     )
                 }.also { handler.postDelayed(it, LocationRequestTimeoutMillis) }
                 val pendingProviders = providers.toMutableSet()
@@ -144,8 +145,8 @@ actual fun rememberCurrentLocationActions(
                         finish(
                             id,
                             null,
-                            if (isEmulator) "에뮬레이터에 모의 위치를 설정한 뒤 다시 눌러 주세요. 장소를 직접 검색할 수도 있어요."
-                            else "현재 위치를 찾지 못했어요. GPS 신호나 네트워크 연결이 불안정할 수 있어요. 위치와 연결을 확인한 뒤 다시 시도해 주세요.",
+                            if (isEmulator) context.getString(R.string.platform_location_emulator_setup_or_search)
+                            else context.getString(R.string.platform_location_signal_or_network),
                         )
                     }
                 }
@@ -163,7 +164,7 @@ actual fun rememberCurrentLocationActions(
                         ) { onResult(provider, it) }
                     } catch (_: SecurityException) {
                         if (hasLocationPermission()) onResult(provider, null) else {
-                            finish(id, null, "현재 위치 권한이 해제되었어요. 권한을 허용하거나 장소를 직접 검색해 주세요.")
+                            finish(id, null, context.getString(R.string.platform_location_permission_revoked))
                             showSettingsIfPermissionWasPermanentlyDenied()
                         }
                     } catch (_: IllegalArgumentException) {
@@ -172,10 +173,10 @@ actual fun rememberCurrentLocationActions(
                 }
             }
         } catch (_: SecurityException) {
-            finish(id, null, "현재 위치 권한이 필요해요. 권한을 허용하거나 장소를 직접 검색해 주세요.")
+            finish(id, null, context.getString(R.string.platform_location_permission_needed))
             showSettingsIfPermissionWasPermanentlyDenied()
         } catch (_: IllegalArgumentException) {
-            finish(id, null, "현재 위치를 확인할 수 없어요. 위치 서비스를 확인하거나 장소를 직접 검색해 주세요.")
+            finish(id, null, context.getString(R.string.platform_location_service_check))
         }
     }
 
@@ -202,23 +203,23 @@ actual fun rememberCurrentLocationActions(
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 } catch (_: Exception) {
-                    latestError.value("앱 설정을 열지 못했어요. 기기 설정에서 Mapmory의 위치 권한을 허용해 주세요.")
+                    latestError.value(context.getString(R.string.platform_location_app_settings_failed))
                 }
             },
         )
     }
     if (showLocationServicesSettings) {
         LocationSettingsDialog(
-            title = "위치 서비스가 꺼져 있어요",
-            message = "기기의 위치 서비스를 켜야 현재 위치를 확인할 수 있어요. 켠 뒤 현재 위치 버튼을 다시 눌러 주세요.",
-            openSettingsLabel = "위치 설정 열기",
+            title = context.getString(R.string.platform_location_services_off),
+            message = context.getString(R.string.platform_location_services_off_message),
+            openSettingsLabel = context.getString(R.string.platform_location_settings_open),
             onDismiss = { showLocationServicesSettings = false },
             onOpenSettings = {
                 showLocationServicesSettings = false
                 try {
                     context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (_: Exception) {
-                    latestError.value("위치 설정을 열지 못했어요. 빠른 설정에서 위치를 켜 주세요.")
+                    latestError.value(context.getString(R.string.platform_location_settings_failed))
                 }
             },
         )

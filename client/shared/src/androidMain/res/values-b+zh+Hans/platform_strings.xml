@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_account_remove_failed">无法删除当前账号信息。</string>
+    <string name="platform_auth_account_save_failed">无法保存当前账号信息。</string>
+    <string name="platform_auth_link_save_failed">无法保存账号关联状态。</string>
+    <string name="platform_auth_recovered_tokens_save_failed">无法保存已恢复的登录信息。</string>
+    <string name="platform_auth_recovery_subject_save_failed">无法保存恢复所需的账号信息。</string>
+    <string name="platform_auth_stored_read_failed">无法读取保存的登录信息。</string>
+    <string name="platform_auth_token_remove_failed">无法删除身份验证令牌。</string>
+    <string name="platform_auth_token_save_failed">无法保存身份验证令牌。</string>
+    <string name="platform_location_android_slow">定位时间比预期更长。室内 GPS 信号可能较弱，或无法使用网络定位。请检查网络连接和定位服务，或直接搜索地点。</string>
+    <string name="platform_location_app_settings_failed">无法打开应用设置。请在设备设置中允许 Mapmory 访问位置信息。</string>
+    <string name="platform_location_emulator_setup_or_search">请在模拟器中设置模拟位置后重试，也可以直接搜索地点。</string>
+    <string name="platform_location_emulator_setup_required">请在模拟器中设置模拟位置后重试。如果无法设置，请直接搜索地点。</string>
+    <string name="platform_location_permission_needed">需要定位权限。请授权，或直接搜索地点。</string>
+    <string name="platform_location_permission_revoked">定位权限已撤销。请重新授权，或直接搜索地点。</string>
+    <string name="platform_location_permission_to_view">请允许定位权限以查看当前位置，或直接搜索地点。</string>
+    <string name="platform_location_provider_unavailable">设备暂时无法提供位置信息。请开启定位服务，或直接搜索地点。</string>
+    <string name="platform_location_service_check">无法确定当前位置。请检查定位服务，或直接搜索地点。</string>
+    <string name="platform_location_services_off">定位服务已关闭</string>
+    <string name="platform_location_services_off_message">请开启设备的定位服务，然后再次点击当前位置按钮。</string>
+    <string name="platform_location_settings_failed">无法打开定位设置。请在快捷设置中开启定位。</string>
+    <string name="platform_location_settings_open">打开定位设置</string>
+    <string name="platform_location_signal_or_network">无法确定当前位置。GPS 信号或网络连接可能不稳定。请检查定位和网络后重试。</string>
+    <string name="platform_location_unavailable">无法获取当前位置。请检查定位服务和权限，或直接搜索地点。</string>
+    <string name="platform_notification_trip_video_channel">旅行视频</string>
+    <string name="platform_notification_trip_video_creating">正在制作旅行视频</string>
+    <string name="platform_notification_trip_video_creating_body">关闭应用界面后，视频仍会继续制作。</string>
+    <string name="platform_notification_trip_video_ready">旅行视频已就绪</string>
+    <string name="platform_notification_trip_video_ready_body">在应用内预览、保存或分享视频。</string>
+    <string name="platform_photo_file_open_failed">无法打开照片文件。</string>
+    <string name="platform_photo_recommendations_failed">无法加载推荐照片，请稍后重试。</string>
+    <string name="platform_photo_save_permission">请允许保存照片。</string>
+    <string name="platform_photo_selection_read_failed">无法读取所选照片。</string>
+    <string name="platform_photo_storage_setup_failed">无法准备照片存储空间。</string>
+    <string name="platform_share_image_failed">无法生成分享图片。</string>
+    <string name="platform_share_invitation_link">分享小组邀请链接</string>
+    <string name="platform_share_record_title">分享旅行记录</string>
+    <string name="platform_video_download_empty">下载的视频为空，请重试。</string>
+    <string name="platform_video_download_failed">无法下载视频，请重试。</string>
+    <string name="platform_video_download_insecure">视频下载链接不安全。</string>
+    <string name="platform_video_download_missing">找不到已下载的视频，请重新下载。</string>
+    <string name="platform_video_file_open_failed">无法打开视频文件。</string>
+    <string name="platform_video_save_permission">请允许保存视频。</string>
+    <string name="platform_video_share_title">分享旅行视频</string>
+    <string name="platform_video_storage_setup_failed_android">无法准备视频存储空间。</string>
+</resources>

@@ -22,6 +22,8 @@
         F10000000000000000000002 = {isa = PBXBuildFile; productRef = F40000000000000000000001; };
         F10000000000000000000003 = {isa = PBXBuildFile; productRef = F40000000000000000000002; };
 		E10000000000000000000001 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = E10000000000000000000002 /* FirebaseMessaging */; };
+		A11000000000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = A41000000000000000000001 /* Localizable.strings */; };
+		A11000000000000000000002 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A41000000000000000000002 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +41,18 @@
 		A20000000000000000000011 /* KeychainAuthTokenStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainAuthTokenStore.swift; sourceTree = "<group>"; };
         F20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosSocialLoginLauncher.swift; sourceTree = "<group>"; };
 		E20000000000000000000001 /* Mapmory.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mapmory.entitlements; sourceTree = "<group>"; };
+		A21000000000000000000101 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000102 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000103 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000104 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000105 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000106 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "de.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		A21000000000000000000201 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en"; path = "en.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A21000000000000000000202 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ko"; path = "ko.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A21000000000000000000203 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "ja.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A21000000000000000000204 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A21000000000000000000205 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "es.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		A21000000000000000000206 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "de.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +71,35 @@
 		};
 /* End PBXFrameworksBuildPhase section */
 
+/* Begin PBXVariantGroup section */
+		A41000000000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A21000000000000000000101 /* en */,
+				A21000000000000000000102 /* ko */,
+				A21000000000000000000103 /* ja */,
+				A21000000000000000000104 /* zh-Hans */,
+				A21000000000000000000105 /* es */,
+				A21000000000000000000106 /* de */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		A41000000000000000000002 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A21000000000000000000201 /* en */,
+				A21000000000000000000202 /* ko */,
+				A21000000000000000000203 /* ja */,
+				A21000000000000000000204 /* zh-Hans */,
+				A21000000000000000000205 /* es */,
+				A21000000000000000000206 /* de */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin PBXGroup section */
 		A40000000000000000000001 = {
 			isa = PBXGroup;
@@ -74,6 +117,8 @@
                 F20000000000000000000001,
                 F20000000000000000000002 /* SocialLogin.xcconfig */,
 				E20000000000000000000001 /* Mapmory.entitlements */,
+				A41000000000000000000001 /* Localizable.strings */,
+				A41000000000000000000002 /* InfoPlist.strings */,
 				A40000000000000000000002 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -139,10 +184,15 @@
 			};
 			buildConfigurationList = A90000000000000000000001 /* Build configuration list for PBXProject "Mapmory" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = ko;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				en,
 				ko,
+				ja,
+				"zh-Hans",
+				es,
+				de,
 				Base,
 			);
 			mainGroup = A40000000000000000000001;
@@ -168,6 +218,8 @@
 				A10000000000000000000004 /* Assets.xcassets in Resources */,
 				A10000000000000000000005 /* GoogleService-Info.plist in Resources */,
 				A10000000000000000000008 /* PrivacyInfo.xcprivacy in Resources */,
+				A11000000000000000000002 /* InfoPlist.strings in Resources */,
+				A11000000000000000000001 /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

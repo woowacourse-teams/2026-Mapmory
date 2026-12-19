@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FirstRecordIntroduction(
@@ -31,6 +33,8 @@ internal fun FirstRecordIntroduction(
     modifier: Modifier = Modifier,
 ) {
     val palette = TripRecordPalette.current
+    val addTrip = stringResource(Res.string.onboarding_add_trip)
+    val explore = stringResource(Res.string.onboarding_explore)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -52,14 +56,14 @@ internal fun FirstRecordIntroduction(
                     .padding(horizontal = 24.dp, vertical = 28.dp),
             ) {
                 Text(
-                    text = "PHOTO MAP",
+                    text = stringResource(Res.string.onboarding_photo_map),
                     color = palette.accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 2.sp,
                 )
                 Text(
-                    text = "사진으로 여행 지도를\n만들어요",
+                    text = stringResource(Res.string.onboarding_make_photo_map),
                     color = palette.headingText,
                     fontSize = 23.sp,
                     lineHeight = 32.sp,
@@ -67,7 +71,7 @@ internal fun FirstRecordIntroduction(
                     modifier = Modifier.padding(top = 18.dp),
                 )
                 Text(
-                    text = "장소와 날짜를 고르면 사진첩에서 여행 사진을 찾아드려요.",
+                    text = stringResource(Res.string.onboarding_photo_map_description),
                     color = palette.bodyText,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
@@ -79,12 +83,12 @@ internal fun FirstRecordIntroduction(
                         .padding(top = 26.dp)
                         .height(56.dp)
                         .background(palette.primary, RoundedCornerShape(16.dp))
-                        .semantics { contentDescription = "여행 기록 추가하기" }
+                        .semantics { contentDescription = addTrip }
                         .clickable(role = Role.Button, onClick = onAddRecord),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "여행 기록 추가하기",
+                        text = addTrip,
                         color = palette.onPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -93,14 +97,14 @@ internal fun FirstRecordIntroduction(
             }
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "추가하지 않고 둘러보기",
+                text = explore,
                 color = palette.contentOnMedia,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "추가하지 않고 둘러보기" }
+                    .semantics { contentDescription = explore }
                     .clickable(role = Role.Button, onClick = onExplore)
                     .padding(vertical = 12.dp),
             )

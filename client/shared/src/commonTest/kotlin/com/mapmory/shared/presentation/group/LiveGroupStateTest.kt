@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.group_invitation_code_missing
 import kotlin.test.*
 
 class LiveGroupStateTest {
@@ -210,7 +212,7 @@ class LiveGroupStateTest {
         repository.previewError = error("INVITATION_NOT_FOUND", 404)
         state.checkInvitation("ZZZ2D3")
         assertNull(state.preview)
-        assertTrue(state.error.orEmpty().contains("만료"))
+        assertEquals(Res.string.group_invitation_code_missing, state.error)
     }
 
     @Test fun renameUpdatesListAndCancelledGestureRestoresDetailAndInvite() = runBlocking {

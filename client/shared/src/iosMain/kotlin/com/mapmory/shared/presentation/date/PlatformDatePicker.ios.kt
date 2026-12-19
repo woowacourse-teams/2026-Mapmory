@@ -5,6 +5,8 @@
 
 package com.mapmory.shared.presentation.date
 
+import com.mapmory.shared.localization.localizedPlatformString
+import com.mapmory.shared.localization.currentAppLocaleTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -128,7 +130,7 @@ private class IosDatePickerViewController(
     init {
         datePicker.datePickerMode = UIDatePickerMode.UIDatePickerModeDate
         datePicker.preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
-        datePicker.locale = NSLocale(localeIdentifier = "ko_KR")
+        datePicker.locale = NSLocale(localeIdentifier = currentAppLocaleTag())
         datePicker.date = initialDate ?: NSDate()
         minimumDate?.let { datePicker.minimumDate = it }
         maximumDate?.let { datePicker.maximumDate = it }
@@ -138,13 +140,13 @@ private class IosDatePickerViewController(
         super.viewDidLoad()
         view.backgroundColor = UIColor.whiteColor
 
-        cancelButton.setTitle("취소", forState = UIControlStateNormal)
+        cancelButton.setTitle(localizedPlatformString("date_picker_cancel"), forState = UIControlStateNormal)
         cancelButton.addTarget(
             target = this,
             action = NSSelectorFromString("cancelPressed"),
             forControlEvents = UIControlEventTouchUpInside,
         )
-        doneButton.setTitle("완료", forState = UIControlStateNormal)
+        doneButton.setTitle(localizedPlatformString("date_picker_done"), forState = UIControlStateNormal)
         doneButton.addTarget(
             target = this,
             action = NSSelectorFromString("donePressed"),

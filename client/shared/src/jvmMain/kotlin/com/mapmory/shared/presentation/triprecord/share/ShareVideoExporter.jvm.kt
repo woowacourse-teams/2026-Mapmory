@@ -1,5 +1,12 @@
 package com.mapmory.shared.presentation.triprecord.share
 
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.platform_desktop_video_preview
+import mapmoryclient.shared.generated.resources.platform_desktop_video_download
+import mapmoryclient.shared.generated.resources.platform_desktop_video_save
+import mapmoryclient.shared.generated.resources.platform_desktop_external_share
+import com.mapmory.shared.localization.getString
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
@@ -17,7 +24,7 @@ internal actual fun TripTimelineVideoSurface(
     modifier: Modifier,
 ) {
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        Text("영상 미리보기는 Android와 iOS 앱에서 확인해 주세요.", color = Color.White, fontSize = 12.sp)
+        Text(stringResource(Res.string.platform_desktop_video_preview), color = Color.White, fontSize = 12.sp)
     }
 }
 
@@ -25,14 +32,14 @@ internal actual fun TripTimelineVideoSurface(
 internal actual fun rememberShareVideoExporter(): ShareVideoExporter = remember {
     object : ShareVideoExporter {
         override suspend fun download(url: String, jobId: Long, protectedJobId: Long?): ShareVideoFile =
-            error("영상 다운로드는 Android와 iOS 앱에서 사용할 수 있어요.")
+            error(getString(Res.string.platform_desktop_video_download))
 
         override suspend fun save(video: ShareVideoFile) {
-            error("영상 저장은 Android와 iOS 앱에서 사용할 수 있어요.")
+            error(getString(Res.string.platform_desktop_video_save))
         }
 
         override suspend fun share(video: ShareVideoFile) {
-            error("외부 공유는 Android와 iOS 앱에서 사용할 수 있어요.")
+            error(getString(Res.string.platform_desktop_external_share))
         }
     }
 }

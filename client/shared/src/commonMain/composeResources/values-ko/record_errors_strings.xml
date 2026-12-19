@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">목록 갱신 실패</string>
+    <string name="journal_error_collection_load">여행지별 기록을 불러오지 못했습니다.</string>
+    <string name="journal_error_region_photos_load">지역 사진을 불러오지 못했습니다.</string>
+    <string name="journal_error_more_entries">기록을 더 불러오지 못했습니다.</string>
+    <string name="journal_error_delete">여행 기록을 삭제하지 못했습니다.</string>
+    <string name="journal_error_tags_load">태그를 불러오지 못했습니다.</string>
+    <string name="journal_error_place_search_unavailable">장소 검색을 지금 사용할 수 없어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="journal_error_tag_save">태그를 저장하지 못했습니다.</string>
+    <string name="journal_error_save">여행 기록을 저장하지 못했습니다.</string>
+    <string name="journal_error_place_area_unavailable">이 장소가 있는 지역은 아직 앱에서 고를 수 없어요. 지역을 직접 검색해 선택해 주세요.</string>
+    <string name="journal_error_jeju_scope">제주도 전체는 기록 지역으로 선택할 수 없어요. 제주시 또는 서귀포시를 검색해 주세요.</string>
+    <string name="journal_error_start_date_required">시작일을 입력해 주세요.</string>
+    <string name="journal_error_start_date_invalid">올바른 시작일을 입력해 주세요.</string>
+    <string name="journal_error_end_date_invalid">올바른 종료일을 입력해 주세요.</string>
+    <string name="journal_error_date_order">종료일은 시작일보다 빠를 수 없습니다.</string>
+    <string name="journal_error_fields_invalid">입력한 내용을 확인해 주세요.</string>
+    <string name="journal_error_photo_required">사진을 한 장 이상 추가해 주세요.</string>
+    <string name="journal_error_photo_limit">사진은 기록당 최대 100장까지 추가할 수 있습니다.</string>
+    <string name="journal_error_tag_id">선택한 태그 정보를 확인하지 못했습니다.</string>
+    <string name="journal_error_tag_name_required">태그 이름을 입력해 주세요.</string>
+    <string name="journal_error_tag_hash">#은 빼고 태그 이름만 입력해 주세요.</string>
+    <string name="journal_error_tag_name_length">태그 이름은 30자 이하여야 합니다.</string>
+    <string name="journal_error_tag_spaces">태그 이름의 앞뒤 및 연속 공백을 정리해 주세요.</string>
+    <string name="journal_error_tag_account_limit">태그는 최대 10개까지 만들 수 있습니다.</string>
+    <string name="journal_error_tag_duplicate_name">같은 이름의 태그가 있습니다.</string>
+    <string name="journal_error_tag_entry_limit">태그는 기록당 최대 5개까지 선택할 수 있습니다.</string>
+    <string name="journal_error_tag_duplicate_id">같은 태그를 중복해서 선택할 수 없습니다.</string>
+    <string name="journal_error_load">여행 기록을 불러오지 못했습니다.</string>
+    <string name="journal_error_destination_required">여행 장소를 선택해 주세요.</string>
+    <string name="journal_card_info">%1$s · 사진 %2$s장</string>
+    <string name="journal_card_info_with_note">%1$s · 사진 %2$s장 · 메모</string>
+</resources>

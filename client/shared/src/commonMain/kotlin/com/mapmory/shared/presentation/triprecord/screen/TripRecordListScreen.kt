@@ -3,6 +3,8 @@ package com.mapmory.shared.presentation.triprecord.screen
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListState
 import com.mapmory.shared.presentation.components.ScrollToTopEffect
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 import com.mapmory.shared.presentation.components.MapmoryAsyncImage
 import com.mapmory.shared.presentation.components.MapmoryBackButton
@@ -78,6 +80,7 @@ import com.mapmory.shared.data.settings.ShareVideoJobStore
 import com.mapmory.shared.domain.repository.ShareVideoRepository
 import com.mapmory.shared.navigation.PlatformBackHandler
 import com.mapmory.shared.navigation.MapmoryBackHandlerRegistry
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.TripRecordPhotoCollection
 import com.mapmory.shared.presentation.triprecord.TripRecordListLayout
 import com.mapmory.shared.presentation.triprecord.groupSecondaryTripRecordCollections
@@ -318,7 +321,7 @@ internal fun TripRecordListScreen(
 
                         is TripRecordListUiState.Error -> if (pendingSaves.isEmpty()) {
                             TripRecordLoadError(
-                                message = uiState.message,
+                                message = localizedRecordMessage(uiState.message).orEmpty(),
                                 onRetryClick = onRetryClick,
                                 modifier = Modifier.weight(1f),
                             )
@@ -481,7 +484,7 @@ internal fun TripTimelineVideoEntry(
                     )
                 }
                 Text(
-                    "여행 영상 보기",
+                    stringResource(Res.string.journal_watch_video),
                     modifier = Modifier.weight(1f),
                     color = palette.primary,
                     fontSize = 14.sp,
@@ -509,7 +512,7 @@ internal fun TripTimelineVideoEntry(
         ) {
             if (countryCount != null && !canCreate) {
                 Text(
-                    "기록을 모으는 중",
+                    stringResource(Res.string.journal_video_preparing),
                     color = palette.primary,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -520,14 +523,14 @@ internal fun TripTimelineVideoEntry(
                 VideoEntryLinePlaceholder(Modifier.fillMaxWidth(0.3f))
             }
             Text(
-                if (canCreate) "내 여행 영상을 만들 수 있어요" else "지도 위로 다시 보는 여행",
+                if (canCreate) stringResource(Res.string.journal_video_ready) else stringResource(Res.string.journal_video_teaser),
                 color = palette.headingText,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "여행지가 지도 위에서 시간순으로 이어져요.",
+                stringResource(Res.string.journal_video_description),
                 color = palette.secondaryText,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
@@ -547,7 +550,7 @@ internal fun TripTimelineVideoEntry(
                     }
                 }
                 Text(
-                    "기록한 국가 ${countryCount.coerceIn(0, 2)}/2곳",
+                    stringResource(Res.string.journal_countries_recorded, countryCount.coerceIn(0, 2)),
                     color = palette.secondaryText,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
@@ -575,7 +578,7 @@ internal fun TripTimelineVideoEntry(
                     contentColor = if (canCreate) palette.onPrimary else palette.primary,
                 ),
             ) {
-                Text(if (canCreate) "영상 스타일 미리보기" else "예시 영상 보기")
+                Text(if (canCreate) stringResource(Res.string.journal_preview_video_styles) else stringResource(Res.string.journal_watch_sample))
             }
         }
     }
@@ -611,9 +614,9 @@ internal fun JournalLayoutSwitcher(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         listOf(
-            TripRecordListLayout.PHOTO to "사진",
-            TripRecordListLayout.TIMELINE to "시간순",
-            TripRecordListLayout.COLLECTION to "여행지별",
+            TripRecordListLayout.PHOTO to stringResource(Res.string.journal_layout_photos),
+            TripRecordListLayout.TIMELINE to stringResource(Res.string.journal_layout_timeline),
+            TripRecordListLayout.COLLECTION to stringResource(Res.string.journal_layout_destinations),
         ).forEach { (option, label) ->
             val selected = layout == option
             Box(
@@ -648,13 +651,13 @@ private fun TripRecordRefreshError(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "새로 고치지 못했어요. 이전 목록을 보여드려요.",
+            text = stringResource(Res.string.journal_refresh_failed),
             color = TripRecordPalette.current.bodyText,
             fontSize = 12.sp,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onRetryClick) {
-            Text("다시 시도", color = TripRecordPalette.current.primary)
+            Text(stringResource(Res.string.common_retry), color = TripRecordPalette.current.primary)
         }
     }
 }
@@ -685,14 +688,14 @@ private fun TripRecordLoadError(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = "여행 기록을 불러오지 못했어요.",
+                    text = stringResource(Res.string.journal_load_failed),
                     color = TripRecordPalette.current.headingText,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = message.ifBlank { "인터넷 연결을 확인한 뒤 다시 시도해 주세요." },
+                    text = message.ifBlank { stringResource(Res.string.journal_check_connection) },
                     color = TripRecordPalette.current.bodyText,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
@@ -705,7 +708,7 @@ private fun TripRecordLoadError(
                         contentColor = TripRecordPalette.current.onPrimary,
                     ),
                 ) {
-                    Text("다시 시도")
+                    Text(stringResource(Res.string.common_retry))
                 }
             }
         }
@@ -724,14 +727,14 @@ private fun JournalHeader(recordCount: Long?, layout: TripRecordListLayout, loca
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = "MY TRAVEL JOURNAL",
+                text = stringResource(Res.string.journal_title),
                 color = TripRecordPalette.current.primary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.2.sp,
             )
             Text(
-                text = locationName ?: "나의 여행",
+                text = locationName ?: stringResource(Res.string.journal_my_trips),
                 color = TripRecordPalette.current.headingText,
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold,
@@ -740,7 +743,7 @@ private fun JournalHeader(recordCount: Long?, layout: TripRecordListLayout, loca
                 overflow = TextOverflow.Ellipsis,
             )
             if (locationName != null) Text(
-                text = "이 지역에 남긴 여행 기록",
+                text = stringResource(Res.string.journal_region_entries),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(top = 4.dp),
@@ -748,7 +751,7 @@ private fun JournalHeader(recordCount: Long?, layout: TripRecordListLayout, loca
         }
         recordCount?.let {
             Text(
-                text = "총 ${it}개",
+                text = stringResource(Res.string.journal_total_count, it),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -864,13 +867,13 @@ private fun TripRecordPhotoList(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            "최근에 남긴 기록",
+                            stringResource(Res.string.journal_recent_entries),
                             color = TripRecordPalette.current.headingText,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "${(totalRecordCount - 1).coerceAtLeast(0)}개",
+                            stringResource(Res.string.journal_more_count, (totalRecordCount - 1).coerceAtLeast(0)),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 11.sp,
                         )
@@ -960,7 +963,7 @@ private fun TripRecordPhotoCollectionList(
                         strokeWidth = 2.dp,
                     )
                     Text(
-                        "전체 여행지를 불러오고 있어요",
+                        stringResource(Res.string.journal_loading_destinations),
                         modifier = Modifier.padding(start = 10.dp),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 12.sp,
@@ -974,13 +977,13 @@ private fun TripRecordPhotoCollectionList(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        indexState.message,
+                        localizedRecordMessage(indexState.message).orEmpty(),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
                     )
                     TextButton(onClick = onRetryIndex) {
-                        Text("다시 불러오기", color = TripRecordPalette.current.primary)
+                        Text(stringResource(Res.string.journal_reload), color = TripRecordPalette.current.primary)
                     }
                 }
             }
@@ -994,13 +997,13 @@ private fun TripRecordPhotoCollectionList(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "여행지별 사진 모음",
+                        stringResource(Res.string.journal_by_destination),
                         color = TripRecordPalette.current.headingText,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "${collections.size}곳 · 사진 ${collections.sumOf(TripRecordPhotoCollection::photoCount)}장",
+                        stringResource(Res.string.journal_collection_totals, collections.size, collections.sumOf(TripRecordPhotoCollection::photoCount)),
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 11.sp,
                     )
@@ -1079,7 +1082,7 @@ private fun TripRecordPhotoCollectionDetail(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "TRAVEL COLLECTION",
+                    stringResource(Res.string.journal_collection_kicker),
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -1087,9 +1090,9 @@ private fun TripRecordPhotoCollectionDetail(
                 )
                 Text(
                     if (collection.records.size == 2) {
-                        "${collection.locationName}의 두 장면"
+                        stringResource(Res.string.journal_two_moments, collection.locationName)
                     } else {
-                        "${collection.locationName}의 여행"
+                        stringResource(Res.string.journal_collection_trip, collection.locationName)
                     },
                     color = Color.White,
                     fontSize = 24.sp,
@@ -1098,7 +1101,7 @@ private fun TripRecordPhotoCollectionDetail(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "기록 ${collection.records.size}개",
+                    stringResource(Res.string.journal_collection_entry_count, collection.records.size),
                     color = Color.White.copy(alpha = 0.86f),
                     fontSize = 12.sp,
                 )
@@ -1135,13 +1138,13 @@ private fun TripRecordPhotoCollectionDetail(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            "여행 모아보기",
+                            stringResource(Res.string.journal_collection_open),
                             color = TripRecordPalette.current.headingText,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            "${collection.records.size}개 일지",
+                            stringResource(Res.string.journal_collection_journal_count, collection.records.size),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 11.sp,
                         )
@@ -1162,7 +1165,7 @@ private fun TripRecordPhotoCollectionDetail(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    "사진으로 이어보기",
+                                    stringResource(Res.string.journal_continue_with_photos),
                                     color = TripRecordPalette.current.headingText,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1183,9 +1186,9 @@ private fun TripRecordPhotoCollectionDetail(
                                     ) {
                                         Text(
                                             when {
-                                                isLoadingAllPhotos -> "사진 모으는 중"
-                                                hasLoadedAllPhotos -> "사진 ${photoEntries.size}장 모두 보기"
-                                                else -> "사진 모두 보기"
+                                                isLoadingAllPhotos -> stringResource(Res.string.journal_collecting_photos)
+                                                hasLoadedAllPhotos -> stringResource(Res.string.journal_view_photo_total, photoEntries.size)
+                                                else -> stringResource(Res.string.journal_view_all_photos)
                                             },
                                             color = TripRecordPalette.current.primary,
                                             fontSize = 11.sp,
@@ -1252,7 +1255,7 @@ private fun TripRecordPhotoCollectionDetail(
                     contentColor = TripRecordPalette.current.onPrimary,
                 ),
             ) {
-                Text("새 기록 추가")
+                Text(stringResource(Res.string.journal_add_entry))
             }
         }
     }
@@ -1301,14 +1304,14 @@ private fun TripRecordPhotoCollectionGallery(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "사진 모아보기",
+                    stringResource(Res.string.journal_photo_collection),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 12.sp,
                 )
             }
             when (loadState) {
                 is TripRecordPhotoCollectionLoadState.Loaded -> Text(
-                    "${photoEntries.size}장",
+                    stringResource(Res.string.journal_photo_total, photoEntries.size),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1316,7 +1319,7 @@ private fun TripRecordPhotoCollectionGallery(
                 is TripRecordPhotoCollectionLoadState.Error -> TextButton(
                     onClick = onRetryClick,
                     contentPadding = PaddingValues(horizontal = 0.dp),
-                ) { Text("다시 시도", color = TripRecordPalette.current.primary, fontSize = 12.sp) }
+                ) { Text(stringResource(Res.string.common_retry), color = TripRecordPalette.current.primary, fontSize = 12.sp) }
                 else -> CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     color = TripRecordPalette.current.primary,
@@ -1327,7 +1330,7 @@ private fun TripRecordPhotoCollectionGallery(
         when (loadState) {
             is TripRecordPhotoCollectionLoadState.Loaded -> if (photoEntries.isEmpty()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text("이 지역에 모인 사진이 없어요.", color = TripRecordPalette.current.secondaryText)
+                    Text(stringResource(Res.string.journal_no_region_photos), color = TripRecordPalette.current.secondaryText)
                 }
             } else {
                 LazyVerticalGrid(
@@ -1361,8 +1364,8 @@ private fun TripRecordPhotoCollectionGallery(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(loadState.message, color = TripRecordPalette.current.secondaryText, textAlign = TextAlign.Center)
-                    Button(onClick = onRetryClick) { Text("다시 불러오기") }
+                    Text(localizedRecordMessage(loadState.message).orEmpty(), color = TripRecordPalette.current.secondaryText, textAlign = TextAlign.Center)
+                    Button(onClick = onRetryClick) { Text(stringResource(Res.string.journal_reload)) }
                 }
             }
             else -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -1408,7 +1411,7 @@ private fun TripRecordPhotoCollectionCard(
         ) {
             if (featured) {
                 Text(
-                    "MAPMORY JOURNAL",
+                    stringResource(Res.string.journal_mapmory_kicker),
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
@@ -1424,7 +1427,7 @@ private fun TripRecordPhotoCollectionCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "기록 ${collection.records.size}개 · 사진 ${collection.photoCount}장",
+                stringResource(Res.string.journal_entry_photo_totals, collection.records.size, collection.photoCount),
                 color = Color.White.copy(alpha = 0.9f),
                 fontSize = if (featured) 12.sp else 10.sp,
                 maxLines = 1,
@@ -1432,7 +1435,7 @@ private fun TripRecordPhotoCollectionCard(
             )
             if (!featured) {
                 Text(
-                    collection.records.firstOrNull()?.let(::recordDateRange) ?: "날짜 미정",
+                    collection.records.firstOrNull()?.let { recordDateRange(it) } ?: stringResource(Res.string.journal_date_unknown),
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -1462,14 +1465,14 @@ private fun TripRecordCollectionMosaic(
             photos.firstOrNull()?.let { (record, photo) ->
                 CollectionPhotoTile(photo, record, Modifier.fillMaxSize())
             } ?: Text(
-                "사진 없음",
+                stringResource(Res.string.journal_no_photo),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 11.sp,
                 modifier = Modifier.align(Alignment.Center),
             )
         } else when (photos.size) {
             0 -> Text(
-                "사진 없음",
+                stringResource(Res.string.journal_no_photo),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.Center),
@@ -1558,7 +1561,7 @@ private fun PhotoCollectionTripRecordCard(
                     )
                 }
                 Text(
-                    "사진 ${record.photoCount ?: record.photos.size}장",
+                    stringResource(Res.string.journal_record_photo_total, record.photoCount ?: record.photos.size),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
@@ -1586,7 +1589,7 @@ private fun TripRecordPhotoMosaic(
     ) {
         when (photos.size) {
             0 -> Text(
-                "사진 없음",
+                stringResource(Res.string.journal_no_photo),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.Center),
@@ -1648,7 +1651,7 @@ private fun CollectionPhotoTile(
         imageBytes = photo.previewBytes?.bytesForDecoding(),
         imageUri = photo.previewUri,
         fallbackUri = photo.fullResolutionUri,
-        contentDescription = "${record.locationName} 사진 ${index + 1}",
+        contentDescription = stringResource(Res.string.journal_photo_description, record.locationName, index + 1),
         modifier = modifier,
         shape = RoundedCornerShape(0.dp),
     )
@@ -1672,7 +1675,7 @@ private fun FeaturedTripRecordCard(
                 imageBytes = photo.previewBytes?.bytesForDecoding(),
                 imageUri = photo.previewUri,
                 fallbackUri = photo.fullResolutionUri,
-                contentDescription = "${record.locationName} ${record.title} 대표 사진",
+                contentDescription = stringResource(Res.string.journal_record_cover_description, record.locationName, record.title),
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(20.dp),
             )
@@ -1706,7 +1709,7 @@ private fun FeaturedTripRecordCard(
                 )
             }
             Text(
-                "사진 ${record.photoCount ?: record.photos.size}장  ›",
+                stringResource(Res.string.journal_open_record_photos, record.photoCount ?: record.photos.size),
                 color = Color.White.copy(alpha = 0.92f),
                 fontSize = 11.sp,
             )
@@ -1736,13 +1739,13 @@ private fun CompactPhotoTripRecordCard(
                         imageBytes = photo.previewBytes?.bytesForDecoding(),
                         imageUri = photo.previewUri,
                         fallbackUri = photo.fullResolutionUri,
-                        contentDescription = "${record.locationName} 여행 사진",
+                        contentDescription = stringResource(Res.string.journal_trip_photo_description, record.locationName),
                         modifier = Modifier.fillMaxSize(),
                         shape = RoundedCornerShape(0.dp),
                     )
                 }
                 Text(
-                    "사진 ${record.photoCount ?: record.photos.size}장",
+                    stringResource(Res.string.journal_record_photo_total, record.photoCount ?: record.photos.size),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(7.dp)
@@ -1768,8 +1771,9 @@ private fun CompactPhotoTripRecordCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val latestDate = localizedDateDisplay(record.endDate) ?: localizedDateDisplay(record.startDate)
                 Text(
-                    "${record.locationName} · ${record.endDate ?: record.startDate ?: "날짜 미정"}",
+                    "${record.locationName} · ${latestDate ?: stringResource(Res.string.journal_date_unknown)}",
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -1825,7 +1829,7 @@ private fun TripRecordTimelineList(
                 onDismiss = { onDismissPendingSave(save.id) },
             )
         }
-        records.groupBy(::recordMonthLabel).forEach { (month, monthRecords) ->
+        records.groupBy(::recordMonth).forEach { (month, monthRecords) ->
             item(key = "month-$month") {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
@@ -1834,7 +1838,8 @@ private fun TripRecordTimelineList(
                 ) {
                     Box(Modifier.size(8.dp).background(TripRecordPalette.current.primary, CircleShape))
                     Text(
-                        text = month,
+                        text = if (month == null) stringResource(Res.string.journal_date_unknown)
+                        else stringResource(Res.string.journal_month, month.first, month.second),
                         color = TripRecordPalette.current.primary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -1900,14 +1905,14 @@ private fun LoadMoreFooter(
                 strokeWidth = 2.dp,
             )
             Text(
-                "기록을 더 불러오는 중",
+                stringResource(Res.string.journal_loading_more),
                 modifier = Modifier.padding(start = 8.dp),
                 color = TripRecordPalette.current.secondaryText,
                 fontSize = 12.sp,
             )
         } else if (error != null) {
             TextButton(onClick = onRetry) {
-                Text("기록을 불러오지 못했어요. 다시 시도", color = TripRecordPalette.current.primary)
+                Text(stringResource(Res.string.journal_load_more_failed), color = TripRecordPalette.current.primary)
             }
         }
     }
@@ -1942,7 +1947,7 @@ private fun TimelineTripRecordCard(
                         imageBytes = photo.previewBytes?.bytesForDecoding(),
                         imageUri = photo.previewUri,
                         fallbackUri = photo.fullResolutionUri,
-                        contentDescription = "${record.locationName} 대표 사진",
+                        contentDescription = stringResource(Res.string.journal_cover_description, record.locationName),
                         modifier = Modifier.fillMaxSize(),
                         shape = RoundedCornerShape(9.dp),
                     )
@@ -1968,7 +1973,11 @@ private fun TimelineTripRecordCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${record.locationName} · 사진 ${record.photoCount ?: record.photos.size}장${if (record.content.isNotBlank()) " · 메모" else ""}",
+                    stringResource(
+                        if (record.content.isNotBlank()) Res.string.journal_card_info_with_note else Res.string.journal_card_info,
+                        record.locationName,
+                        record.photoCount ?: record.photos.size,
+                    ),
                     color = TripRecordPalette.current.bodyText,
                     fontSize = 10.sp,
                     maxLines = 1,
@@ -1980,23 +1989,24 @@ private fun TimelineTripRecordCard(
     }
 }
 
-private fun recordMonthLabel(record: TripRecordItemUiState): String {
+private fun recordMonth(record: TripRecordItemUiState): Pair<String, Int>? {
     val date = record.startDate?.takeIf(String::isNotBlank)
         ?: record.endDate?.takeIf(String::isNotBlank)
-        ?: return "날짜 미정"
+        ?: return null
     val parts = date.split('-')
-    val month = parts.getOrNull(1)?.toIntOrNull() ?: return "날짜 미정"
-    return "${parts.first()}년 ${month}월"
+    val month = parts.getOrNull(1)?.toIntOrNull() ?: return null
+    return parts.first() to month
 }
 
+@Composable
 internal fun recordDateRange(record: TripRecordItemUiState): String {
-    val start = record.startDate?.replace('-', '.')
-    val end = record.endDate?.replace('-', '.')
+    val start = localizedDateDisplay(record.startDate)
+    val end = localizedDateDisplay(record.endDate)
     return when {
         start != null && end != null && start != end -> "$start – $end"
         start != null -> start
         end != null -> end
-        else -> "날짜 미정"
+        else -> stringResource(Res.string.journal_date_unknown)
     }
 }
 
@@ -2025,15 +2035,16 @@ private fun PendingTripRecordCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "${save.photoCount}장",
+                    text = stringResource(Res.string.journal_pending_photo_total, save.photoCount),
                     color = TripRecordPalette.current.primary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
             Column(Modifier.weight(1f)) {
+                val date = localizedDateDisplay(save.startDate) ?: stringResource(Res.string.journal_date_unknown)
                 Text(
-                    text = "${save.startDate.replace("-", ". ")} ${if (failed) "저장 실패" else "저장 중"}",
+                    text = "$date ${if (failed) stringResource(Res.string.journal_save_failed) else stringResource(Res.string.journal_saving)}",
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 11.sp,
                 )
@@ -2048,7 +2059,7 @@ private fun PendingTripRecordCard(
                 )
                 Text(
                     text = if (failed) {
-                        save.errorMessage ?: "기록 저장에 실패했어요."
+                        localizedRecordMessage(save.errorMessage) ?: stringResource(Res.string.journal_entry_save_failed)
                     } else {
                         save.title
                     },
@@ -2061,10 +2072,10 @@ private fun PendingTripRecordCard(
                 if (!failed) {
                     Text(
                         text = when {
-                            save.status == BackgroundSaveStatus.QUEUED -> "업로드 대기 중"
-                            save.progressPercent >= 95 -> "기록 저장 중"
-                            save.remainingSeconds != null -> "약 ${save.remainingSeconds}초 남음"
-                            else -> "남은 시간 계산 중"
+                            save.status == BackgroundSaveStatus.QUEUED -> stringResource(Res.string.journal_upload_queued)
+                            save.progressPercent >= 95 -> stringResource(Res.string.journal_entry_saving)
+                            save.remainingSeconds != null -> stringResource(Res.string.journal_time_remaining, save.remainingSeconds)
+                            else -> stringResource(Res.string.journal_calculating_time)
                         },
                         color = TripRecordPalette.current.secondaryText,
                         fontSize = 11.sp,
@@ -2077,14 +2088,14 @@ private fun PendingTripRecordCard(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "다시 시도",
+                            text = stringResource(Res.string.common_retry),
                             color = TripRecordPalette.current.primary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.clickable(onClick = onRetry),
                         )
                         Text(
-                            text = "삭제",
+                            text = stringResource(Res.string.journal_delete),
                             color = TripRecordPalette.current.secondaryText,
                             fontSize = 12.sp,
                             modifier = Modifier.clickable(onClick = onDismiss),
@@ -2114,10 +2125,10 @@ private fun TripRecordCard(
             )
         },
         details = {
-            val latestDate = record.endDate?.takeIf { it.isNotBlank() } ?: record.startDate
-            latestDate?.takeIf { it.isNotBlank() }?.let { date ->
+            val latestDate = localizedDateDisplay(record.endDate) ?: localizedDateDisplay(record.startDate)
+            latestDate?.let { date ->
                 Text(
-                    text = "${date.replace("-", ". ")} 최근 방문",
+                    text = stringResource(Res.string.journal_recent_visit, date),
                     color = TripRecordPalette.current.secondaryText,
                     fontSize = 11.sp,
                 )
@@ -2191,17 +2202,6 @@ private fun JournalImageBadge(
     )
 }
 
-private fun formattedDate(record: TripRecordItemUiState): String? {
-    val start = record.startDate?.replace('-', '.')
-    val end = record.endDate?.replace('-', '.')
-    return when {
-        start != null && end != null && start != end -> "$start – $end"
-        start != null -> start
-        end != null -> end
-        else -> null
-    }
-}
-
 @Composable
 private fun EmptyTripRecords(
     hasLocationFilter: Boolean,
@@ -2216,9 +2216,9 @@ private fun EmptyTripRecords(
     ) {
         Text(
             text = when {
-                hasLocationFilter && !hasTagFilter -> "이 지역에는 아직 여행 기록이 없어요."
-                hasFilter -> "조건에 맞는 여행 기록이 없어요."
-                else -> "아직 작성한 여행 기록이 없어요."
+                hasLocationFilter && !hasTagFilter -> stringResource(Res.string.journal_region_empty)
+                hasFilter -> stringResource(Res.string.journal_filter_empty)
+                else -> stringResource(Res.string.journal_empty)
             },
             color = TripRecordPalette.current.text,
             fontSize = 17.sp,
@@ -2226,9 +2226,9 @@ private fun EmptyTripRecords(
         )
         Text(
             text = if (hasLocationFilter && !hasTagFilter) {
-                "이 지역의 첫 기록을 남겨보세요."
+                stringResource(Res.string.journal_region_empty_hint)
             } else {
-                "새로운 여행의 순간을 기록해 보세요."
+                stringResource(Res.string.journal_empty_hint)
             },
             color = TripRecordPalette.current.muted,
             fontSize = 13.sp,
@@ -2354,7 +2354,7 @@ fun LoadingTripRecordListScreenPreview() {
 fun ErrorTripRecordListScreenPreview() {
     PreviewSurface {
         TripRecordListScreen(
-            uiState = TripRecordListUiState.Error("여행 기록을 불러오지 못했어요."),
+            uiState = TripRecordListUiState.Error(stringResource(Res.string.journal_load_failed)),
             filter = TripRecordFilterUiState(),
             onCreateClick = {},
             onMapClick = {},

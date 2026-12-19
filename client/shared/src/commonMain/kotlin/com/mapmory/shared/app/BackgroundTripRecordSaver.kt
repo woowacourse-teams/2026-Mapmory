@@ -8,6 +8,7 @@ import com.mapmory.shared.domain.model.TripStatistics
 import com.mapmory.shared.domain.repository.TripRecordRepository
 import com.mapmory.shared.domain.repository.ProgressReportingTripRecordRepository
 import com.mapmory.shared.domain.repository.TripStatisticsRepository
+import com.mapmory.shared.presentation.localizedFailureMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -203,8 +204,9 @@ class BackgroundTripRecordSaver internal constructor(
                     throw error
                 } catch (error: Exception) {
                     logSaveResult(id, MapmoryAnalyticsEvent.RECORD_SAVE_FAILED, error)
+                    val message = error.toBackgroundSaveMessage()
                     mutableSaves.update { saves -> saves.map { save ->
-                        if (save.id == id) save.copy(status = BackgroundSaveStatus.FAILED, errorMessage = error.toBackgroundSaveMessage()) else save
+                        if (save.id == id) save.copy(status = BackgroundSaveStatus.FAILED, errorMessage = message) else save
                     } }
                 }
             }
@@ -371,7 +373,7 @@ class BackgroundTripRecordSaver internal constructor(
     }
 }
 
-private fun Throwable.toBackgroundSaveMessage(): String {
+private suspend fun Throwable.toBackgroundSaveMessage(): String {
     val fieldErrors = (this as? MapmoryApiException)
         ?.errors
         .orEmpty()
@@ -379,7 +381,7 @@ private fun Throwable.toBackgroundSaveMessage(): String {
         .filter(String::isNotEmpty)
         .distinct()
     return fieldErrors.takeIf { errors -> errors.isNotEmpty() }?.joinToString("\n")
-        ?: message
+        ?: localizedFailureMessage()
         ?: DefaultFailureMessage
 }
 

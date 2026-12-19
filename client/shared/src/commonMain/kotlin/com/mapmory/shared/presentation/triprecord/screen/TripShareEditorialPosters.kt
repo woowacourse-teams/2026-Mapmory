@@ -1,5 +1,7 @@
 package com.mapmory.shared.presentation.triprecord.screen
 
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -117,6 +119,6 @@ private fun MomentPhoto(
     photo: TripRecordPhotoUiState?,
     modifier: Modifier,
 ) {
-    if (photo == null) PosterPhotoPlaceholder(modifier, "사진 없이 남긴 기록")
-    else SharePosterPhoto(photo, modifier, "${record.locationName} 여행 사진")
+    if (photo == null) PosterPhotoPlaceholder(modifier, stringResource(Res.string.stats_share_photo_placeholder))
+    else SharePosterPhoto(photo, modifier, stringResource(Res.string.stats_share_photo_location, record.locationName))
 }

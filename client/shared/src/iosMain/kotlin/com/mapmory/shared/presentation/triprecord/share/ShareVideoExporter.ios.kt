@@ -2,6 +2,7 @@
 
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.localization.localizedPlatformString
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
@@ -167,8 +168,8 @@ private val iosVideoDownloader by lazy { IosVideoDownloader() }
 
 private class IosShareVideoExporter : ShareVideoExporter {
     override suspend fun download(url: String, jobId: Long, protectedJobId: Long?): ShareVideoFile {
-        val remoteUrl = checkNotNull(NSURL.URLWithString(url)) { "영상 다운로드 주소가 올바르지 않아요." }
-        check(remoteUrl.scheme.equals("https", ignoreCase = true)) { "안전한 영상 다운로드 주소가 아니에요." }
+        val remoteUrl = checkNotNull(NSURL.URLWithString(url)) { localizedPlatformString("video_download_invalid") }
+        check(remoteUrl.scheme.equals("https", ignoreCase = true)) { localizedPlatformString("video_download_insecure") }
         return iosVideoDownloader.download(remoteUrl, jobId, protectedJobId)
     }
 
@@ -184,7 +185,7 @@ private class IosShareVideoExporter : ShareVideoExporter {
                 else -> status
             }
             if (permission != PHAuthorizationStatusAuthorized) {
-                throw ShareMediaPermissionDeniedException("동영상 저장 권한이 필요해요. 설정에서 사진 추가를 허용해 주세요.")
+                throw ShareMediaPermissionDeniedException(localizedPlatformString("video_save_permission_settings"))
             }
             suspendCancellableCoroutine<Unit> { continuation ->
                 PHPhotoLibrary.sharedPhotoLibrary().performChanges(
@@ -193,7 +194,7 @@ private class IosShareVideoExporter : ShareVideoExporter {
                         if (continuation.isActive) {
                             if (success) continuation.resume(Unit)
                             else continuation.resumeWithException(
-                                IllegalStateException(error?.localizedDescription ?: "동영상을 저장하지 못했어요. 다시 시도해 주세요."),
+                                IllegalStateException(error?.localizedDescription ?: localizedPlatformString("video_save_failed")),
                             )
                         }
                     },
@@ -204,9 +205,9 @@ private class IosShareVideoExporter : ShareVideoExporter {
 
     override suspend fun share(video: ShareVideoFile) {
         val fileUrl = NSURL.fileURLWithPath(video.path)
-        check(NSFileManager.defaultManager.fileExistsAtPath(video.path)) { "다운로드한 영상을 찾지 못했어요. 다시 받아주세요." }
+        check(NSFileManager.defaultManager.fileExistsAtPath(video.path)) { localizedPlatformString("video_download_missing") }
         withContext(Dispatchers.Main) {
-            val presenter = checkNotNull(topShareViewController()) { "공유 화면을 열지 못했어요. 다시 시도해 주세요." }
+            val presenter = checkNotNull(topShareViewController()) { localizedPlatformString("share_screen_failed") }
             val activity = UIActivityViewController(listOf(fileUrl), null)
             activity.popoverPresentationController?.apply {
                 sourceView = presenter.view
@@ -232,11 +233,11 @@ private class IosVideoDownloader : NSObject(), NSURLSessionDownloadDelegateProto
 
     suspend fun download(url: NSURL, jobId: Long, protectedJobId: Long?): ShareVideoFile = withContext(Dispatchers.Main) {
         val cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true)
-            .firstOrNull() as? String ?: error("영상을 저장할 공간을 찾지 못했어요.")
+            .firstOrNull() as? String ?: error(localizedPlatformString("video_storage_missing"))
         val directory = "$cache/shared-videos"
         val manager = NSFileManager.defaultManager
         check(manager.createDirectoryAtPath(directory, true, null, null)) {
-            "영상을 저장할 공간을 만들지 못했어요."
+            localizedPlatformString("video_storage_setup_failed")
         }
         manager.contentsOfDirectoryAtPath(directory, null)?.filterIsInstance<String>()
             ?.filter { filename ->
@@ -277,23 +278,23 @@ private class IosVideoDownloader : NSObject(), NSURLSessionDownloadDelegateProto
         if (response == null || response.statusCode !in 200..299 ||
             !response.URL?.scheme.equals("https", ignoreCase = true)
         ) {
-            continuation.resumeWithException(IllegalStateException("영상을 다운로드하지 못했어요. 다시 시도해 주세요."))
+            continuation.resumeWithException(IllegalStateException(localizedPlatformString("video_download_failed")))
             return
         }
         val manager = NSFileManager.defaultManager
         val cache = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true)
             .firstOrNull() as? String ?: run {
-                continuation.resumeWithException(IllegalStateException("영상을 저장할 공간을 찾지 못했어요."))
+                continuation.resumeWithException(IllegalStateException(localizedPlatformString("video_storage_missing")))
                 return
             }
         val directory = "$cache/shared-videos"
         if (!manager.createDirectoryAtPath(directory, true, null, null)) {
-            continuation.resumeWithException(IllegalStateException("영상을 저장할 공간을 만들지 못했어요."))
+            continuation.resumeWithException(IllegalStateException(localizedPlatformString("video_storage_setup_failed")))
             return
         }
         val path = "$directory/Mapmory-$jobId.mp4"
         if (!manager.moveItemAtPath(didFinishDownloadingToURL.path ?: "", path, null)) {
-            continuation.resumeWithException(IllegalStateException("다운로드한 영상을 저장하지 못했어요."))
+            continuation.resumeWithException(IllegalStateException(localizedPlatformString("video_download_save_failed")))
             return
         }
         continuation.resume(ShareVideoFile(path))
@@ -303,7 +304,7 @@ private class IosVideoDownloader : NSObject(), NSURLSessionDownloadDelegateProto
         if (didCompleteWithError == null) return
         val id = task.taskDescription?.substringBefore(':') ?: return
         waiters.remove(id)?.resumeWithException(
-            IllegalStateException("인터넷 연결이 끊겨 영상을 다운로드하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요."),
+            IllegalStateException(localizedPlatformString("video_download_network_failed")),
         )
     }
 }

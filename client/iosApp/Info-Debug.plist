@@ -19,6 +19,11 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ko</string>
+		<string>en</string>
+		<string>ja</string>
+		<string>zh-Hans</string>
+		<string>es</string>
+		<string>de</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Mapmory</string>
@@ -45,13 +50,13 @@
 	<key>MAPMORY_API_BASE_URL</key>
 	<string>$(MAPMORY_API_BASE_URL)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>여행 기록에 첨부할 사진을 촬영하기 위해 카메라를 사용합니다.</string>
+	<string>Mapmory uses the camera to take photos you can add to trip records.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>현재 위치로 지도를 이동하거나 사진을 불러올 지역을 자동으로 선택합니다.</string>
+	<string>Mapmory uses your location to center the map or automatically choose an area to find photos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>촬영한 여행 사진을 사진 보관함에 저장하기 위해 접근합니다.</string>
+	<string>Mapmory needs permission to save trip photos and share cards to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>여행 장소에서 찍은 사진을 찾고 기록에 추가하기 위해 사진 보관함에 접근합니다.</string>
+	<string>Mapmory accesses your photo library to find photos taken at trip locations and add them to your records.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
