@@ -13,7 +13,7 @@ import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.auth.application.model.SocialIdentity;
 import com.mapmory.backend.auth.token.jwt.JwtProperties;
 import com.mapmory.backend.auth.token.jwt.JwtProvider;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.member.api.GuestAbandoned;

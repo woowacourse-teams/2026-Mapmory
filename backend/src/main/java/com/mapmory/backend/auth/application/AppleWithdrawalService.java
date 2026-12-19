@@ -4,7 +4,7 @@ import com.mapmory.backend.auth.application.model.AppleReauthentication;
 import com.mapmory.backend.auth.application.port.AppleRevocationPort;
 import com.mapmory.backend.auth.exception.AuthErrorCode;
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.application.MemberService;
 import org.slf4j.Logger;

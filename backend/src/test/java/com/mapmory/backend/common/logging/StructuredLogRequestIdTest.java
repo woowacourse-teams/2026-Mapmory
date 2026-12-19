@@ -19,7 +19,7 @@ import com.mapmory.backend.common.ProblemDetailFactory;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.handler.LockConflictExceptionHandler;
 import com.mapmory.backend.common.handler.UnexpectedExceptionHandler;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.application.MemberService;
 import java.nio.charset.StandardCharsets;

@@ -5,6 +5,7 @@ import com.mapmory.backend.member.exception.MemberErrorCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -27,6 +28,8 @@ public record MemberName(
 ) {
 
     private static final String DEFAULT_NAME_PREFIX = "회원";
+    // generated()가 만드는 형식. 예전 관리자 화면 규칙("^회원\\d{5}$")과 같게 앞자리 0도 기본 이름으로 본다.
+    private static final Pattern DEFAULT_NAME_FORMAT = Pattern.compile("^" + Pattern.quote(DEFAULT_NAME_PREFIX) + "\\d{5}$");
     private static final String WITHDRAWN_NAME = "탈퇴한 회원";
     // member.name 컬럼 길이(VARCHAR(50))와 같다.
     private static final int MAX_NAME_LENGTH = 50;
@@ -51,6 +54,14 @@ public record MemberName(
      */
     public static String generated() {
         return DEFAULT_NAME_PREFIX + ThreadLocalRandom.current().nextInt(10_000, 100_000);
+    }
+
+    /**
+     * 이름이 비었거나(null·빈 문자열·공백) 기본 이름 형식(회원 + 숫자 다섯 자리)이면 true다.
+     * 관리자 화면이 이런 이름 대신 회원 id를 보여 줄 때 쓴다.
+     */
+    public static boolean isDefaultName(String name) {
+        return isBlank(name) || DEFAULT_NAME_FORMAT.matcher(name).matches();
     }
 
     /**

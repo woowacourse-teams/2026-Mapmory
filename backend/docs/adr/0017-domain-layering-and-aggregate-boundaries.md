@@ -566,4 +566,6 @@ delete from travel_record where id=?                          -- 연결은 DB가
   `web/dto`가 엔티티를 직접 받는 것은 동작에 닿으므로 이동 PR과 섞지 않고 따로 다룬다.
   - `admin`의 기록 조회는 2026-12-19(#817)에 `TravelRecordQuery` 창구로 바꿨다. 관리자 전용 집계 쿼리(`AdminTravelRecordQueryRepository`)는
     쿼리를 바꾸지 않고 `travelrecord/infrastructure`로 돌려보내 package-private으로 닫았다. 결정 3의 조회 전용 예외는 같은 컨텍스트 안에서
-    루트당 리포지토리 하나라는 규칙에 대한 것이라, 여행 기록 컨텍스트 안에 있을 때 그 설명이 맞다. `admin`이 `MemberRepository`를 직접 쓰는 것은 남아 있다.
+    루트당 리포지토리 하나라는 규칙에 대한 것이라, 여행 기록 컨텍스트 안에 있을 때 그 설명이 맞다.
+  - `admin`의 회원 읽기도 2026-12-20(#839)에 `MemberQuery` 창구로 바꿨다. 관리자용 회원 쿼리는 같은 방식으로 `member/infrastructure`(`AdminMemberQueryRepository`, package-private)에 두고,
+    `AuthProvider`는 다른 컨텍스트에 나가는 값이라 `member/api`로 옮겼다. 표시 이름의 "기본 이름" 판단은 회원 컨텍스트(`MemberName`)가, "기본 이름이면 id를 보여 준다"는 표시 규칙은 admin이 맡는다.

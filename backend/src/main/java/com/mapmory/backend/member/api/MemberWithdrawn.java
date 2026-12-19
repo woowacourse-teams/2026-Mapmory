@@ -1,6 +1,6 @@
 package com.mapmory.backend.member.api;
 
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import java.time.LocalDateTime;
 
 /**
