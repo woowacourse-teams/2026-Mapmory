@@ -4,7 +4,7 @@ import com.mapmory.backend.travelrecord.domain.OrphanedMedia;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.upload.api.ObjectDeleter;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

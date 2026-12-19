@@ -29,7 +29,7 @@ import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.exception.TravelRecordErrorCode;
 import com.mapmory.backend.upload.api.UploadVerifier;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;

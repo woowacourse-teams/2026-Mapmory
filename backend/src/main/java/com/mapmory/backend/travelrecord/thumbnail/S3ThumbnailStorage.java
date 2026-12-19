@@ -1,6 +1,6 @@
 package com.mapmory.backend.travelrecord.thumbnail;
 
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
 import java.nio.file.Path;
 import java.time.Duration;

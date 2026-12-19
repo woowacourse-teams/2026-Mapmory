@@ -14,7 +14,7 @@ import com.mapmory.backend.travelrecord.domain.MediaWithoutThumbnail;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.thumbnail.ThumbnailMaker.Outcome;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.IOException;

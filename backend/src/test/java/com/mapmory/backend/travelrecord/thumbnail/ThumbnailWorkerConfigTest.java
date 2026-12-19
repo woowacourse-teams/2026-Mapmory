@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import com.mapmory.backend.common.worker.RenderActivity;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import com.mapmory.backend.upload.storage.S3StorageProperties;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
