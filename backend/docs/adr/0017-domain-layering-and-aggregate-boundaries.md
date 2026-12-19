@@ -517,31 +517,12 @@ delete from travel_record where id=?                          -- 연결은 DB가
 다른 기능에 나가는 `ExpiringUrl`은 `travelrecord/api`로 옮기고 `recordmedia` 패키지는 지운다.
 결정 6이 끊은 순환(서명기가 `RecordMedia` 리포지토리를 쓰던 것)은 이미 끊겨 있어 다시 생기지 않는다.
 
-남은 일(#818 시점, 새 결정이 아니다):
+남은 일(#818 시점, 새 결정이 아니다. #840에서 해결한 것은 지웠다):
 
-- 옮긴 서명기(`S3MediaViewUrlSigner`, `MediaViewUrlConfig`)는 upload의 내부 포트·설정(`upload.service.port.PresignedUrlProvider`,
-  `PresignedRequest`, `upload.storage.S3StorageProperties`)을 직접 import한다. 옮기기 전에는 `recordmedia`와 `upload`가 같은 미디어 쪽이라
-  문제가 되지 않았지만, 이제는 `travelrecord → upload` 내부 의존이다.
-- 이 의존은 #818이 처음 만든 것이 아니다. `travelrecord`(application, thumbnail)와 `sharevideo`가 이미 upload 내부를 직접 쓴다.
-  `grep -rn "import com.mapmory.backend.upload" backend/src/main/java --include='*.java' | grep -v "/upload/"` 결과:
-
-  | 파일 | 가져오는 upload 내부 타입 |
-  |---|---|
-  | `travelrecord/application/TravelRecordService` | `upload.service.UploadedObjectVerifier`, `upload.storage.DerivedObjectKeys` |
-  | `travelrecord/application/OrphanedMediaCleanup` | `upload.service.port.ObjectDeleter`, `upload.storage.DerivedObjectKeys` |
-  | `travelrecord/application/TravelRecordPurger` | `upload.service.port.ObjectDeleter`, `upload.storage.DerivedObjectKeys` |
-  | `travelrecord/thumbnail/ThumbnailWorkerConfig` | `upload.storage.DerivedObjectKeys`, `upload.storage.S3StorageProperties` |
-  | `travelrecord/thumbnail/S3ThumbnailStorage` | `upload.storage.DerivedObjectKeys`, `upload.storage.S3StorageProperties` |
-  | `travelrecord/thumbnail/ThumbnailWorker` | `upload.storage.DerivedObjectKeys` |
-  | `travelrecord/infrastructure/S3MediaViewUrlSigner` (#818에서 옮김) | `upload.service.port.PresignedRequest`, `upload.service.port.PresignedUrlProvider` |
-  | `travelrecord/infrastructure/MediaViewUrlConfig` (#818에서 옮김) | `upload.service.port.PresignedUrlProvider`, `upload.storage.S3StorageProperties` |
-  | `sharevideo/ShareVideoPurger` | `upload.service.port.ObjectDeleter` |
-  | `sharevideo/ShareVideoDownloadUrlService` | `upload.service.port.PresignedRequest`, `upload.service.port.PresignedUrlProvider` |
-  | `sharevideo/storage/S3ShareVideoStorage` | `upload.storage.S3StorageProperties` |
-
-- `sharevideo`도 `PresignedUrlProvider`로 다운로드 URL을 서명한다. 위에서 "서명 서비스를 부르는 곳은 `travelrecord/application`뿐"이라고 한 것은
-  사진 보기 URL 서명기(`RecordMediaUrlService`)에 한해 맞다.
-- 후속: upload가 다른 기능에 여는 창구(`upload/api`)를 두고 위 import를 그쪽으로 모은다. 따로 PR로 한다.
+- `sharevideo`도 조회 URL 서명 창구(`upload/api/PresignedGetUrlProvider`)로 다운로드 URL을 서명한다. 위에서 "서명 서비스를 부르는 곳은
+  `travelrecord/application`뿐"이라고 한 것은 사진 보기 URL 서명기(`RecordMediaUrlService`)에 한해 맞다.
+- 후속: S3 설정(`upload/api/S3StorageProperties`, 설정 키 `upload.storage.s3.*`)에 `sharevideo`의 값(영상 업로드 시도·전체 타임아웃
+  `videoUploadAttemptTimeout`, `videoUploadTotalTimeout`)이 함께 들어 있다. #840은 설정을 그대로 창구로 옮겼고, 기능별 설정으로 나누는 것은 따로 한다.
 
 ### `mapsummary`, `statistics`는 `travelrecord` 밖으로 뺀다
 

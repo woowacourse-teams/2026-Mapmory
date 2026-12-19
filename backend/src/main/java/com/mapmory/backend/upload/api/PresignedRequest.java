@@ -1,4 +1,4 @@
-package com.mapmory.backend.upload.service.port;
+package com.mapmory.backend.upload.api;
 
 import java.net.URI;
 import java.time.Duration;

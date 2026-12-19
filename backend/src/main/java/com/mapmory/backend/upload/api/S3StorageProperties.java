@@ -1,4 +1,4 @@
-package com.mapmory.backend.upload.storage;
+package com.mapmory.backend.upload.api;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

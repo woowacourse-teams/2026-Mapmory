@@ -7,7 +7,7 @@ import com.mapmory.backend.travelrecord.domain.MediaWithoutThumbnail;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.thumbnail.ThumbnailMaker.Outcome;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;

@@ -142,6 +142,8 @@ PR 리뷰가 `review.md`와 함께 읽는 도메인 규칙이다. 도메인은 *
 ## 7. 미디어·공유 영상 (ADR 0018, 0029)
 
 - S3·CloudFront 타입은 어댑터만 안다: `upload/storage`, `sharevideo/storage`, `travelrecord/infrastructure`(사진 보기 주소 서명), `travelrecord/thumbnail`(썸네일 워커). 각 기능의 domain·application 층은 S3·CloudFront 타입을 import하지 않는다.
+  - `S3Client` 빈은 upload(`S3StorageConfig`)가 하나 만들고, 썸네일 저장(`S3ThumbnailStorage`)과 공유 영상 저장(`S3ShareVideoStorage`)이 그 빈을 주입받는다. 버킷·경로 설정은 `upload/api/S3StorageProperties`를 함께 쓴다.
+- 다른 기능은 upload를 창구(`upload/api`)로만 쓴다: 업로드 확인(`UploadVerifier`), 객체 삭제(`ObjectDeleter`), 조회 URL 서명(`PresignedGetUrlProvider`, GET만), 파생 키 규칙(`DerivedObjectKeys`), S3 설정(`S3StorageProperties`). 업로드(PUT) URL 서명과 `upload.service`·`upload.storage`는 upload 밖에 열지 않는다. 이를 새로 import하면 지적한다.
 - 원본 삭제는 커밋 뒤 큐로 한다. 롤백된 삭제가 객체를 지우거나, S3 실패로 키를 잃지 않게 한다.
 - 영상 작업(`share_video_job`)은 서버 목록이 기준이다. 워커는 heartbeat·lease로 작업을 쥐고, 완료와 알림 outbox를 같은 트랜잭션에 저장한다.
 - 방문 지점이 모자라면 영상을 만들지 않는다(`INSUFFICIENT_TIMELINE_STOPS`). 진행 중인 같은 요청을 서버가 막는 코드는 아직 없다(`policies.md` ⑭).

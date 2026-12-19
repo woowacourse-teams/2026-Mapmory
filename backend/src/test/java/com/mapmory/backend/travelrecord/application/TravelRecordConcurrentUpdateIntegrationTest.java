@@ -15,7 +15,7 @@ import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.tag.Tag;
 import com.mapmory.backend.tag.TagRepository;
 import com.mapmory.backend.tag.TagService;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;

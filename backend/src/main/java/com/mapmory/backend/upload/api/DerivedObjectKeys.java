@@ -1,4 +1,4 @@
-package com.mapmory.backend.upload.storage;
+package com.mapmory.backend.upload.api;
 
 import com.mapmory.backend.upload.domain.UploadFileType;
 import java.util.Arrays;

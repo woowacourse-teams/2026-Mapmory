@@ -1,6 +1,6 @@
 package com.mapmory.backend.sharevideo.storage;
 
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.nio.file.Path;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.core.sync.RequestBody;
