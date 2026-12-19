@@ -94,6 +94,9 @@ def PIT_TARGET_CLASSES = [
         'com.mapmory.backend.common.cache.DeploymentCacheControl',
         'com.mapmory.backend.mapsummary.infrastructure.MapSummaryCache',
         'com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCache',
+        'com.mapmory.backend.mapsummary.domain.RegionRollup',
+        'com.mapmory.backend.mapsummary.domain.LevelPolicy',
+        'com.mapmory.backend.region.application.RegionTree',
 ]
 def PIT_TARGET_TESTS = [
         'com.mapmory.backend.tag.TagTest',
@@ -103,6 +106,9 @@ def PIT_TARGET_TESTS = [
         'com.mapmory.backend.common.cache.DeploymentCacheTest',
         'com.mapmory.backend.mapsummary.infrastructure.MapSummaryCacheTest',
         'com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCacheTest',
+        'com.mapmory.backend.mapsummary.domain.RegionRollupTest',
+        'com.mapmory.backend.mapsummary.domain.LevelPolicyTest',
+        'com.mapmory.backend.region.application.RegionTreeTest',
 ]
 
 pitest {
