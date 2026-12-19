@@ -17,7 +17,7 @@ import com.mapmory.backend.place.infrastructure.google.places.GooglePlacesLimite
 import com.mapmory.backend.travelrecord.infrastructure.RecordMediaUrlService;
 import com.mapmory.backend.support.MySqlTestContainerSupport;
 import com.mapmory.backend.support.SecuredTestController;
-import com.mapmory.backend.upload.service.port.ObjectDeleter;
+import com.mapmory.backend.upload.api.ObjectDeleter;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import com.mapmory.backend.upload.service.port.UploadedObjectChecker;
 import com.mapmory.backend.upload.storage.S3StorageProperties;

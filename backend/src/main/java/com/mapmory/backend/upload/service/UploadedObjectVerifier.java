@@ -4,6 +4,7 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.monitoring.MonitoredOperation;
 import com.mapmory.backend.common.monitoring.OperationTimer;
 import com.mapmory.backend.upload.UploadErrorCode;
+import com.mapmory.backend.upload.api.UploadVerifier;
 import com.mapmory.backend.upload.service.port.ObjectKeyGenerator;
 import com.mapmory.backend.upload.service.port.UploadedObjectChecker;
 import java.time.Duration;
@@ -33,7 +34,7 @@ import org.springframework.stereotype.Component;
  * 하나라도 없으면 나머지 결과를 기다리지 않고 거절한다.
  */
 @Component
-public class UploadedObjectVerifier {
+public class UploadedObjectVerifier implements UploadVerifier {
 
     private static final Logger log = LoggerFactory.getLogger(UploadedObjectVerifier.class);
 
@@ -58,6 +59,7 @@ public class UploadedObjectVerifier {
         this.inFlight = new Semaphore(properties.maxInFlight(), true);
     }
 
+    @Override
     public void verifyAllUploaded(Long memberId, List<String> objectKeys) {
         if (objectKeys.isEmpty()) {
             return;

@@ -3,7 +3,7 @@ package com.mapmory.backend.travelrecord.application;
 import com.mapmory.backend.member.api.MemberDataPurger;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
-import com.mapmory.backend.upload.service.port.ObjectDeleter;
+import com.mapmory.backend.upload.api.ObjectDeleter;
 import com.mapmory.backend.upload.storage.DerivedObjectKeys;
 import java.util.ArrayList;
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.mapmory.backend.sharevideo;
 
 import com.mapmory.backend.member.api.MemberDataPurger;
-import com.mapmory.backend.upload.service.port.ObjectDeleter;
+import com.mapmory.backend.upload.api.ObjectDeleter;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;

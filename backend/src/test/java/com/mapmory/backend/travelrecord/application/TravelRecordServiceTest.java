@@ -46,7 +46,7 @@ import com.mapmory.backend.travelrecord.domain.RecordedPlace;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordListMediaSummary;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
-import com.mapmory.backend.upload.service.UploadedObjectVerifier;
+import com.mapmory.backend.upload.api.UploadVerifier;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -104,7 +104,7 @@ class TravelRecordServiceTest {
     private RecordMediaUrlService recordMediaUrlService;
 
     @Mock
-    private UploadedObjectVerifier uploadedObjectVerifier;
+    private UploadVerifier uploadedObjectVerifier;
     @Mock
     private PlaceLookupPort placeLookupPort;
     @Mock

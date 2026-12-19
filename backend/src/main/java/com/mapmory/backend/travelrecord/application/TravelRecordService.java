@@ -28,7 +28,7 @@ import com.mapmory.backend.travelrecord.domain.RecordedPlace;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.exception.TravelRecordErrorCode;
-import com.mapmory.backend.upload.service.UploadedObjectVerifier;
+import com.mapmory.backend.upload.api.UploadVerifier;
 import com.mapmory.backend.upload.storage.DerivedObjectKeys;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -62,7 +62,7 @@ public class TravelRecordService {
     private final OperationTimer operationTimer;
     private final TravelRecordAssembler travelRecordAssembler;
     private final Clock clock;
-    private final UploadedObjectVerifier uploadedObjectVerifier;
+    private final UploadVerifier uploadedObjectVerifier;
     private final PlaceLookupPort placeLookupPort;
     private final RegionSuggester regionSuggester;
     private final TransactionTemplate transactionTemplate;
@@ -82,7 +82,7 @@ public class TravelRecordService {
             OperationTimer operationTimer,
             TravelRecordAssembler travelRecordAssembler,
             Clock clock,
-            UploadedObjectVerifier uploadedObjectVerifier,
+            UploadVerifier uploadedObjectVerifier,
             PlaceLookupPort placeLookupPort,
             RegionSuggester regionSuggester,
             PlatformTransactionManager transactionManager,
