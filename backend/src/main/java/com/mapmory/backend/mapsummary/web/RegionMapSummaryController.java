@@ -35,7 +35,7 @@ public class RegionMapSummaryController {
             @RequestParam(required = false) @Positive Long tagId
     ) {
         return ApiResponse.from(MapSummaryRegionResponse.from(
-                regionMapSummaryService.getAllSummaries(member, tagId)
+                regionMapSummaryService.getAllSummaries(member.getId(), tagId)
         ));
     }
 
@@ -45,7 +45,7 @@ public class RegionMapSummaryController {
             @RequestParam(required = false) @Positive Long tagId
     ) {
         return ApiResponse.from(RegionMapSummaryResponse.from(
-                regionMapSummaryService.getSummaries(member, null, tagId)
+                regionMapSummaryService.getSummaries(member.getId(), null, tagId)
         ));
     }
 
@@ -58,7 +58,7 @@ public class RegionMapSummaryController {
             @RequestParam(required = false) @Positive Long tagId
     ) {
         return ApiResponse.from(RegionMapSummaryResponse.from(
-                regionMapSummaryService.getSummaries(member, regionId, tagId)
+                regionMapSummaryService.getSummaries(member.getId(), regionId, tagId)
         ));
     }
 }

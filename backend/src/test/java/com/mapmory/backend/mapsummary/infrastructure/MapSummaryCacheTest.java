@@ -6,7 +6,7 @@ import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.common.cache.DeploymentCacheEndpoint;
 import com.mapmory.backend.mapsummary.application.RegionMapSummary;
-import com.mapmory.backend.mapsummary.application.MapColorLevel;
+import com.mapmory.backend.mapsummary.domain.MapColorLevel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;

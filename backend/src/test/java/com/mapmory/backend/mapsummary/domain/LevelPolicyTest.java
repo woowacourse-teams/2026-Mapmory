@@ -1,4 +1,4 @@
-package com.mapmory.backend.mapsummary.application;
+package com.mapmory.backend.mapsummary.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

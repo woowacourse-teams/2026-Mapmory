@@ -11,7 +11,7 @@ import com.mapmory.backend.travelrecord.application.listcache.TravelRecordListCa
 import com.mapmory.backend.mapsummary.application.RegionMapSummary;
 import com.mapmory.backend.mapsummary.infrastructure.MapSummaryCache;
 import com.mapmory.backend.mapsummary.infrastructure.MapSummaryCacheProperties;
-import com.mapmory.backend.mapsummary.application.MapColorLevel;
+import com.mapmory.backend.mapsummary.domain.MapColorLevel;
 import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCache;
 import com.mapmory.backend.travelrecord.statistics.cache.TravelStatisticsCacheProperties;
 import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;

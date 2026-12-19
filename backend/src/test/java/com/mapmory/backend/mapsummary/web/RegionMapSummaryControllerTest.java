@@ -1,10 +1,8 @@
 package com.mapmory.backend.mapsummary.web;
 
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,7 +18,7 @@ import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.region.exception.RegionErrorCode;
 import com.mapmory.backend.tag.TagErrorCode;
 import com.mapmory.backend.mapsummary.application.RegionMapSummary;
-import com.mapmory.backend.mapsummary.application.MapColorLevel;
+import com.mapmory.backend.mapsummary.domain.MapColorLevel;
 import com.mapmory.backend.mapsummary.application.RegionMapSummaryService;
 import jakarta.persistence.EntityManager;
 import java.util.List;
@@ -34,6 +32,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(RegionMapSummaryController.class)
@@ -60,6 +59,8 @@ class RegionMapSummaryControllerTest {
     void setUpMember() {
         memberId = 10L;
         member = Member.of("지도 요약 테스트 회원", UUID.randomUUID());
+        // 서비스는 회원 ID만 받는다. 인증으로 얻은 회원의 ID가 그대로 넘어가는지 보려고 ID를 채운다.
+        ReflectionTestUtils.setField(member, "id", memberId);
         when(entityManager.getReference(Member.class, memberId)).thenReturn(member);
     }
 
@@ -74,7 +75,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("모든 단계의 지역별 지도 요약을 부모 ID와 함께 반환한다")
         void returnsEveryLevelWithParent() throws Exception {
-            when(regionMapSummaryService.getAllSummaries(any(Member.class), isNull())).thenReturn(List.of(
+            when(regionMapSummaryService.getAllSummaries(eq(memberId), isNull())).thenReturn(List.of(
                     new RegionMapSummary(1L, null, "KR", RegionType.COUNTRY, "대한민국", 6L, MapColorLevel.HIGH),
                     new RegionMapSummary(15L, 1L, "49", RegionType.PROVINCE, "제주특별자치도", 3L,
                             MapColorLevel.MEDIUM)
@@ -95,13 +96,13 @@ class RegionMapSummaryControllerTest {
                     .andExpect(jsonPath("$.data[1].regionType").value("PROVINCE"))
                     .andExpect(jsonPath("$.data[1].level").value("MEDIUM"));
 
-            verify(regionMapSummaryService).getAllSummaries(same(member), isNull());
+            verify(regionMapSummaryService).getAllSummaries(eq(memberId), isNull());
         }
 
         @Test
         @DisplayName("tagId를 지도 요약 서비스에 전달한다")
         void passesTagId() throws Exception {
-            when(regionMapSummaryService.getAllSummaries(any(Member.class), eq(7L))).thenReturn(List.of());
+            when(regionMapSummaryService.getAllSummaries(eq(memberId), eq(7L))).thenReturn(List.of());
 
             mockMvc.perform(get("/api/v1/travel-records/map-summary")
                             .queryParam("tagId", "7")
@@ -109,7 +110,7 @@ class RegionMapSummaryControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data").isEmpty());
 
-            verify(regionMapSummaryService).getAllSummaries(same(member), eq(7L));
+            verify(regionMapSummaryService).getAllSummaries(eq(memberId), eq(7L));
         }
 
         @Test
@@ -125,7 +126,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("다른 회원의 태그면 TAG_NOT_FOUND를 반환한다")
         void returnsTagNotFound() throws Exception {
-            when(regionMapSummaryService.getAllSummaries(any(Member.class), eq(7L)))
+            when(regionMapSummaryService.getAllSummaries(eq(memberId), eq(7L)))
                     .thenThrow(new BusinessException(TagErrorCode.TAG_NOT_FOUND));
 
             mockMvc.perform(get("/api/v1/travel-records/map-summary")
@@ -151,7 +152,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("회원의 루트 지역별 지도 요약을 의미 기반 단계와 함께 반환한다")
         void returnsRootSummaries() throws Exception {
-            when(regionMapSummaryService.getSummaries(any(Member.class), isNull(), isNull())).thenReturn(List.of(
+            when(regionMapSummaryService.getSummaries(eq(memberId), isNull(), isNull())).thenReturn(List.of(
                     new RegionMapSummary(
                             1L,
                             null,
@@ -175,7 +176,7 @@ class RegionMapSummaryControllerTest {
                     .andExpect(jsonPath("$.data[0].parentRegionId").doesNotExist());
 
             verify(regionMapSummaryService).getSummaries(
-                    same(member),
+                    eq(memberId),
                     isNull(),
                     isNull()
             );
@@ -184,7 +185,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("tagId를 지도 요약 서비스에 전달한다")
         void passesTagId() throws Exception {
-            when(regionMapSummaryService.getSummaries(any(Member.class), isNull(), eq(7L)))
+            when(regionMapSummaryService.getSummaries(eq(memberId), isNull(), eq(7L)))
                     .thenReturn(List.of());
 
             mockMvc.perform(get("/api/v1/travel-records/map-summary/regions/roots")
@@ -193,7 +194,7 @@ class RegionMapSummaryControllerTest {
                     .andExpect(status().isOk());
 
             verify(regionMapSummaryService).getSummaries(
-                    same(member),
+                    eq(memberId),
                     isNull(),
                     eq(7L)
             );
@@ -215,7 +216,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("선택 지역의 직속 하위 지역별 지도 요약을 반환한다")
         void returnsChildSummaries() throws Exception {
-            when(regionMapSummaryService.getSummaries(any(Member.class), eq(1L), isNull())).thenReturn(List.of(
+            when(regionMapSummaryService.getSummaries(eq(memberId), eq(1L), isNull())).thenReturn(List.of(
                     new RegionMapSummary(
                             15L,
                             1L,
@@ -238,7 +239,7 @@ class RegionMapSummaryControllerTest {
                     .andExpect(jsonPath("$.data[0].parentRegionId").doesNotExist());
 
             verify(regionMapSummaryService).getSummaries(
-                    same(member),
+                    eq(memberId),
                     eq(1L),
                     isNull()
             );
@@ -256,7 +257,7 @@ class RegionMapSummaryControllerTest {
         @Test
         @DisplayName("상위 지역을 찾을 수 없으면 REGION_NOT_FOUND를 반환한다")
         void returnsRegionNotFound() throws Exception {
-            when(regionMapSummaryService.getSummaries(any(Member.class), eq(999L), isNull()))
+            when(regionMapSummaryService.getSummaries(eq(memberId), eq(999L), isNull()))
                     .thenThrow(new BusinessException(RegionErrorCode.REGION_NOT_FOUND));
 
             mockMvc.perform(get("/api/v1/travel-records/map-summary/regions/999/children")

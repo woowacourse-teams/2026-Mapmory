@@ -1,5 +1,6 @@
 package com.mapmory.backend.mapsummary.application;
 
+import com.mapmory.backend.mapsummary.domain.MapColorLevel;
 import com.mapmory.backend.region.domain.RegionType;
 
 /**

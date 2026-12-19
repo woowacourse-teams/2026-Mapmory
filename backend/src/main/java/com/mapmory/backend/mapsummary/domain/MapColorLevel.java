@@ -1,4 +1,4 @@
-package com.mapmory.backend.mapsummary.application;
+package com.mapmory.backend.mapsummary.domain;
 
 public enum MapColorLevel {
     NONE,
