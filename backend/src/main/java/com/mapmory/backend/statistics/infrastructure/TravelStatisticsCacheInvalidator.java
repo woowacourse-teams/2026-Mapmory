@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.statistics.cache;
+package com.mapmory.backend.statistics.infrastructure;
 
 import com.mapmory.backend.travelrecord.TravelRecordChangedEvent;
 import org.springframework.stereotype.Component;

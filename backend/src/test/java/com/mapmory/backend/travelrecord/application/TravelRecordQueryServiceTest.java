@@ -219,6 +219,17 @@ class TravelRecordQueryServiceTest extends IntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("사진 수는 이 회원의 기록에 달린 사진을 모두 센다")
+    void countsMediaOfMemberRecords() {
+        Member minho = memberRepository.save(Member.of("민호", UUID.randomUUID()));
+        record(jisu, LocalDate.of(2026, 3, 1), null, "a.jpg", "b.jpg");
+        record(jisu, LocalDate.of(2026, 3, 2), null, "c.jpg");
+        record(minho, LocalDate.of(2026, 3, 1), null, "d.jpg");
+
+        assertThat(travelRecordQuery.countMedia(jisu.getId())).isEqualTo(3);
+    }
+
     // 사진 없는 기록은 이제 새로 만들 수 없지만(사진 1장 이상) 예전 기록으로 남아 있다. 그래서 사진이 없으면 붙이지 않는다.
     private TravelRecord record(Member member, LocalDate startDate, LocalDate endDate, String... fileNames) {
         TravelRecord record = TravelRecord.of(member, region, "도쿄", "본문", startDate, endDate, TODAY);

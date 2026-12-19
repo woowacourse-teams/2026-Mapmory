@@ -1,10 +1,10 @@
-package com.mapmory.backend.travelrecord.statistics.cache;
+package com.mapmory.backend.statistics.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mapmory.backend.common.cache.DeploymentCacheControl;
 import com.mapmory.backend.common.cache.DeploymentCacheEndpoint;
-import com.mapmory.backend.travelrecord.statistics.model.TravelStatistics;
+import com.mapmory.backend.statistics.application.TravelStatistics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
