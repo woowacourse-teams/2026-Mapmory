@@ -102,6 +102,7 @@ def PIT_TARGET_CLASSES = [
         'com.mapmory.backend.mapsummary.domain.LevelPolicy',
         'com.mapmory.backend.region.application.RegionTree',
         'com.mapmory.backend.statistics.domain.TravelStatisticsCalculator',
+        'com.mapmory.backend.member.MemberName',
 ]
 def PIT_TARGET_TESTS = [
         'com.mapmory.backend.tag.TagTest',
@@ -115,6 +116,7 @@ def PIT_TARGET_TESTS = [
         'com.mapmory.backend.mapsummary.domain.LevelPolicyTest',
         'com.mapmory.backend.region.application.RegionTreeTest',
         'com.mapmory.backend.statistics.domain.TravelStatisticsCalculatorTest',
+        'com.mapmory.backend.member.MemberNameTest',
 ]
 
 pitest {

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
 import com.mapmory.backend.member.application.MemberQueryService;
+import com.mapmory.backend.member.infrastructure.AdminMemberReader;
 import com.mapmory.backend.notification.application.PushRecipients;
 import com.mapmory.backend.notification.domain.NotificationOutbox;
 import com.mapmory.backend.notification.domain.NotificationOutboxRepository;
@@ -61,7 +62,7 @@ import tools.jackson.databind.json.JsonMapper;
 @DataJpaTest
 @Import({ShareVideoJobUpdater.class, ShareVideoNotificationOutboxWriter.class,
         NotificationOutboxClaimer.class, NotificationOutboxResultService.class,
-        PushRecipients.class, MemberQueryService.class,
+        PushRecipients.class, MemberQueryService.class, AdminMemberReader.class,
         NotificationOutboxIntegrationTest.TestBeans.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class NotificationOutboxIntegrationTest extends MySqlTestContainerSupport {
