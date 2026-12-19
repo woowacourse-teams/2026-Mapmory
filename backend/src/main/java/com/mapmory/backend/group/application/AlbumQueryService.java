@@ -6,7 +6,7 @@ import com.mapmory.backend.group.domain.AlbumEntry;
 import com.mapmory.backend.group.domain.AlbumRepository;
 import com.mapmory.backend.group.exception.GroupErrorCode;
 import com.mapmory.backend.member.api.MemberQuery;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
 import com.mapmory.backend.travelrecord.api.RecordSnapshot;

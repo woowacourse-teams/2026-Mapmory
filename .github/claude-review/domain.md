@@ -16,7 +16,7 @@ PR 리뷰가 `review.md`와 함께 읽는 도메인 규칙이다. 도메인은 *
 |---|---|
 | 모든 패키지 | 0 꼭 지킬 것, 1 경계, 8 API·데이터 공통 |
 | `member`, `auth` | 2 회원·인증, 9 잠금 |
-| `travelrecord`(지도 요약·통계 제외), `tag`, `recordmedia`, `upload` | 3 여행 기록, 7 미디어 |
+| `travelrecord`(지도 요약·통계 제외. 사진 보기 주소 서명 `travelrecord/infrastructure` 포함), `tag`, `upload` | 3 여행 기록, 7 미디어 |
 | `mapsummary`, `statistics`, `*cache*` | 4 회고와 캐시 |
 | `group` | 5 그룹·앨범, 9 잠금 |
 | `notification` | 6 알림 |
@@ -141,7 +141,7 @@ PR 리뷰가 `review.md`와 함께 읽는 도메인 규칙이다. 도메인은 *
 
 ## 7. 미디어·공유 영상 (ADR 0018, 0029)
 
-- S3·CloudFront는 `upload`·`recordmedia` 어댑터만 안다. 여행 기록이 `S3Client`를 직접 들지 않는다.
+- S3·CloudFront 타입은 어댑터만 안다: `upload/storage`, `sharevideo/storage`, `travelrecord/infrastructure`(사진 보기 주소 서명), `travelrecord/thumbnail`(썸네일 워커). 각 기능의 domain·application 층은 S3·CloudFront 타입을 import하지 않는다.
 - 원본 삭제는 커밋 뒤 큐로 한다. 롤백된 삭제가 객체를 지우거나, S3 실패로 키를 잃지 않게 한다.
 - 영상 작업(`share_video_job`)은 서버 목록이 기준이다. 워커는 heartbeat·lease로 작업을 쥐고, 완료와 알림 outbox를 같은 트랜잭션에 저장한다.
 - 방문 지점이 모자라면 영상을 만들지 않는다(`INSUFFICIENT_TIMELINE_STOPS`). 진행 중인 같은 요청을 서버가 막는 코드는 아직 없다(`policies.md` ⑭).

@@ -1,4 +1,4 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.infrastructure;
 
 import java.nio.file.Path;
 import org.springframework.boot.context.properties.ConfigurationProperties;

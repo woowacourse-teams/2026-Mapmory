@@ -1,4 +1,6 @@
-package com.mapmory.backend.recordmedia;
+package com.mapmory.backend.travelrecord.infrastructure;
+
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 
 /**
  * Object Key 하나로 일정 시간만 열리는 조회 URL을 만든다.
