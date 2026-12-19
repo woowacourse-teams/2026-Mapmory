@@ -1,5 +1,7 @@
 package com.mapmory.shared.data.auth
 
+import com.mapmory.shared.data.remote.ConnectionFailureKind
+import com.mapmory.shared.data.remote.MapmoryConnectionException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -117,7 +119,7 @@ class GuestSessionManagerTest {
             override suspend fun refresh(refreshToken: String): Result<AuthTokens> {
                 calls++
                 return if (online) Result.success(AuthTokens("new", "new-refresh"))
-                else Result.failure(com.mapmory.shared.data.remote.MapmoryConnectionException("offline", Exception()))
+                else Result.failure(MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, Exception()))
             }
         }
         val session = GuestSessionManager(gateway, FakeAuthTokenStore(AuthTokens("old", "refresh")),

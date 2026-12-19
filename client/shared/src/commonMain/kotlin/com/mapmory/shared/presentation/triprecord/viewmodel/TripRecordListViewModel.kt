@@ -12,6 +12,7 @@ import com.mapmory.shared.domain.region.RegionCatalog
 import com.mapmory.shared.domain.usecase.GetTripRecordUseCase
 import com.mapmory.shared.domain.usecase.GetTripRecordsUseCase
 import com.mapmory.shared.domain.usecase.GetTagsUseCase
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.state.TripRecordListUiState
 import com.mapmory.shared.presentation.triprecord.state.TripRecordItemUiState
 import com.mapmory.shared.presentation.triprecord.state.TripRecordPhotoCollectionIndexState
@@ -184,12 +185,13 @@ class TripRecordListViewModel(
             }
         }
         val page = getTripRecords(query).getOrElse { error ->
+            val message = error.localizedFailureMessage()
             if (generation == loadGeneration) {
                 uiState = previousSuccess?.copy(
                     isRefreshing = false,
-                    refreshError = error.message ?: "목록 갱신 실패",
+                    refreshError = message ?: "목록 갱신 실패",
                 ) ?: TripRecordListUiState.Error(
-                    error.message ?: "여행 기록을 불러오지 못했습니다.",
+                    message ?: "여행 기록을 불러오지 못했습니다.",
                 )
             }
             return
@@ -295,10 +297,11 @@ class TripRecordListViewModel(
             }
             throw cancelled
         } catch (error: Exception) {
+            val message = error.localizedFailureMessage()
             if (generation == collectionIndexGeneration) {
                 loadingCollectionIndexQuery = null
                 photoCollectionIndexState = TripRecordPhotoCollectionIndexState.Error(
-                    error.message ?: "여행지별 기록을 불러오지 못했습니다.",
+                    message ?: "여행지별 기록을 불러오지 못했습니다.",
                 )
             }
             return
@@ -380,10 +383,11 @@ class TripRecordListViewModel(
             }
             throw cancelled
         } catch (error: Exception) {
+            val message = error.localizedFailureMessage()
             if (generation == collectionLoadGeneration) {
                 photoCollectionLoadState = TripRecordPhotoCollectionLoadState.Error(
                     locationName = locationName,
-                    message = error.message ?: "지역 사진을 불러오지 못했습니다.",
+                    message = message ?: "지역 사진을 불러오지 못했습니다.",
                     locationId = locationId,
                 )
             }
@@ -402,11 +406,12 @@ class TripRecordListViewModel(
         val nextQuery = query.copy(page = state.page + 1)
         uiState = state.copy(isLoadingMore = true, loadMoreError = null)
         val page = getTripRecords(nextQuery).getOrElse { error ->
+            val message = error.localizedFailureMessage()
             if (generation == loadGeneration) {
                 (uiState as? TripRecordListUiState.Success)?.let { current ->
                     uiState = current.copy(
                         isLoadingMore = false,
-                        loadMoreError = error.message ?: "기록을 더 불러오지 못했습니다.",
+                        loadMoreError = message ?: "기록을 더 불러오지 못했습니다.",
                     )
                 }
             }

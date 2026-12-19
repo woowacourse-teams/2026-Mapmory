@@ -1,6 +1,8 @@
 package com.mapmory.shared.presentation.triprecord.screen
 
 import com.mapmory.shared.presentation.components.ScrollToTopEffect
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 import com.mapmory.shared.presentation.components.MapmoryAsyncImage
 import androidx.compose.foundation.background
@@ -96,6 +98,7 @@ import com.mapmory.shared.presentation.photo.photoRecommendationDateRange
 import com.mapmory.shared.presentation.photo.shouldLoadNextRecommendationPage
 import com.mapmory.shared.presentation.photo.toggleSelection
 import com.mapmory.shared.presentation.date.PlatformDatePicker
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.endDatePickerMinimumDate
 import com.mapmory.shared.presentation.triprecord.initialSelectableTripRecordDate
 import com.mapmory.shared.presentation.triprecord.startDatePickerMaximumDate
@@ -203,6 +206,12 @@ fun TripRecordEditorScreen(
     var datePickerTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val remainingPhotoSlots = TripRecordPhotoRules.remainingSlots(uiState.selectedPhotos.size)
     val dismissKeyboardOnTap = rememberDismissKeyboardOnTapModifier()
+    val noGpsPhotos = stringResource(Res.string.editor_no_gps_photos)
+    val photoLoadCancelled = stringResource(Res.string.editor_cancelled_photo_load)
+    val photoPlaceRequired = stringResource(Res.string.editor_photo_place_required)
+    val findingPhotos = stringResource(Res.string.editor_finding_photos, uiState.selectedLocation?.name.orEmpty())
+    val originalUnavailable = stringResource(Res.string.editor_original_unavailable)
+    val suggestionLimitMessage = stringResource(Res.string.editor_suggestion_limit, recommendationPagingState.maxSelectionCount)
     val photoLibrary = photoLibraryActionsFactory(
         { photos ->
             analytics.logEvent(
@@ -225,7 +234,7 @@ fun TripRecordEditorScreen(
                     photoMessage = null
                 } else {
                     showRecommendationSheet = false
-                    photoMessage = "선택한 지역에서 촬영된 GPS 사진을 찾지 못했어요."
+                    photoMessage = noGpsPhotos
                 }
             }
         },
@@ -296,7 +305,7 @@ fun TripRecordEditorScreen(
     TripRecordBackground(modifier = modifier.then(dismissKeyboardOnTap)) {
         Column(Modifier.fillMaxSize()) {
             EditorTopBar(
-                title = if (uiState.recordId == null) "기록 남기기" else "기록 수정하기",
+                title = if (uiState.recordId == null) stringResource(Res.string.editor_new_entry) else stringResource(Res.string.editor_edit_entry),
                 onBackClick = onBackClick,
                 isSaveEnabled = uiState.isSaveEnabled,
                 isSaving = uiState.isSaving,
@@ -324,7 +333,7 @@ fun TripRecordEditorScreen(
                             .padding(bottom = 32.dp),
                     ) {
                         PhotoSection(
-                            locationName = uiState.selectedLocation?.name ?: "여행 장소",
+                            locationName = uiState.selectedLocation?.name ?: stringResource(Res.string.editor_destination),
                             photos = uiState.selectedPhotos,
                             onAddClick = {
                                 logFieldInteraction("photos")
@@ -340,19 +349,19 @@ fun TripRecordEditorScreen(
                                 if (isRecommendationLoading) {
                                     analytics.logEvent(MapmoryAnalyticsEvent.PHOTO_RECOMMENDATION_CANCELLED)
                                     photoLibrary.cancelRecommendation()
-                                    photoMessage = "사진 불러오기를 중단했어요."
+                                    photoMessage = photoLoadCancelled
                                 } else {
                                     val selectedLocation = uiState.selectedLocation
                                     if (remainingPhotoSlots == 0) {
                                         photoMessage = TripRecordPhotoRules.LimitMessage
                                     } else if (selectedLocation == null) {
-                                        photoMessage = "사진을 추천받으려면 장소를 먼저 선택해 주세요."
+                                        photoMessage = photoPlaceRequired
                                     } else {
                                         analytics.logEvent(
                                             MapmoryAnalyticsEvent.PHOTO_RECOMMENDATION_STARTED,
                                             mapOf("location_type" to selectedLocation.type.name.lowercase()),
                                         )
-                                        photoMessage = "${selectedLocation.name}에서 찍은 사진을 찾고 있어요."
+                                        photoMessage = findingPhotos
                                         recommendationPagingState = PhotoRecommendationPagingState()
                                         lastAutoLoadTriggerKey = null
                                         showRecommendationSheet = false
@@ -482,13 +491,13 @@ fun TripRecordEditorScreen(
                     .padding(horizontal = 20.dp),
             ) {
                 Text(
-                    text = "장소 선택",
+                    text = stringResource(Res.string.editor_choose_place),
                     color = TripRecordPalette.current.text,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "해외 국가 또는 국내 시·군·구를 검색해 보세요",
+                    text = stringResource(Res.string.editor_place_hint),
                     color = TripRecordPalette.current.muted,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 6.dp),
@@ -496,7 +505,7 @@ fun TripRecordEditorScreen(
                 OutlinedTextField(
                     value = locationSearchQuery,
                     onValueChange = { locationSearchQuery = it },
-                    placeholder = { Text("장소명 또는 코드 검색") },
+                    placeholder = { Text(stringResource(Res.string.editor_place_search_hint)) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = TripRecordPalette.current.text,
@@ -514,7 +523,7 @@ fun TripRecordEditorScreen(
                 Spacer(Modifier.height(14.dp))
                 if (filteredLocations.isEmpty()) {
                     Text(
-                        text = "검색 결과가 없습니다.",
+                        text = stringResource(Res.string.editor_no_search_results),
                         color = TripRecordPalette.current.muted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 28.dp),
@@ -569,9 +578,9 @@ fun TripRecordEditorScreen(
                     .navigationBarsPadding()
                     .padding(vertical = 4.dp),
             ) {
-                Text("이 장소에서 찍은 사진", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
+                Text(stringResource(Res.string.editor_photos_taken_here), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
                 Text(
-                    "사진에 저장된 촬영 위치를 기준으로 찾았어요.",
+                    stringResource(Res.string.editor_photos_found_by_location),
                     color = TripRecordPalette.current.muted,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(start = 20.dp, top = 6.dp, end = 20.dp),
@@ -579,7 +588,7 @@ fun TripRecordEditorScreen(
                 Text(
                     text = recommendationSelectionMessage
                         ?: "${recommendationPagingState.selectedIds.size}/" +
-                        "${recommendationPagingState.maxSelectionCount}장 선택",
+                        stringResource(Res.string.editor_choose_photo_count, recommendationPagingState.maxSelectionCount),
                     color = if (recommendationSelectionMessage == null) {
                         TripRecordPalette.current.muted
                     } else {
@@ -612,8 +621,7 @@ fun TripRecordEditorScreen(
                                 recommendationSelectionMessage = if (
                                     !selected && nextState == recommendationPagingState
                                 ) {
-                                    "이 화면에서는 사진을 최대 " +
-                                        "${recommendationPagingState.maxSelectionCount}장까지 선택할 수 있어요."
+                                    suggestionLimitMessage
                                 } else {
                                     null
                                 }
@@ -636,7 +644,7 @@ fun TripRecordEditorScreen(
                             strokeWidth = 1.5.dp,
                         )
                         Text(
-                            text = "사진을 더 불러오는 중…",
+                            text = stringResource(Res.string.editor_load_more_photos),
                             color = TripRecordPalette.current.muted,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(start = 6.dp),
@@ -653,7 +661,7 @@ fun TripRecordEditorScreen(
                             isPreparingRecommendationPhotos = false
                             onPhotoLoadingChanged(false)
                             if (preparedPhotos.isEmpty()) {
-                                photoMessage = "선택한 사진의 원본을 읽지 못했어요."
+                                photoMessage = originalUnavailable
                             } else {
                                 analytics.logEvent(
                                     MapmoryAnalyticsEvent.PHOTOS_ADDED,
@@ -672,9 +680,9 @@ fun TripRecordEditorScreen(
                 ) {
                     Text(
                         if (isPreparingRecommendationPhotos) {
-                            "원본 불러오는 중…"
+                            stringResource(Res.string.editor_load_originals)
                         } else {
-                            "선택한 사진 추가"
+                            stringResource(Res.string.editor_add_selected_photos)
                         },
                         color = TripRecordPalette.current.accent,
                         fontWeight = FontWeight.Bold,
@@ -787,7 +795,7 @@ private fun EditorTopBar(
                     .padding(end = 8.dp),
             ) {
                 Text(
-                    text = if (isSaving) "저장 중" else "저장",
+                    text = if (isSaving) stringResource(Res.string.journal_saving) else stringResource(Res.string.editor_save),
                     color = if (isSaveEnabled) TripRecordPalette.current.accent else TripRecordPalette.current.muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -819,7 +827,7 @@ private fun PhotoSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${locationName}에서 찍은 사진을 찾아드려요",
+                text = stringResource(Res.string.editor_recommend_photos, locationName),
                 color = TripRecordPalette.current.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -854,15 +862,15 @@ private fun PhotoSection(
                         )
                         Text(
                             text = loadingProgress?.let { progress ->
-                                progress.percentage?.let { percentage -> "중단 · $percentage%" }
-                            } ?: "중단",
+                                progress.percentage?.let { percentage -> stringResource(Res.string.editor_stopped_percentage, percentage) }
+                            } ?: stringResource(Res.string.editor_stopped),
                             color = TripRecordPalette.current.photoRecommendText,
                             fontSize = 9.sp,
                         )
                     }
                 } else {
                     Text(
-                        text = "이 장소 사진\n찾기",
+                        text = stringResource(Res.string.editor_find_photos_here),
                         color = TripRecordPalette.current.photoRecommendText,
                         fontSize = 9.sp,
                         lineHeight = 11.sp,
@@ -894,27 +902,27 @@ internal fun PhotoPermissionDialog(
         titleContentColor = TripRecordPalette.current.text,
         textContentColor = TripRecordPalette.current.bodyText,
         title = {
-            Text(if (isRestricted) "사진 접근이 제한되어 있어요" else "사진 전체 접근이 필요해요")
+            Text(if (isRestricted) stringResource(Res.string.editor_photo_restricted) else stringResource(Res.string.editor_full_photo_access))
         },
         text = {
             Text(
                 if (isRestricted) {
-                    "기기 설정으로 사진 접근이 제한되어 있어요."
+                    stringResource(Res.string.editor_photo_device_restriction)
                 } else {
-                    "이 장소의 사진을 찾으려면 설정에서 사진 접근을 전체 허용해 주세요."
+                    stringResource(Res.string.editor_photo_access_hint)
                 },
             )
         },
         confirmButton = {
             if (!isRestricted) {
                 TextButton(onClick = onOpenSettings) {
-                    Text("설정으로 이동", color = TripRecordPalette.current.accent)
+                    Text(stringResource(Res.string.location_permission_settings), color = TripRecordPalette.current.accent)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onExit) {
-                Text("나가기", color = TripRecordPalette.current.muted)
+                Text(stringResource(Res.string.editor_exit), color = TripRecordPalette.current.muted)
             }
         },
     )
@@ -941,7 +949,7 @@ private fun EditorTitleField(
             Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isBlank()) {
                     Text(
-                        text = "여행의 제목을 적어주세요 (선택)",
+                        text = stringResource(Res.string.editor_title_hint),
                         color = TripRecordPalette.current.muted,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
@@ -971,14 +979,14 @@ private fun DateFields(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         DateField(
-            label = "시작",
+            label = stringResource(Res.string.editor_start),
             value = startDate,
             errorMessage = startDateError,
             onClick = onStartDateClick,
             modifier = Modifier.weight(1f),
         )
         DateField(
-            label = "종료 (선택)",
+            label = stringResource(Res.string.editor_end_optional),
             value = endDate,
             errorMessage = endDateError,
             onClick = onEndDateClick,
@@ -995,6 +1003,7 @@ private fun DateField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val date = localizedDateDisplay(value)
     Column(modifier) {
         Text(
             text = label,
@@ -1017,8 +1026,8 @@ private fun DateField(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
-                    text = value.ifBlank { "연도. 월. 일." },
-                    color = if (value.isBlank()) TripRecordPalette.current.muted else TripRecordPalette.current.text,
+                    text = date ?: stringResource(Res.string.flow_choose_date),
+                    color = if (date == null) TripRecordPalette.current.muted else TripRecordPalette.current.text,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                 )
@@ -1049,9 +1058,9 @@ private fun EditorErrorMessage(
     message: String?,
     modifier: Modifier = Modifier,
 ) {
-    message ?: return
+    val localizedMessage = localizedRecordMessage(message) ?: return
     Text(
-        text = message,
+        text = localizedMessage,
         color = TripRecordPalette.current.danger,
         fontSize = 11.sp,
         modifier = modifier,
@@ -1083,7 +1092,7 @@ private fun EditorContentField(
             Box {
                 if (value.isBlank()) {
                     Text(
-                        text = "이곳에서의 추억을 자유롭게 남겨보세요. (선택)",
+                        text = stringResource(Res.string.editor_note_hint),
                         color = TripRecordPalette.current.muted,
                         fontSize = 12.sp,
                     )
@@ -1157,13 +1166,13 @@ private fun PhotoActionButton(onClick: () -> Unit, enabled: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "사진첩",
+            text = stringResource(Res.string.editor_album),
             color = TripRecordPalette.current.text,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "전체 보기",
+            text = stringResource(Res.string.editor_view_all),
             color = TripRecordPalette.current.muted,
             fontSize = 9.sp,
             modifier = Modifier.padding(top = 4.dp),
@@ -1186,7 +1195,7 @@ private fun RecommendedPhoto(
     ) {
         PhotoPreview(photo, Modifier.fillMaxSize(), shape = RectangleShape)
         Text(
-            text = photo.capturedAt ?: photo.displayName,
+            text = localizedDateDisplay(photo.capturedAt) ?: photo.displayName,
             color = TripRecordPalette.current.contentOnMedia,
             fontSize = 10.sp,
             maxLines = 1,
@@ -1249,11 +1258,11 @@ private fun LocationSelector(
     ) {
         Text(
             text = if (selectedLocation == null) {
-                "여행 장소"
+                stringResource(Res.string.editor_destination)
             } else if (selectedLocation.countryId == KoreaCountryId) {
-                "국내 여행"
+                stringResource(Res.string.editor_domestic_travel)
             } else {
-                "해외 여행"
+                stringResource(Res.string.editor_international_travel)
             },
             color = TripRecordPalette.current.accent,
             fontSize = 9.sp,
@@ -1272,7 +1281,7 @@ private fun LocationSelector(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                text = selectedLocation?.displayName(locations) ?: "여행 장소를 선택해 주세요",
+                text = selectedLocation?.displayName(locations) ?: stringResource(Res.string.editor_choose_destination_hint),
                 color = if (selectedLocation == null) TripRecordPalette.current.muted else TripRecordPalette.current.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1325,7 +1334,7 @@ private fun LocationSearchResult(
         }
         if (selected) {
             Text(
-                text = "선택됨",
+                text = stringResource(Res.string.editor_selected),
                 color = TripRecordPalette.current.accent,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -1416,16 +1425,18 @@ fun ErrorTripRecordEditorScreenPreview() {
     }
 }
 
+@Composable
 private fun locationTypeLabel(location: Location): String = when {
-    location.countryId != KoreaCountryId -> "국가"
-    location.type == LocationType.PROVINCE -> "시·도"
-    else -> "시·군·구"
+    location.countryId != KoreaCountryId -> stringResource(Res.string.editor_country)
+    location.type == LocationType.PROVINCE -> stringResource(Res.string.editor_province)
+    else -> stringResource(Res.string.editor_district)
 }
 
+@Composable
 private fun locationContext(location: Location, locations: List<Location>): String = when {
-    location.countryId != KoreaCountryId -> "세계 지도"
-    location.type == LocationType.PROVINCE -> "대한민국"
-    else -> locations.firstOrNull { it.id == location.parentId }?.name ?: "대한민국"
+    location.countryId != KoreaCountryId -> stringResource(Res.string.editor_world_map)
+    location.type == LocationType.PROVINCE -> stringResource(Res.string.map_south_korea)
+    else -> locations.firstOrNull { it.id == location.parentId }?.name ?: stringResource(Res.string.map_south_korea)
 }
 
 // Keep drags and flings at search-list boundaries from scrolling the surrounding form.

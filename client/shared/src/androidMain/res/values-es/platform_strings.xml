@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_account_remove_failed">No se pudieron eliminar los datos de la cuenta actual.</string>
+    <string name="platform_auth_account_save_failed">No se pudieron guardar los datos de la cuenta actual.</string>
+    <string name="platform_auth_link_save_failed">No se pudo guardar el estado de vinculación de la cuenta.</string>
+    <string name="platform_auth_recovered_tokens_save_failed">No se pudieron guardar los datos de inicio de sesión recuperados.</string>
+    <string name="platform_auth_recovery_subject_save_failed">No se pudieron guardar los datos de la cuenta necesarios para recuperarla.</string>
+    <string name="platform_auth_stored_read_failed">No se pudieron leer los datos de inicio de sesión guardados.</string>
+    <string name="platform_auth_token_remove_failed">No se pudo eliminar el token de autenticación.</string>
+    <string name="platform_auth_token_save_failed">No se pudo guardar el token de autenticación.</string>
+    <string name="platform_location_android_slow">La búsqueda de tu ubicación está tardando más de lo esperado. En interiores, la señal GPS puede ser débil o la ubicación por red puede no estar disponible. Comprueba la conexión y los servicios de ubicación o busca un lugar.</string>
+    <string name="platform_location_app_settings_failed">No se pudieron abrir los ajustes de la aplicación. Permite el acceso de Mapmory a la ubicación en los ajustes del dispositivo.</string>
+    <string name="platform_location_emulator_setup_or_search">Configura una ubicación simulada en el emulador y vuelve a intentarlo. También puedes buscar un lugar.</string>
+    <string name="platform_location_emulator_setup_required">Configura una ubicación simulada en el emulador y vuelve a intentarlo. Si no puedes configurarla, busca un lugar.</string>
+    <string name="platform_location_permission_needed">Se necesita acceso a la ubicación. Permítelo o busca un lugar.</string>
+    <string name="platform_location_permission_revoked">Se retiró el acceso a la ubicación. Vuelve a permitirlo o busca un lugar.</string>
+    <string name="platform_location_permission_to_view">Permite el acceso a la ubicación para ver dónde estás o busca un lugar.</string>
+    <string name="platform_location_provider_unavailable">El dispositivo no puede proporcionar tu ubicación. Activa los servicios de ubicación o busca un lugar.</string>
+    <string name="platform_location_service_check">No se pudo determinar tu ubicación. Comprueba los servicios de ubicación o busca un lugar.</string>
+    <string name="platform_location_services_off">Los servicios de ubicación están desactivados</string>
+    <string name="platform_location_services_off_message">Activa los servicios de ubicación y vuelve a tocar el botón de ubicación actual.</string>
+    <string name="platform_location_settings_failed">No se pudieron abrir los ajustes de ubicación. Activa la ubicación en los ajustes rápidos.</string>
+    <string name="platform_location_settings_open">Abrir ajustes de ubicación</string>
+    <string name="platform_location_signal_or_network">No se pudo encontrar tu ubicación. Es posible que la señal GPS o la conexión sean inestables. Compruébalas y vuelve a intentarlo.</string>
+    <string name="platform_location_unavailable">No se pudo obtener tu ubicación actual. Comprueba los servicios y permisos de ubicación o busca un lugar.</string>
+    <string name="platform_notification_trip_video_channel">Vídeos de viaje</string>
+    <string name="platform_notification_trip_video_creating">Creando tu vídeo de viaje</string>
+    <string name="platform_notification_trip_video_creating_body">El vídeo se seguirá creando aunque cierres la aplicación.</string>
+    <string name="platform_notification_trip_video_ready">Tu vídeo de viaje está listo</string>
+    <string name="platform_notification_trip_video_ready_body">Previsualízalo, guárdalo o compártelo desde la aplicación.</string>
+    <string name="platform_photo_file_open_failed">No se pudo abrir el archivo de la foto.</string>
+    <string name="platform_photo_recommendations_failed">No se pudieron cargar las sugerencias de fotos. Vuelve a intentarlo en un momento.</string>
+    <string name="platform_photo_save_permission">Permite el acceso para guardar fotos.</string>
+    <string name="platform_photo_selection_read_failed">No se pudieron leer las fotos seleccionadas.</string>
+    <string name="platform_photo_storage_setup_failed">No se pudo preparar el almacenamiento para la foto.</string>
+    <string name="platform_share_image_failed">No se pudo crear la imagen para compartir.</string>
+    <string name="platform_share_invitation_link">Compartir enlace de invitación al grupo</string>
+    <string name="platform_share_record_title">Compartir registro de viaje</string>
+    <string name="platform_video_download_empty">El vídeo descargado está vacío. Vuelve a intentarlo.</string>
+    <string name="platform_video_download_failed">No se pudo descargar el vídeo. Vuelve a intentarlo.</string>
+    <string name="platform_video_download_insecure">El enlace de descarga del vídeo no es seguro.</string>
+    <string name="platform_video_download_missing">No se encontró el vídeo descargado. Descárgalo de nuevo.</string>
+    <string name="platform_video_file_open_failed">No se pudo abrir el archivo de vídeo.</string>
+    <string name="platform_video_save_permission">Permite el acceso para guardar vídeos.</string>
+    <string name="platform_video_share_title">Compartir vídeo de viaje</string>
+    <string name="platform_video_storage_setup_failed_android">No se pudo preparar el almacenamiento para el vídeo.</string>
+</resources>

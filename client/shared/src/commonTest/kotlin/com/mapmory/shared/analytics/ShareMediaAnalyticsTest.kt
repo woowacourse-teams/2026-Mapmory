@@ -1,5 +1,7 @@
 package com.mapmory.shared.analytics
 
+import com.mapmory.shared.data.remote.ConnectionFailureKind
+import com.mapmory.shared.data.remote.MapmoryConnectionException
 import com.mapmory.shared.data.remote.MapmoryApiException
 import com.mapmory.shared.presentation.triprecord.share.ShareMediaPermissionDeniedException
 import com.mapmory.shared.presentation.triprecord.share.ShareVideoPlaybackException
@@ -119,7 +121,7 @@ class ShareMediaAnalyticsTest {
 
     @Test fun `friendly network wrapper remains an IO failure without exposing its cause`() = runBlocking {
         val analytics = RecordingAnalytics()
-        val error = com.mapmory.shared.data.remote.MapmoryConnectionException("private message", IllegalStateException("private address"))
+        val error = MapmoryConnectionException(ConnectionFailureKind.UNAVAILABLE, IllegalStateException("private address"))
         ShareMediaAnalytics(analytics, ShareMediaSource.TRAVEL_TIMELINE).observeResult<Unit>(ShareMediaOperation.CREATE_REQUEST) {
             Result.failure(error)
         }

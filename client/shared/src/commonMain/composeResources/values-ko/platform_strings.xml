@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_desktop_external_share">외부 공유는 Android와 iOS 앱에서 사용할 수 있어요.</string>
+    <string name="platform_desktop_image_save">이미지 저장은 Android와 iOS 앱에서 사용할 수 있어요.</string>
+    <string name="platform_desktop_location">현재 위치는 모바일 앱에서만 사용할 수 있습니다.</string>
+    <string name="platform_desktop_photo_picker">사진 선택은 Android와 iOS 앱에서 사용할 수 있어요.</string>
+    <string name="platform_desktop_privacy_policy">개인정보 처리방침은 모바일 앱에서 확인할 수 있습니다.</string>
+    <string name="platform_desktop_video_download">영상 다운로드는 Android와 iOS 앱에서 사용할 수 있어요.</string>
+    <string name="platform_desktop_video_preview">영상 미리보기는 Android와 iOS 앱에서 확인해 주세요.</string>
+    <string name="platform_desktop_video_save">영상 저장은 Android와 iOS 앱에서 사용할 수 있어요.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.triprecord.share
 
+import com.mapmory.shared.R
 import androidx.compose.runtime.LaunchedEffect
 import com.mapmory.shared.analytics.LocalMapmoryAnalytics
 import com.mapmory.shared.analytics.ShareVideoPreviewAnalytics
@@ -161,17 +162,17 @@ private class AndroidShareVideoExporter(
         if (file.isFile && file.length() > 0L) return@withContext ShareVideoFile(file.absolutePath)
         file.delete()
         val connection = (URL(url).openConnection() as? HttpsURLConnection)
-            ?: error("안전한 영상 다운로드 주소가 아니에요.")
+            ?: error(context.getString(R.string.platform_video_download_insecure))
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 60_000
             connection.connect()
             check(connection.url.protocol.equals("https", ignoreCase = true)) {
-                "안전한 영상 다운로드 주소가 아니에요."
+                context.getString(R.string.platform_video_download_insecure)
             }
-            check(connection.responseCode in 200..299) { "영상을 다운로드하지 못했어요. 다시 시도해 주세요." }
+            check(connection.responseCode in 200..299) { context.getString(R.string.platform_video_download_failed) }
             connection.inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-            check(file.length() > 0L) { "다운로드한 영상이 비어 있어요. 다시 시도해 주세요." }
+            check(file.length() > 0L) { context.getString(R.string.platform_video_download_empty) }
             ShareVideoFile(file.absolutePath)
         } catch (error: Throwable) {
             file.delete()
@@ -188,7 +189,7 @@ private class AndroidShareVideoExporter(
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             if (!requestPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                throw ShareMediaPermissionDeniedException("동영상 저장 권한을 허용해 주세요.")
+                throw ShareMediaPermissionDeniedException(context.getString(R.string.platform_video_save_permission))
             }
         }
         withContext(Dispatchers.IO) {
@@ -202,11 +203,11 @@ private class AndroidShareVideoExporter(
             }
             val resolver = context.contentResolver
             val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-                ?: error("동영상을 저장할 공간을 만들지 못했어요.")
+                ?: error(context.getString(R.string.platform_video_storage_setup_failed_android))
             try {
                 val source = File(video.path)
-                check(source.isFile && source.length() > 0L) { "다운로드한 영상을 찾지 못했어요. 다시 받아주세요." }
-                val output = resolver.openOutputStream(uri) ?: error("동영상 파일을 열지 못했어요.")
+                check(source.isFile && source.length() > 0L) { context.getString(R.string.platform_video_download_missing) }
+                val output = resolver.openOutputStream(uri) ?: error(context.getString(R.string.platform_video_file_open_failed))
                 source.inputStream().use { input -> output.use { target -> input.copyTo(target) } }
                 if (Build.VERSION.SDK_INT >= 29) {
                     resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
@@ -220,7 +221,7 @@ private class AndroidShareVideoExporter(
 
     override suspend fun share(video: ShareVideoFile) {
         val file = File(video.path)
-        check(file.isFile && file.length() > 0L) { "다운로드한 영상을 찾지 못했어요. 다시 받아주세요." }
+        check(file.isFile && file.length() > 0L) { context.getString(R.string.platform_video_download_missing) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.share-images", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "video/mp4"
@@ -228,7 +229,7 @@ private class AndroidShareVideoExporter(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         withContext(Dispatchers.Main) {
-            context.startActivity(Intent.createChooser(intent, "여행 영상 공유"))
+            context.startActivity(Intent.createChooser(intent, context.getString(R.string.platform_video_share_title)))
         }
     }
 }

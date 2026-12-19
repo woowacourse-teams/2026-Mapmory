@@ -1,5 +1,6 @@
 package com.mapmory.shared.presentation.photo
 
+import com.mapmory.shared.R
 import android.Manifest
 import android.content.ContentUris
 import android.content.ContentResolver
@@ -161,7 +162,7 @@ actual fun rememberPhotoLibraryActions(
                 analytics.reportFailure("photo_recommendation", error)
                 Log.e("PhotoRecommendation", "Failed to load recommendation", error)
                 if (generation == recommendationGeneration.value) {
-                    latestMessage("사진 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+                    latestMessage(context.getString(R.string.platform_photo_recommendations_failed))
                 }
             } finally {
                 if (generation == recommendationGeneration.value) {
@@ -199,7 +200,7 @@ actual fun rememberPhotoLibraryActions(
                 analytics.reportFailure("photo_recommendation", error)
                 Log.e("PhotoRecommendation", "Failed to load recommendation", error)
                 if (generation == recommendationGeneration.value) {
-                    latestMessage("사진 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+                    latestMessage(context.getString(R.string.platform_photo_recommendations_failed))
                 }
             } finally {
                 if (generation == recommendationGeneration.value) {
@@ -254,7 +255,7 @@ actual fun rememberPhotoLibraryActions(
             } catch (error: Throwable) {
                 analytics.reportFailure("photo_recommendation", error)
                 if (generation == recommendationGeneration.value) {
-                    latestMessage("사진 추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
+                    latestMessage(context.getString(R.string.platform_photo_recommendations_failed))
                 }
             } finally {
                 if (generation == recommendationGeneration.value) {
@@ -333,7 +334,7 @@ actual fun rememberPhotoLibraryActions(
                     analytics.reportFailure("photo_import", kotlinx.io.IOException())
                 }
                 if (photos.isEmpty()) {
-                    latestMessage("선택한 사진을 읽지 못했어요.")
+                    latestMessage(context.getString(R.string.platform_photo_selection_read_failed))
                 } else {
                     latestPicked(photos)
                 }

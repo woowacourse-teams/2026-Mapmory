@@ -1,0 +1,33 @@
+<resources>
+    <string name="journal_error_refresh">一覧を更新できませんでした。</string>
+    <string name="journal_error_collection_load">旅先別の日記を読み込めませんでした。</string>
+    <string name="journal_error_region_photos_load">この地域の写真を読み込めませんでした。</string>
+    <string name="journal_error_more_entries">日記をさらに読み込めませんでした。</string>
+    <string name="journal_error_delete">旅行日記を削除できませんでした。</string>
+    <string name="journal_error_tags_load">タグを読み込めませんでした。</string>
+    <string name="journal_error_place_search_unavailable">現在、場所検索を利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="journal_error_tag_save">タグを保存できませんでした。</string>
+    <string name="journal_error_save">旅行日記を保存できませんでした。</string>
+    <string name="journal_error_place_area_unavailable">この場所の地域はまだアプリで選べません。地域を検索して手動で選んでください。</string>
+    <string name="journal_error_jeju_scope">済州島全体は日記の地域に指定できません。済州市または西帰浦市を検索してください。</string>
+    <string name="journal_error_start_date_required">開始日を入力してください。</string>
+    <string name="journal_error_start_date_invalid">有効な開始日を入力してください。</string>
+    <string name="journal_error_end_date_invalid">有効な終了日を入力してください。</string>
+    <string name="journal_error_date_order">終了日は開始日より前にできません。</string>
+    <string name="journal_error_fields_invalid">入力した内容を確認してください。</string>
+    <string name="journal_error_photo_required">写真を 1 枚以上追加してください。</string>
+    <string name="journal_error_photo_limit">日記 1 件につき写真を最大 100 枚追加できます。</string>
+    <string name="journal_error_tag_id">選んだタグの情報を確認できませんでした。</string>
+    <string name="journal_error_tag_name_required">タグ名を入力してください。</string>
+    <string name="journal_error_tag_hash"># を付けずにタグ名だけを入力してください。</string>
+    <string name="journal_error_tag_name_length">タグ名は 30 文字以内にしてください。</string>
+    <string name="journal_error_tag_spaces">タグ名の前後および連続する空白を削除してください。</string>
+    <string name="journal_error_tag_account_limit">タグは最大 10 件まで作成できます。</string>
+    <string name="journal_error_tag_duplicate_name">同じ名前のタグがあります。</string>
+    <string name="journal_error_tag_entry_limit">日記 1 件につきタグを最大 5 件選べます。</string>
+    <string name="journal_error_tag_duplicate_id">同じタグを複数回選ぶことはできません。</string>
+    <string name="journal_error_load">旅行日記を読み込めませんでした。</string>
+    <string name="journal_error_destination_required">旅先を選んでください。</string>
+    <string name="journal_card_info">%1$s · 写真 %2$s 枚</string>
+    <string name="journal_card_info_with_note">%1$s · 写真 %2$s 枚 · メモ</string>
+</resources>

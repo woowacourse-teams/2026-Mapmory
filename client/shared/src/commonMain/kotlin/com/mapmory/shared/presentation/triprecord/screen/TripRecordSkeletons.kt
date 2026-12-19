@@ -45,8 +45,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.mapmory.shared.presentation.date.localizedDateDisplay
 import com.mapmory.shared.presentation.triprecord.TripRecordListLayout
 import com.mapmory.shared.preview.PreviewSurface
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SkeletonBox(
@@ -241,14 +244,14 @@ internal fun TripRecordDetailSkeleton(
                         }
                     }
                     item(key = "timeline-list-heading") {
-                        Text("시간순 기록", color = TripRecordPalette.current.headingText,
+                        Text(stringResource(Res.string.detail_chronology), color = TripRecordPalette.current.headingText,
                             fontSize = 16.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 20.dp).padding(top = 3.dp))
                     }
                     if (rows.isNotEmpty()) {
                         item(key = "timeline-year-filter") {
                             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("연도별로 보기", color = TripRecordPalette.current.secondaryText,
+                                Text(stringResource(Res.string.detail_view_by_year), color = TripRecordPalette.current.secondaryText,
                                     fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     SkeletonBox(Modifier.width(66.dp).height(44.dp), CircleShape)
@@ -283,22 +286,22 @@ internal fun TripRecordDetailSkeleton(
                         }
                     } else {
                         item(key = "editorial-heading") {
-                            AlbumHeading(locationName?.takeIf(String::isNotBlank) ?: "여행",
+                            AlbumHeading(locationName?.takeIf(String::isNotBlank) ?: stringResource(Res.string.detail_travel),
                                 Modifier.padding(horizontal = 20.dp).padding(top = 24.dp))
                         }
                     }
                     item(key = "editorial-gallery-heading") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("함께 남긴 사진", color = TripRecordPalette.current.headingText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            if (photoCount != null) Text("${photoCount.coerceAtLeast(0)}장", color = TripRecordPalette.current.secondaryText, fontSize = 11.sp)
+                            Text(stringResource(Res.string.journal_skeleton_photo_caption), color = TripRecordPalette.current.headingText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            if (photoCount != null) Text(stringResource(Res.string.journal_skeleton_photo_count, photoCount.coerceAtLeast(0)), color = TripRecordPalette.current.secondaryText, fontSize = 11.sp)
                         }
                     }
                     if (rows.isNotEmpty()) {
                         item(key = "date") {
                             Box(Modifier.padding(horizontal = 20.dp).padding(top = 2.dp)) {
-                                val date = latestDate.toAlbumDate()
-                                if (date != null) Text(date.toAlbumDisplayDate(), color = TripRecordPalette.current.headingText,
+                                val date = localizedDateDisplay(latestDate, includeWeekday = true)
+                                if (date != null) Text(date, color = TripRecordPalette.current.headingText,
                                     fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 else SkeletonCardText(18.sp, Modifier.width(140.dp), FontWeight.Bold)
                             }

@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity(), com.mapmory.shared.presentation.tripre
                                 lastBackPressedAt = now
                                 Toast.makeText(
                                     this@MainActivity,
-                                    "한 번 더 누르면 앱을 종료합니다.",
+                                    getString(R.string.platform_back_press_to_exit),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }

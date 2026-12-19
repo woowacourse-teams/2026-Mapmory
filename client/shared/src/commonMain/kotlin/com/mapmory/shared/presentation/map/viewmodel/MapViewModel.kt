@@ -16,12 +16,15 @@ import com.mapmory.shared.domain.region.RegionCatalog
 import com.mapmory.shared.domain.repository.MapSummaryRepository
 import com.mapmory.shared.domain.repository.PlaceRepository
 import com.mapmory.shared.domain.usecase.GetTagsUseCase
+import com.mapmory.shared.localization.getString
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.map.data.GeneratedKoreaDistrictMapData
 import com.mapmory.shared.presentation.map.domain.GeoPoint
 import com.mapmory.shared.presentation.map.domain.MapScope
 import com.mapmory.shared.presentation.map.state.KoreaMapUiState
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import mapmoryclient.shared.generated.resources.*
 
 data class MapPlaceSearchState(
     val query: String = "",
@@ -115,13 +118,14 @@ class MapViewModel(
                     }
                 },
                 onFailure = { error ->
+                    val message = error.localizedFailureMessage() ?: getString(Res.string.map_place_search_failed)
                     if (generation == placeSearchGeneration && uiState.placeSearch.query.trim() == normalizedQuery) {
                         uiState = uiState.copy(
                             placeSearch = uiState.placeSearch.copy(
                                 results = emptyList(),
                                 isSearching = false,
                                 hasSearched = true,
-                                errorMessage = error.message ?: "장소를 검색하지 못했습니다.",
+                                errorMessage = message,
                             ),
                         )
                     }
@@ -160,7 +164,7 @@ class MapViewModel(
                     uiState = uiState.copy(
                         placeSearch = uiState.placeSearch.copy(
                             isSelecting = false,
-                            errorMessage = "검색한 장소의 지역 정보를 지도에서 찾지 못했습니다.",
+                            errorMessage = getString(Res.string.map_place_region_missing),
                         ),
                     )
                     return@fold false
@@ -184,11 +188,12 @@ class MapViewModel(
                 }
             },
             onFailure = { error ->
+                val message = error.localizedFailureMessage() ?: getString(Res.string.map_place_failed)
                 if (generation == placeSelectionGeneration) {
                     uiState = uiState.copy(
                         placeSearch = uiState.placeSearch.copy(
                             isSelecting = false,
-                            errorMessage = error.message ?: "장소 정보를 불러오지 못했습니다.",
+                            errorMessage = message,
                         ),
                     )
                 }
@@ -232,7 +237,7 @@ class MapViewModel(
         }
         val roots = mapSummaryRepository.getRootRegions(selectedTagId).getOrElse { error ->
             uiState = uiState.copy(
-                errorMessage = error.message ?: "지도 기록을 불러오지 못했습니다.",
+                errorMessage = error.localizedFailureMessage() ?: getString(Res.string.map_entries_failed),
             )
             return
         }
@@ -241,7 +246,7 @@ class MapViewModel(
             mapSummaryRepository.getChildRegions(root.regionId, selectedTagId).getOrElse { error ->
                 uiState = uiState.copy(
                     rootRegions = roots,
-                    errorMessage = error.message ?: "대한민국 지역 기록을 불러오지 못했습니다.",
+                    errorMessage = error.localizedFailureMessage() ?: getString(Res.string.map_korea_entries_failed),
                 )
                 return
             }
@@ -290,11 +295,12 @@ class MapViewModel(
         val province = uiState.koreaProvinces.firstOrNull { it.code == serverProvinceCode }
         val summaries = uiState.districtsByProvince[provinceCode] ?: province?.let { summary ->
             mapSummaryRepository.getChildRegions(summary.regionId, uiState.selectedTagId).getOrElse { error ->
+                val message = error.localizedFailureMessage() ?: getString(Res.string.map_region_entries_failed)
                 if (!isCurrentProvinceLoad(generation, selectionGeneration)) return
                 uiState = uiState.copy(
                     koreaMap = KoreaMapUiState.Error(
                         provinceCode = provinceCode,
-                        message = error.message ?: "지역별 기록을 불러오지 못했습니다.",
+                        message = message,
                     ),
                 )
                 return
@@ -320,7 +326,7 @@ class MapViewModel(
                 uiState.copy(
                     koreaMap = KoreaMapUiState.Error(
                         provinceCode = provinceCode,
-                        message = error.message ?: "시·군·구 지도를 불러오지 못했습니다.",
+                        message = error.message ?: getString(Res.string.map_districts_failed),
                     ),
                 )
             },

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_apple_ios_only">Sign in with Apple is available on iOS.</string>
+    <string name="platform_auth_google_not_ready">Google sign-in is still being set up.</string>
+    <string name="platform_auth_google_retry">Google sign-in failed. Try again.</string>
+    <string name="platform_auth_kakao_missing_id">Couldn\'t get a Kakao ID token. Check the app\'s OpenID Connect settings.</string>
+    <string name="platform_auth_kakao_not_ready">Kakao sign-in is still being set up.</string>
+    <string name="platform_auth_kakao_retry">Kakao sign-in failed. Try again.</string>
+    <string name="platform_back_press_to_exit">Press back again to exit the app.</string>
+    <string name="platform_notification_app_update_body">A new version is available.</string>
+    <string name="platform_notification_app_update_channel">App updates</string>
+    <string name="platform_notification_app_update_title">Mapmory update</string>
+    <string name="platform_notification_trip_record_body">View your saved trip record.</string>
+    <string name="platform_notification_trip_record_channel">Trip record completion</string>
+    <string name="platform_notification_trip_video_body">Watch your trip video.</string>
+    <string name="platform_notification_trip_video_complete">Your video is ready</string>
+    <string name="platform_photo_upload_complete">Photo upload complete</string>
+    <string name="platform_photo_upload_progress">Uploading %1$s%%</string>
+    <string name="platform_photo_upload_record_in_progress">Uploading your record</string>
+    <string name="platform_photo_upload_record_saved">Your record for %1$s was saved</string>
+    <string name="platform_photo_upload_title">Photo upload</string>
+</resources>

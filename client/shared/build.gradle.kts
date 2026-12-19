@@ -101,3 +101,74 @@ tasks.matching { it.name == "copyAndroidDeviceTestComposeResourcesToAndroidAsset
         as org.gradle.api.file.DirectoryProperty
     outputDirectory.set(layout.buildDirectory.dir("generated/compose/$name"))
 }
+
+val composeCatalogs = fileTree("src/commonMain/composeResources") { include("values*/*.xml") }
+val verifyLocalizedResources by tasks.registering {
+    group = "verification"
+    description = "Checks shared string catalogs for missing, duplicate, empty, or incompatible entries."
+    inputs.files(composeCatalogs)
+
+    doLast {
+        val locales = listOf("values", "values-ko", "values-ja", "values-zh", "values-es", "values-de")
+        val placeholder = Regex("""%([1-9]\d*)\$[sd]""")
+        val parser = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        }.newDocumentBuilder()
+
+        val catalogs = locales.associateWith { locale ->
+            val messages = mutableMapOf<String, Map<String, List<String>>>()
+            for (file in inputs.files.filter { it.parentFile.name == locale }.sorted()) {
+                val root = parser.parse(file).documentElement
+                val elements = root.childNodes
+                for (index in 0 until elements.length) {
+                    val element = elements.item(index) as? org.w3c.dom.Element ?: continue
+                    val name = element.getAttribute("name")
+                    check(name.isNotBlank()) { "$file contains an unnamed ${element.tagName}" }
+                    val key = "${element.tagName}/$name"
+                    check(key !in messages) { "$locale contains duplicate $key ($file)" }
+                    val values = if (element.tagName == "string") {
+                        mapOf("value" to element.textContent)
+                    } else {
+                        val items = element.getElementsByTagName("item")
+                        buildMap {
+                            for (itemIndex in 0 until items.length) {
+                                val item = items.item(itemIndex) as org.w3c.dom.Element
+                                val slot = if (element.tagName == "plurals") item.getAttribute("quantity") else itemIndex.toString()
+                                check(slot !in this) { "$locale $key contains duplicate $slot ($file)" }
+                                put(slot, item.textContent)
+                            }
+                        }
+                    }
+                    check(values.isNotEmpty()) { "$locale $key has no values ($file)" }
+                    messages[key] = values.mapValues { (slot, value) ->
+                        check(value.isNotBlank()) { "$locale $key ($slot) is empty ($file)" }
+                        placeholder.findAll(value).map(MatchResult::value).sorted().toList()
+                    }
+                }
+            }
+            check(messages.isNotEmpty()) { "No translated messages found in $locale" }
+            messages
+        }
+
+        val reference = catalogs.getValue("values")
+        for ((locale, messages) in catalogs) {
+            val missing = reference.keys - messages.keys
+            val extra = messages.keys - reference.keys
+            check(missing.isEmpty() && extra.isEmpty()) { "$locale: missing $missing, extra $extra" }
+            for ((key, translated) in messages) {
+                val original = reference.getValue(key)
+                if (key.startsWith("plurals/")) {
+                    val fallback = original.getValue("other")
+                    check("other" in translated && translated.all { (quantity, args) -> args == (original[quantity] ?: fallback) }) {
+                        "$locale $key has incompatible plural placeholders"
+                    }
+                } else {
+                    check(translated == original) { "$locale $key has incompatible placeholders or array length" }
+                }
+            }
+        }
+        logger.lifecycle("Verified ${reference.size} shared resource entries in ${locales.size} locales.")
+    }
+}
+
+tasks.named("check") { dependsOn(verifyLocalizedResources) }

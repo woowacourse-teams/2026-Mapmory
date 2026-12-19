@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_desktop_external_share">可在 Android 和 iOS 应用中分享到其他应用。</string>
+    <string name="platform_desktop_image_save">可在 Android 和 iOS 应用中保存图片。</string>
+    <string name="platform_desktop_location">可在移动应用中使用当前位置功能。</string>
+    <string name="platform_desktop_photo_picker">可在 Android 和 iOS 应用中选择照片。</string>
+    <string name="platform_desktop_privacy_policy">可在移动应用中查看隐私政策。</string>
+    <string name="platform_desktop_video_download">可在 Android 和 iOS 应用中下载视频。</string>
+    <string name="platform_desktop_video_preview">请在 Android 或 iOS 应用中预览视频。</string>
+    <string name="platform_desktop_video_save">可在 Android 和 iOS 应用中保存视频。</string>
+</resources>

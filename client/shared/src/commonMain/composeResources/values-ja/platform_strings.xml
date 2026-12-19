@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_desktop_external_share">外部アプリへの共有は Android と iOS のアプリで利用できます。</string>
+    <string name="platform_desktop_image_save">画像の保存は Android と iOS のアプリで利用できます。</string>
+    <string name="platform_desktop_location">現在地の取得はモバイルアプリで利用できます。</string>
+    <string name="platform_desktop_photo_picker">写真の選択は Android と iOS のアプリで利用できます。</string>
+    <string name="platform_desktop_privacy_policy">プライバシーポリシーはモバイルアプリで確認できます。</string>
+    <string name="platform_desktop_video_download">動画のダウンロードは Android と iOS のアプリで利用できます。</string>
+    <string name="platform_desktop_video_preview">動画のプレビューは Android または iOS のアプリでご確認ください。</string>
+    <string name="platform_desktop_video_save">動画の保存は Android と iOS のアプリで利用できます。</string>
+</resources>

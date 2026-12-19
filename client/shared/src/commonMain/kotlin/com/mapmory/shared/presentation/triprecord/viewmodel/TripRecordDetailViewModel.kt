@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import com.mapmory.shared.domain.usecase.DeleteTripRecordUseCase
 import com.mapmory.shared.domain.usecase.GetTripRecordUseCase
 import com.mapmory.shared.domain.region.RegionCatalog
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.triprecord.state.TripRecordDetailUiState
 import com.mapmory.shared.presentation.triprecord.state.toTripRecordItemUiState
 
@@ -39,7 +40,7 @@ class TripRecordDetailViewModel(
                 )
             },
             onFailure = { error ->
-                TripRecordDetailUiState.Error(error.message ?: "여행 기록을 불러오지 못했습니다.")
+                TripRecordDetailUiState.Error(error.localizedFailureMessage() ?: "여행 기록을 불러오지 못했습니다.")
             },
         )
     }
@@ -54,7 +55,7 @@ class TripRecordDetailViewModel(
             },
             onFailure = { error ->
                 uiState = TripRecordDetailUiState.Error(
-                    error.message ?: "여행 기록을 삭제하지 못했습니다.",
+                    error.localizedFailureMessage() ?: "여행 기록을 삭제하지 못했습니다.",
                 )
                 false
             },

@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mapmory.shared.app.BackgroundTripRecordCompletion
 import com.mapmory.shared.presentation.components.MapmoryAsyncImage
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** A non-modal receipt: the user stays where they are until explicitly choosing View. */
 @Composable
@@ -47,20 +49,20 @@ internal fun TripRecordSavedCard(
             MapmoryAsyncImage(
                 imageBytes = completion.thumbnailBytes,
                 imageUri = if (completion.thumbnailBytes == null) completion.thumbnailUrl else null,
-                contentDescription = "저장한 여행 사진",
+                contentDescription = stringResource(Res.string.journal_saved_cover),
                 modifier = Modifier.size(48.dp),
                 shape = RoundedCornerShape(12.dp),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = completion.locationName.takeIf { it.isNotBlank() }?.let { "$it 기록이 저장됐어요." }
-                        ?: "기록이 저장됐어요.",
+                    text = completion.locationName.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.journal_saved_named, it) }
+                        ?: stringResource(Res.string.journal_saved),
                     color = colors.headingText,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text("사진 ${completion.photoCount}장", color = colors.bodyText, fontSize = 12.sp)
+                Text(stringResource(Res.string.journal_saved_count, completion.photoCount), color = colors.bodyText, fontSize = 12.sp)
             }
             if (onView != null) {
                 TextButton(
@@ -70,7 +72,7 @@ internal fun TripRecordSavedCard(
                         contentColor = colors.headingText,
                     ),
                 ) {
-                    Text("보기", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.journal_view_saved), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

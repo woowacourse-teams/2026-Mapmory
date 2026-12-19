@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_connection_failed">サーバーに接続できません。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="network_timed_out">サーバーからの応答に時間がかかっています。しばらくしてからもう一度お試しください。</string>
+    <string name="network_request_failed">リクエストを処理できませんでした。しばらくしてからもう一度お試しください。</string>
+</resources>

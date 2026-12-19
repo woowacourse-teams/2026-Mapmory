@@ -6,6 +6,8 @@ import com.mapmory.shared.domain.model.TripStatistics
 import com.mapmory.shared.domain.repository.TripStatisticsRepository
 import com.mapmory.shared.presentation.triprecord.state.TripStatisticsUiState
 import com.mapmory.shared.runSuspend
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.stats_load_error
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -106,7 +108,7 @@ class TripStatisticsViewModelTest {
         viewModel.refresh(dataRevision = 1)
 
         assertEquals(
-            TripStatisticsUiState.Error("여행 통계를 불러오지 못했습니다."),
+            TripStatisticsUiState.Error(Res.string.stats_load_error),
             viewModel.uiState,
         )
     }
@@ -122,7 +124,7 @@ class TripStatisticsViewModelTest {
         viewModel.refresh()
 
         assertEquals(
-            TripStatisticsUiState.Error("여행 통계를 불러오지 못했습니다."),
+            TripStatisticsUiState.Error(Res.string.stats_load_error),
             viewModel.uiState,
         )
     }

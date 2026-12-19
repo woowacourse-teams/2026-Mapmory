@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_withdrawal_unconfirmed">탈퇴 결과를 확인하지 못했어요</string>
+    <string name="app_withdrawal_unconfirmed_message">로그인 정보가 만료되어 탈퇴 여부를 확인할 수 없어요. 그룹 탭에서 다시 로그인해 계정을 확인하고, 필요한 경우 탈퇴를 다시 진행해 주세요.</string>
+    <string name="app_finish_withdrawal">회원 탈퇴를 마무리해 주세요</string>
+    <string name="app_finish_signout">로그아웃을 마무리해 주세요</string>
+    <string name="app_withdrawal_interrupted">탈퇴가 중단됐어요. 다시 시도하거나 닫을 수 있어요. 닫으면 기기의 로그인 정보를 정리해요. 탈퇴 결과는 다시 로그인해 확인해 주세요.</string>
+    <string name="app_signout_interrupted">로그인 정보와 계정 화면을 정리하고 있어요. 다시 시도해 주세요.</string>
+    <string name="app_retry_withdrawal">회원 탈퇴 다시 시도</string>
+    <string name="app_retry_signout">로그아웃 다시 시도</string>
+    <string name="app_withdrawal_busy">회원 탈퇴를 처리하고 있어요</string>
+    <string name="app_signout_busy">로그아웃하고 있어요</string>
+    <string name="app_checking_account">계정을 확인하고 있어요</string>
+    <string name="flow_update_entry">수정하기</string>
+    <string name="journal_saved_cover">저장한 여행 사진</string>
+    <string name="journal_saved_named">%1$s 기록이 저장됐어요.</string>
+    <string name="journal_saved">기록이 저장됐어요.</string>
+    <string name="journal_saved_count">사진 %1$s장</string>
+    <string name="journal_view_saved">보기</string>
+    <string name="journal_skeleton_photo_caption">함께 남긴 사진</string>
+    <string name="journal_skeleton_photo_count">%1$s장</string>
+</resources>

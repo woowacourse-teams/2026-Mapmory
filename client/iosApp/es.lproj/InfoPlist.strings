@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Mapmory usa la cámara para que puedas hacer fotos y añadirlas a tus registros de viaje.";
+"NSLocationWhenInUseUsageDescription" = "Mapmory usa tu ubicación para centrar el mapa o elegir automáticamente una zona en la que buscar fotos.";
+"NSPhotoLibraryAddUsageDescription" = "Mapmory necesita permiso para guardar fotos de viaje y tarjetas para compartir en tu fototeca.";
+"NSPhotoLibraryUsageDescription" = "Mapmory accede a tu fototeca para buscar fotos hechas durante tus viajes y añadirlas a tus registros.";

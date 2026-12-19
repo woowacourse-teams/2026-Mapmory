@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mapmory.shared.presentation.triprecord.screen.TripMapPalette
 import com.mapmory.shared.presentation.triprecord.screen.TripRecordPalette
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MapmorySplashScreen(
@@ -75,7 +77,7 @@ internal fun MapmorySplashScreen(
             )
             Spacer(Modifier.size(10.dp))
             Text(
-                text = "여행의 순간을, 지도 위에",
+                text = stringResource(Res.string.splash_tagline),
                 color = recordPalette.bodyText,
                 fontSize = 14.sp,
                 lineHeight = 22.sp,
@@ -102,13 +104,14 @@ private fun SplashMark(
     borderColor: Color,
     iconColor: Color,
 ) {
+    val logoDescription = stringResource(Res.string.splash_logo)
     Box(
         modifier = Modifier
             .size(96.dp)
             .clip(CircleShape)
             .background(backgroundColor)
             .border(1.dp, borderColor, CircleShape)
-            .semantics { contentDescription = "Mapmory 로고" },
+            .semantics { contentDescription = logoDescription },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(56.dp)) {

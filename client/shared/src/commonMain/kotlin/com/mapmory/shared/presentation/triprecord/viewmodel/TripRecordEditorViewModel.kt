@@ -27,6 +27,7 @@ import com.mapmory.shared.domain.usecase.CreateTagUseCase
 import com.mapmory.shared.domain.usecase.GetTripRecordUseCase
 import com.mapmory.shared.domain.usecase.GetTagsUseCase
 import com.mapmory.shared.domain.usecase.UpdateTripRecordUseCase
+import com.mapmory.shared.presentation.localizedFailureMessage
 import com.mapmory.shared.presentation.photo.SelectedPhoto
 import com.mapmory.shared.presentation.triprecord.isJejuProvince
 import com.mapmory.shared.presentation.triprecord.isSelectableTripRecordDestination
@@ -139,7 +140,7 @@ class TripRecordEditorViewModel(
             },
             onFailure = { error ->
                 uiState = uiState.copy(
-                    generalErrorMessage = error.message ?: "여행 기록을 불러오지 못했습니다.",
+                    generalErrorMessage = error.localizedFailureMessage() ?: "여행 기록을 불러오지 못했습니다.",
                 )
                 false
             },
@@ -201,7 +202,7 @@ class TripRecordEditorViewModel(
             onFailure = { error ->
                 uiState = uiState.copy(
                     isTagsLoading = false,
-                    tagErrorMessage = error.message ?: "태그를 불러오지 못했습니다.",
+                    tagErrorMessage = error.localizedFailureMessage() ?: "태그를 불러오지 못했습니다.",
                 )
             },
         )
@@ -381,16 +382,17 @@ class TripRecordEditorViewModel(
                 }
             },
             onFailure = { error ->
+                val message = when {
+                    error is MapmoryApiException && error.code == "PLACE_PROVIDER_UNAVAILABLE" ->
+                        "장소 검색을 지금 사용할 수 없어요. 잠시 후 다시 시도해 주세요."
+                    else -> error.localizedFailureMessage() ?: "장소를 검색하지 못했습니다."
+                }
                 if (generation == placeSearchGeneration) {
                     uiState = uiState.copy(
                         placeSearchResults = emptyList(),
                         isSearchingPlaces = false,
                         hasSearchedPlaces = true,
-                        placeSearchErrorMessage = when {
-                            error is MapmoryApiException && error.code == "PLACE_PROVIDER_UNAVAILABLE" ->
-                                "장소 검색을 지금 사용할 수 없어요. 잠시 후 다시 시도해 주세요."
-                            else -> error.message ?: "장소를 검색하지 못했습니다."
-                        },
+                        placeSearchErrorMessage = message,
                     )
                 }
             },
@@ -454,10 +456,11 @@ class TripRecordEditorViewModel(
                 location
             },
             onFailure = { error ->
+                val message = error.localizedFailureMessage() ?: "장소 정보를 불러오지 못했습니다."
                 if (generation == placeSelectionGeneration) {
                     uiState = uiState.copy(
                         isSelectingPlace = false,
-                        placeSelectionErrorMessage = error.message ?: "장소 정보를 불러오지 못했습니다.",
+                        placeSelectionErrorMessage = message,
                     )
                 }
                 null
@@ -691,16 +694,17 @@ class TripRecordEditorViewModel(
             },
             onFailure = { error ->
                 val fieldErrors = error.toEditorFieldErrors()
+                val message = if (fieldErrors.isEmpty()) {
+                    error.localizedFailureMessage() ?: "여행 기록을 저장하지 못했습니다."
+                } else {
+                    null
+                }
                 uiState = uiState.copy(
                     isSaving = false,
                     isDirty = true,
                     dirtyFields = uiState.dirtyFields + fieldErrors.keys,
                     fieldErrors = fieldErrors,
-                    generalErrorMessage = if (fieldErrors.isNotEmpty()) {
-                        null
-                    } else {
-                        error.message ?: "여행 기록을 저장하지 못했습니다."
-                    },
+                    generalErrorMessage = message,
                 )
                 false
             },
@@ -773,9 +777,9 @@ class TripRecordEditorViewModel(
         return false
     }
 
-    private fun failTagSave(error: Throwable): Boolean {
+    private suspend fun failTagSave(error: Throwable): Boolean {
         val message = error.toEditorFieldErrors()[TripRecordEditorErrorTarget.TAGS]
-            ?: error.message
+            ?: error.localizedFailureMessage()
             ?: "태그를 저장하지 못했습니다."
         uiState = uiState.copy(
             isSaving = false,

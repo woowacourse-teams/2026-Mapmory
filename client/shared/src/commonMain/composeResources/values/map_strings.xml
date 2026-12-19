@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">Choose a place manually</string>
+    <string name="map_back_from">Go back from the map of %1$s</string>
+    <string name="map_hide_labels">Hide region names</string>
+    <string name="map_show_labels">Show region names</string>
+    <string name="map_search_label">Search places</string>
+    <string name="map_clear_search">Clear search</string>
+    <string name="map_checking_region">Checking region details…</string>
+    <string name="map_searching">Searching for places…</string>
+    <string name="map_no_matches">No places found.</string>
+    <string name="map_locating">Finding your location</string>
+    <string name="map_show_current_location">Show current location</string>
+    <string name="map_scope_korea">⌖ South Korea</string>
+    <string name="map_scope_world">◎ World</string>
+    <string name="map_my_world">My world map</string>
+    <string name="map_my_region">My map of %1$s</string>
+    <string name="map_south_korea">South Korea</string>
+    <string name="map_completion">%1$s% filled</string>
+    <string name="map_district_loading">Loading the district map for %1$s…</string>
+    <string name="map_artwork_failed">Couldn’t load the map.</string>
+    <string name="map_artwork_loading">Loading the map…</string>
+    <string name="map_place_search_failed">Couldn’t search for places.</string>
+    <string name="map_place_region_missing">Couldn’t find the area for this place on the map.</string>
+    <string name="map_place_failed">Couldn’t load place details.</string>
+    <string name="map_entries_failed">Couldn’t load map entries.</string>
+    <string name="map_korea_entries_failed">Couldn’t load entries for South Korea.</string>
+    <string name="map_region_entries_failed">Couldn’t load entries for the area.</string>
+    <string name="map_districts_failed">Couldn’t load the district map.</string>
+</resources>

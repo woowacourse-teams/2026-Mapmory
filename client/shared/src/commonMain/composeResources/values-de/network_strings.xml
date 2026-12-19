@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_connection_failed">Die Verbindung zum Server konnte nicht hergestellt werden. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="network_timed_out">Der Server braucht zu lange für eine Antwort. Bitte versuche es in Kürze erneut.</string>
+    <string name="network_request_failed">Die Anfrage konnte nicht verarbeitet werden. Bitte versuche es in Kürze erneut.</string>
+</resources>

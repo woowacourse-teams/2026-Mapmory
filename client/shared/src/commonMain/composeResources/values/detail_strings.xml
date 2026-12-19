@@ -1,0 +1,29 @@
+<resources>
+    <string name="detail_back_to_list">Back to list</string>
+    <string name="detail_delete_title">Delete travel entry</string>
+    <string name="detail_delete_description">Deleted entries can’t be restored.</string>
+    <string name="detail_share_preview">Preview shared travel entry</string>
+    <string name="detail_expand_cover">Enlarge the cover photo for %1$s</string>
+    <string name="detail_daily_note">Notes from that day</string>
+    <string name="detail_record_photo_count">Photos: %1$s</string>
+    <string name="detail_notes">Entry notes</string>
+    <string name="detail_chronology">Timeline</string>
+    <string name="detail_view_by_year">View by year</string>
+    <string name="detail_year">%1$s</string>
+    <string name="detail_group_photo_count">Photos: %1$s</string>
+    <string name="detail_expand_group_photo">Enlarge travel photo from %1$s</string>
+    <string name="detail_expand_photo">Enlarge travel photo from %1$s</string>
+    <string name="detail_album_title">%1$s album</string>
+    <string name="detail_travel">Travel</string>
+    <string name="detail_album_description">Travel photos organized by date.</string>
+    <string name="detail_album_empty">No photos have been added to this entry.</string>
+    <string name="detail_back_to_album">Back to album</string>
+    <string name="detail_enlarged_photo">%1$s enlarged photo %2$s</string>
+    <string name="detail_more">More options</string>
+    <string name="detail_edit">Edit entry</string>
+    <string name="detail_delete">Delete entry</string>
+    <string name="detail_location_date_photo_count">%1$s · %2$s · Photos: %3$s</string>
+    <string name="detail_all_years">All</string>
+    <string name="detail_date_unknown">Unknown date</string>
+    <string name="editor_suggestion_limit">You can select up to %1$s photos on this screen.</string>
+</resources>

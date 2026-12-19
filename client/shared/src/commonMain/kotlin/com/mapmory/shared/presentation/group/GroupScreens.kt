@@ -1,7 +1,9 @@
 package com.mapmory.shared.presentation.group
 
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -89,19 +91,19 @@ internal fun GroupListScreen(
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Column(Modifier.padding(top = 18.dp, bottom = 24.dp)) {
             Text("MY GROUPS", color = TripRecordPalette.current.primary, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
-            Text("내 그룹", color = TripRecordPalette.current.headingText, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+            Text(stringResource(Res.string.group_my_groups), color = TripRecordPalette.current.headingText, fontSize = 25.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 4.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GroupButton("+ 새 그룹", onCreate, Modifier.weight(1f))
-            GroupButton("코드로 참여", onJoin, Modifier.weight(1f), outlined = true)
+            GroupButton(stringResource(Res.string.group_new_group), onCreate, Modifier.weight(1f))
+            GroupButton(stringResource(Res.string.group_join_by_code), onJoin, Modifier.weight(1f), outlined = true)
         }
         when (state) {
             GroupListUiState.Loading -> GroupListSkeleton()
             is GroupListUiState.Error -> GroupEmpty(
-                "그룹을 불러오지 못했어요", state.message, "다시 시도", onRetry)
+                stringResource(Res.string.group_groups_load_error), state.message, stringResource(Res.string.group_retry), onRetry)
             is GroupListUiState.Content -> if (state.groups.isEmpty()) {
-                GroupEmpty("아직 참여한 그룹이 없어요", "새 그룹을 만들고 지인을 초대해 보세요!\n함께한 여행의 사진을 한곳에 모을 수 있어요.")
+                GroupEmpty(stringResource(Res.string.group_empty_groups), stringResource(Res.string.group_empty_groups_help))
             } else {
                 LazyColumn(state = scrollState, contentPadding = PaddingValues(vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,10 +111,10 @@ internal fun GroupListScreen(
                         GroupCard(onClick = { onGroup(group.id) }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 GroupImage(group.coverUri?.let { GroupPhoto("cover", 0, "", "", it) } ?: group.albums.firstOrNull()?.photos?.firstOrNull(),
-                                    Modifier.size(88.dp), "${group.name} 대표 사진", onPhotoLoadFailed, cacheScope)
+                                    Modifier.size(88.dp), stringResource(Res.string.group_cover_photo, group.name), onPhotoLoadFailed, cacheScope)
                                 Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(group.name, fontWeight = FontWeight.Bold, maxLines = 2)
-                                    GroupMuted("멤버 ${group.memberCount}명 · 앨범 ${group.albumCount}개")
+                                    GroupMuted(stringResource(Res.string.group_member_album_counts, group.memberCount, group.albumCount))
                                 }
                                 Text("›", Modifier.padding(end = 16.dp), color = TripRecordPalette.current.muted)
                             }
@@ -145,18 +147,18 @@ internal fun GroupHomeScreen(
         GroupHeader(group.name, onBack, headerActions)
         LazyColumn(state = scrollState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            item { GroupMuted("멤버 ${group.memberCount}명") }
+            item { GroupMuted(stringResource(Res.string.group_member_count, group.memberCount)) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GroupButton("멤버 초대", onInvite, Modifier.weight(1f), outlined = true)
-                    GroupButton("앨범 추가", onAdd, Modifier.weight(1f))
+                    GroupButton(stringResource(Res.string.group_invite_members), onInvite, Modifier.weight(1f), outlined = true)
+                    GroupButton(stringResource(Res.string.group_add_album), onAdd, Modifier.weight(1f))
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("함께 남긴 앨범", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    if (albumsAvailable) GroupMuted("앨범 ${group.albumCount}개")
+                    Text(stringResource(Res.string.group_shared_albums), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (albumsAvailable) GroupMuted(stringResource(Res.string.group_album_count, group.albumCount))
                 }
             }
             if (albumsLoading) item {
@@ -165,19 +167,19 @@ internal fun GroupHomeScreen(
             if (albumsAvailable && group.albums.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptySymbol()
-                    Text("아직 함께 남긴 사진이 없어요", fontWeight = FontWeight.Bold,
+                    Text(stringResource(Res.string.group_empty_shared_photos), fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 24.dp, bottom = 12.dp))
-                    GroupMuted("첫 앨범을 만들거나 내 여행 기록을 공유해 보세요.")
+                    GroupMuted(stringResource(Res.string.group_empty_albums_help))
                 }
             }
             items(group.albums, key = { it.id }) { album ->
                 GroupCard(onClick = { onAlbum(album.id) }) {
                     Column {
-                        GroupImage(album.photos.firstOrNull(), Modifier.fillMaxWidth().height(172.dp), "${album.name} 대표 사진", onPhotoLoadFailed, cacheScope)
+                        GroupImage(album.photos.firstOrNull(), Modifier.fillMaxWidth().height(172.dp), stringResource(Res.string.group_cover_photo, album.name), onPhotoLoadFailed, cacheScope)
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(album.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            GroupMuted("${album.date} · 사진 ${album.photoCount}장")
-                            GroupMuted("함께 올린 사람 · ${album.contributors.joinToString(", ")}")
+                            GroupMuted(stringResource(Res.string.group_album_date_and_photo_count, album.date, album.photoCount))
+                            GroupMuted(stringResource(Res.string.group_contributors, album.contributors.joinToString(", ")))
                         }
                     }
                 }
@@ -225,7 +227,7 @@ internal fun GroupAlbumScreen(
                         height = heroHeight,
                         photo = {
                             MapmoryAsyncImage(imageBytes = null, imageUri = cover.gridImageUri,
-                                contentDescription = "${album.name} 대표 사진", modifier = Modifier.fillMaxSize(),
+                                contentDescription = stringResource(Res.string.group_cover_photo, album.name), modifier = Modifier.fillMaxSize(),
                                 shape = RectangleShape, cacheKey = groupPhotoCacheKey(cover.gridImageUri, cacheScope), cacheOnDisk = false,
                                 onLoadFailed = { cover.gridImageUri?.let(onPhotoLoadFailed) })
                         },
@@ -238,12 +240,12 @@ internal fun GroupAlbumScreen(
                     Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("함께 남긴 사진", color = TripRecordPalette.current.headingText,
+                            Text(stringResource(Res.string.group_shared_photos), color = TripRecordPalette.current.headingText,
                                 fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("${album.photoCount}장", color = TripRecordPalette.current.secondaryText, fontSize = 11.sp)
+                            Text(stringResource(Res.string.group_photo_count_short, album.photoCount), color = TripRecordPalette.current.secondaryText, fontSize = 11.sp)
                         }
                         if (album.contributors.isNotEmpty()) Text(
-                            "함께 올린 사람 · ${album.contributors.joinToString(", ")}",
+                            stringResource(Res.string.group_contributors, album.contributors.joinToString(", ")),
                             color = TripRecordPalette.current.secondaryText, fontSize = 12.sp,
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
@@ -253,15 +255,15 @@ internal fun GroupAlbumScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("아직 사진이 없어요", fontWeight = FontWeight.Bold)
-                        GroupMuted("이 앨범에 첫 사진을 남겨 보세요.")
+                        Text(stringResource(Res.string.group_empty_photos), fontWeight = FontWeight.Bold)
+                        GroupMuted(stringResource(Res.string.group_empty_photos_help))
                     }
                 }
                 itemsIndexed(rows, key = { _, row -> "photos:${row.first().id}" }) { _, row ->
                     JournalAlbumPhotoRow(row, columns, { photoSize }, Modifier.animateItem().padding(horizontal = 20.dp)) { photo, cell ->
                         Box(cell.clickable { onPhoto(album.photos.indexOf(photo)) }) {
                             MapmoryAsyncImage(imageBytes = null, imageUri = photo.gridImageUri,
-                                contentDescription = "${photo.uploaderName}님이 올린 사진",
+                                contentDescription = stringResource(Res.string.group_photo_uploaded_by, photo.uploaderName),
                                 sharedImageKey = photo.id,
                                 modifier = Modifier.fillMaxSize(), shape = RectangleShape,
                                 sharedCornerRadius = 0.dp, cacheKey = groupPhotoCacheKey(photo.gridImageUri, cacheScope), cacheOnDisk = false,
@@ -275,7 +277,7 @@ internal fun GroupAlbumScreen(
             PhotoListScrollBar(listState = scrollState, contentKey = album.id to columns,
                 testTag = "group-album-scrollbar",
                 modifier = Modifier.align(Alignment.CenterEnd).padding(top = 8.dp, bottom = 8.dp))
-            TripIconButton("+", "이 앨범에 사진 추가", onAddPhotos,
+            TripIconButton("+", stringResource(Res.string.group_add_photos_to_this_album), onAddPhotos,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 33.dp),
                 containerColor = TripRecordPalette.current.primary,
                 contentColor = TripRecordPalette.current.onPrimary)
@@ -323,13 +325,13 @@ internal fun GroupPhotoScreen(
     }
     MapmoryPhotoViewer(title = "${pager.currentPage + 1} / ${album.photos.size}", onClose = onBack,
         canDragDown = { zoom <= 1f && !multiTouch && !pager.isScrollInProgress },
-        closeContentDescription = "사진 닫기", bottomContent = {
+        closeContentDescription = stringResource(Res.string.group_close_photo), bottomContent = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
                 val photo = album.photos[pager.currentPage]
-                Text("${photo.uploaderName}님이 올린 사진", color = Color.White,
+                Text(stringResource(Res.string.group_photo_uploaded_by, photo.uploaderName), color = Color.White,
                     modifier = Modifier.padding(bottom = 4.dp))
                 if (photo.uploaderId == currentMemberId) {
-                    TextButton(onClick = { onDelete(photo) }) { Text("사진 삭제", color = Color.White) }
+                    TextButton(onClick = { onDelete(photo) }) { Text(stringResource(Res.string.group_delete_photo), color = Color.White) }
                 }
             }
         }) {
@@ -344,7 +346,7 @@ internal fun GroupPhotoScreen(
             }
         }) { page ->
             MapmoryAsyncImage(imageBytes = null, imageUri = album.photos[page].imageUri,
-                contentDescription = "${album.photos[page].uploaderName}님이 올린 사진", shape = RoundedCornerShape(0.dp),
+                contentDescription = stringResource(Res.string.group_photo_uploaded_by, album.photos[page].uploaderName), shape = RoundedCornerShape(0.dp),
                 sharedImageKey = album.photos[page].id.takeIf { page == pager.currentPage },
                 imageIdentity = album.photos[page].id, sharedCornerRadius = 0.dp,
                 cacheKey = groupPhotoCacheKey(album.photos[page].imageUri, cacheScope), cacheOnDisk = false,
@@ -453,7 +455,7 @@ private fun GroupEmpty(title: String, message: String, action: String? = null, o
 @Preview
 @Composable
 private fun GroupListPreview() = TripRecordBackground {
-    GroupListScreen(GroupListUiState.Content(listOf(previewGroup)), {}, {}, {}, {})
+    GroupListScreen(GroupListUiState.Content(listOf(localizedPreviewGroup(previewGroup))), {}, {}, {}, {})
 }
 
 @Preview
@@ -464,17 +466,17 @@ private fun GroupEmptyPreview() = TripRecordBackground {
 
 @Preview
 @Composable
-private fun GroupHomePreview() = TripRecordBackground { GroupHomeScreen(previewGroup, {}, {}, {}, {}) }
+private fun GroupHomePreview() = TripRecordBackground { GroupHomeScreen(localizedPreviewGroup(previewGroup), {}, {}, {}, {}) }
 
 @Preview
 @Composable
 private fun GroupEmptyHomePreview() = TripRecordBackground {
-    GroupHomeScreen(previewGroup.copy(albums = emptyList()), {}, {}, {}, {})
+    GroupHomeScreen(localizedPreviewGroup(previewGroup).copy(albums = emptyList()), {}, {}, {}, {})
 }
 
 @Preview
 @Composable
-private fun GroupAlbumPreview() = TripRecordBackground { GroupAlbumScreen(previewGroup.albums.first(), {}, {}, {}) }
+private fun GroupAlbumPreview() = TripRecordBackground { GroupAlbumScreen(localizedPreviewGroup(previewGroup).albums.first(), {}, {}, {}) }
 
 /** One semantic scroll event after settling, never per frame or during state restoration. */
 @Composable

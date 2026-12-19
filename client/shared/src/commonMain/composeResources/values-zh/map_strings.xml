@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">手动选择地点</string>
+    <string name="map_back_from">从 %1$s 地图返回</string>
+    <string name="map_hide_labels">隐藏地区名称</string>
+    <string name="map_show_labels">显示地区名称</string>
+    <string name="map_search_label">搜索地点</string>
+    <string name="map_clear_search">清空搜索词</string>
+    <string name="map_checking_region">正在查看地区信息。</string>
+    <string name="map_searching">正在查找地点。</string>
+    <string name="map_no_matches">未找到地点。</string>
+    <string name="map_locating">正在获取当前位置</string>
+    <string name="map_show_current_location">显示当前位置</string>
+    <string name="map_scope_korea">⌖ 韩国</string>
+    <string name="map_scope_world">◎ 全球</string>
+    <string name="map_my_world">我的世界地图</string>
+    <string name="map_my_region">我的%1$s地图</string>
+    <string name="map_south_korea">韩国</string>
+    <string name="map_completion">已点亮 %1$s%</string>
+    <string name="map_district_loading">正在加载 %1$s 的市、郡、区地图…</string>
+    <string name="map_artwork_failed">无法加载地图。</string>
+    <string name="map_artwork_loading">正在加载地图…</string>
+    <string name="map_place_search_failed">无法搜索地点。</string>
+    <string name="map_place_region_missing">未能在地图上找到该地点所属地区。</string>
+    <string name="map_place_failed">无法加载地点详情。</string>
+    <string name="map_entries_failed">无法加载地图游记。</string>
+    <string name="map_korea_entries_failed">无法加载韩国地区的游记。</string>
+    <string name="map_region_entries_failed">无法加载此地区的游记。</string>
+    <string name="map_districts_failed">无法加载市、郡、区地图。</string>
+</resources>

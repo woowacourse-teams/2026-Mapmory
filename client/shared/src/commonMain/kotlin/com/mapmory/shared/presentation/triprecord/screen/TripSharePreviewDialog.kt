@@ -89,11 +89,9 @@ import com.mapmory.shared.analytics.MapmoryAnalyticsEvent
 import com.mapmory.shared.analytics.emit
 import com.mapmory.shared.analytics.trackAction
 import kotlinx.coroutines.launch
-import mapmoryclient.shared.generated.resources.Res
-import mapmoryclient.shared.generated.resources.share_outlined_24px
-import mapmoryclient.shared.generated.resources.download_outlined_24px
-import mapmoryclient.shared.generated.resources.close_outlined_24px
+import mapmoryclient.shared.generated.resources.*
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val EditorialInk = Color(0xFF192720)
 private val EditorialGreen = Color(0xFF4D9272)
@@ -141,12 +139,12 @@ internal fun TripRecordSharePreviewDialog(
         mutableStateOf(photos.firstOrNull()?.id)
     }
     val selectedPhoto = photos.firstOrNull { it.id == selectedPhotoId } ?: photos.firstOrNull()
-    val pageTitles = listOf("여행 매거진", "여행 엽서", "여행 티켓", "사진 에디토리얼", "사진 위 여행 정보")
+    val pageTitles = listOf(stringResource(Res.string.stats_share_magazine), stringResource(Res.string.stats_share_postcard), stringResource(Res.string.stats_share_ticket), stringResource(Res.string.stats_share_editorial), stringResource(Res.string.stats_share_overlay))
     SharePreviewDialog(
         source = ShareMediaSource.RECORD,
-        title = "여행 기록 공유",
+        title = stringResource(Res.string.stats_share_trip_record),
         pageTitles = pageTitles,
-        supportingText = "대표 사진과 공유 디자인을 골라보세요",
+        supportingText = stringResource(Res.string.stats_share_record_help),
         actionAnalyticsEvent = MapmoryAnalyticsEvent.RECORD_SHARE_ACTION,
         photoSelector = {
             RecordSharePhotoSelector(
@@ -190,8 +188,8 @@ internal fun TripArchiveSharePreviewDialog(
 ) {
     SharePreviewDialog(
         source = ShareMediaSource.STATISTICS,
-        title = "나의 여행 공유",
-        pageTitles = listOf("나의 여행 통계"),
+        title = stringResource(Res.string.stats_share_archive),
+        pageTitles = listOf(stringResource(Res.string.stats_share_statistics)),
         pageTitleAbovePreview = true,
         onDismiss = onDismiss,
     ) { _, modifier ->
@@ -206,8 +204,8 @@ internal fun TripAchievementSharePreviewDialog(
 ) {
     SharePreviewDialog(
         source = ShareMediaSource.ACHIEVEMENT,
-        title = "여행 업적 공유",
-        pageTitles = listOf(achievement.title),
+        title = stringResource(Res.string.stats_share_achievement),
+        pageTitles = listOf(stringResource(achievement.title)),
         onDismiss = onDismiss,
     ) { _, modifier ->
         TripAchievementPoster(achievement, modifier)
@@ -240,7 +238,7 @@ private fun SharePreviewDialog(
     source: ShareMediaSource,
     title: String,
     pageTitles: List<String>,
-    supportingText: String = "내 여행에 어울리는 디자인을 골라보세요",
+    supportingText: String = stringResource(Res.string.stats_share_design_hint),
     pageTitleAbovePreview: Boolean = false,
     photoSelector: (@Composable () -> Unit)? = null,
     actionAnalyticsEvent: String? = null,
@@ -263,6 +261,9 @@ private fun SharePreviewDialog(
     var feedback by remember { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val hasFailedPhotos = captures[pagerState.currentPage]?.hasFailedPhotos == true
+    val loadingMessage = stringResource(Res.string.stats_share_loading)
+    val savedMessage = stringResource(Res.string.stats_share_saved)
+    val exportErrorMessage = stringResource(Res.string.stats_share_export_error)
     LaunchedEffect(feedback, hasFailedPhotos) {
         val notice = feedback ?: return@LaunchedEffect
         if (hasFailedPhotos) return@LaunchedEffect
@@ -279,7 +280,7 @@ private fun SharePreviewDialog(
         }
         if (capture == null || !capture.canExport) {
             telemetry.action(ShareMediaAction.EXPORT_BLOCKED_LOADING)
-            feedback = "사진을 불러오는 중이에요. 잠시 후 다시 눌러주세요."
+            feedback = loadingMessage
             return
         }
         val layer = capture.layer ?: return
@@ -308,11 +309,11 @@ private fun SharePreviewDialog(
                         block = exportImage,
                     )
                 }
-                feedback = if (save) "사진 앱에 저장했어요." else null
+                feedback = if (save) savedMessage else null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                feedback = error.message ?: "이미지를 내보내지 못했어요. 다시 시도해 주세요."
+                feedback = error.message ?: exportErrorMessage
             } finally {
                 exporting = false
             }
@@ -351,7 +352,7 @@ private fun SharePreviewDialog(
                         Modifier.size(36.dp).background(colors.surfaceElevated, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(painterResource(Res.drawable.close_outlined_24px), "공유 화면 닫기",
+                        Icon(painterResource(Res.drawable.close_outlined_24px), stringResource(Res.string.stats_share_close),
                             tint = colors.text, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -412,7 +413,7 @@ private fun SharePreviewDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        "사진을 불러오지 못했어요.",
+                        stringResource(Res.string.stats_share_photo_load_error),
                         color = colors.text,
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f),
@@ -421,7 +422,7 @@ private fun SharePreviewDialog(
                         onClick = { telemetry.action(ShareMediaAction.PHOTO_RETRY_CLICKED); feedback = null; currentCapture.retryPhotos() },
                         enabled = !exporting && !pagerState.isScrollInProgress,
                     ) {
-                        Text("다시 시도", color = colors.primary)
+                        Text(stringResource(Res.string.stats_retry), color = colors.primary)
                     }
                 }
             }
@@ -441,7 +442,7 @@ private fun SharePreviewDialog(
                 ) {
                     Icon(painterResource(Res.drawable.download_outlined_24px), null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (exporting) "처리 중…" else "이미지 저장", fontWeight = FontWeight.SemiBold)
+                    Text(if (exporting) stringResource(Res.string.stats_share_exporting) else stringResource(Res.string.stats_share_save_image), fontWeight = FontWeight.SemiBold)
                 }
                 Button(
                     onClick = { export(save = false) },
@@ -455,7 +456,7 @@ private fun SharePreviewDialog(
                 ) {
                     Icon(painterResource(Res.drawable.share_outlined_24px), null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("공유하기", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.stats_share), fontWeight = FontWeight.SemiBold)
                 }
             }
             SnackbarHost(snackbar)
@@ -478,7 +479,7 @@ private fun RecordSharePhotoSelector(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("대표 사진", color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.stats_share_cover_photo), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text("${selectedIndex + 1} / ${photos.size}", color = colors.secondaryText, fontSize = 11.sp)
         }
         LazyRow(
@@ -489,6 +490,7 @@ private fun RecordSharePhotoSelector(
             itemsIndexed(photos, key = { _, photo -> photo.id }) { index, photo ->
                 val selected = photo.id == selectedPhotoId
                 val shape = RoundedCornerShape(11.dp)
+                val description = stringResource(Res.string.stats_share_pick_cover_photo, index + 1)
                 Box(
                     Modifier.size(52.dp).clip(shape)
                         .selectable(
@@ -501,7 +503,7 @@ private fun RecordSharePhotoSelector(
                             color = if (selected) colors.primary else colors.border,
                             shape = shape,
                         )
-                        .semantics { contentDescription = "대표 사진 ${index + 1} 선택" },
+                        .semantics { contentDescription = description },
                 ) {
                     MapmoryAsyncImage(
                         imageBytes = photo.previewBytes?.bytesForDecoding() ?: photo.originalBytes?.bytesForDecoding(),
@@ -509,7 +511,7 @@ private fun RecordSharePhotoSelector(
                         fallbackBytes = photo.originalBytes?.bytesForDecoding(),
                         fallbackUri = photo.fullResolutionUri ?: photo.localOriginalUri,
                         cacheKey = "share-photo-picker:${photo.id}",
-                        contentDescription = "${index + 1}번째 여행 사진",
+                        contentDescription = stringResource(Res.string.stats_share_photo_index, index + 1),
                         modifier = Modifier.fillMaxSize().padding(3.dp),
                         shape = RoundedCornerShape(8.dp),
                     )
@@ -532,6 +534,7 @@ private fun SharePageIndicators(
     ) {
         pageTitles.forEachIndexed { index, pageTitle ->
             val selected = pagerState.currentPage == index
+            val description = stringResource(Res.string.stats_share_design_index, index + 1, pageTitle)
             Box(
                 Modifier.size(width = minOf(40, 280 / pageTitles.size).dp, height = 40.dp)
                     .clip(CircleShape)
@@ -542,7 +545,7 @@ private fun SharePageIndicators(
                     )
                     .semantics {
                         this.selected = selected
-                        contentDescription = "${index + 1}번 시안, $pageTitle"
+                        contentDescription = description
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -600,7 +603,7 @@ private fun PhotoEditorialPoster(record: TripRecordItemUiState, selectedPhoto: T
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("mapmory", color = EditorialInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("여행 기록", color = Color(0xFF65736B), fontSize = 9.sp)
+                Text(stringResource(Res.string.stats_record_count_label), color = Color(0xFF65736B), fontSize = 9.sp)
             }
             Spacer(Modifier.height(22.dp))
             SingleRecordPhoto(record, selectedPhoto, Modifier.fillMaxWidth().weight(1f))
@@ -621,10 +624,10 @@ private fun TravelTicketPoster(record: TripRecordItemUiState, selectedPhoto: Tri
             Row(Modifier.fillMaxWidth().background(EditorialInk).padding(horizontal = 24.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("mapmory", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("TRAVEL TICKET", color = Color(0xFFD7E2DA), fontSize = 8.sp, letterSpacing = 1.sp)
+                Text(stringResource(Res.string.stats_share_ticket_poster_header), color = Color(0xFFD7E2DA), fontSize = 8.sp, letterSpacing = 1.sp)
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Text("도착한 곳", color = Color(0xFF65736B), fontSize = 9.sp, modifier = Modifier.padding(top = 20.dp))
+                Text(stringResource(Res.string.stats_share_destination), color = Color(0xFF65736B), fontSize = 9.sp, modifier = Modifier.padding(top = 20.dp))
                 Text(record.locationName, color = EditorialInk,
                     fontSize = if (record.locationName.length > 10) 30.sp else 36.sp, lineHeight = 38.sp,
                     fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -633,13 +636,13 @@ private fun TravelTicketPoster(record: TripRecordItemUiState, selectedPhoto: Tri
             SingleRecordPhoto(record, selectedPhoto, Modifier.padding(horizontal = 24.dp).fillMaxWidth().weight(1f))
             DashedDivider(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 18.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TicketMetadata("여행 날짜", recordDateRange(record), Modifier.weight(1f))
-                TicketMetadata("남긴 사진", "${record.photoCount ?: record.photos.size}장", Modifier.width(58.dp))
+                TicketMetadata(stringResource(Res.string.stats_share_travel_dates), recordDateRange(record), Modifier.weight(1f))
+                TicketMetadata(stringResource(Res.string.stats_share_photos_taken), stringResource(Res.string.stats_share_photo_short_count, record.photoCount ?: record.photos.size), Modifier.width(58.dp))
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(22.dp).height(2.dp).background(EditorialGreen))
-                Text("나의 여행 기록", color = Color(0xFF65736B), fontSize = 9.sp)
+                Text(stringResource(Res.string.stats_share_my_trip_record), color = Color(0xFF65736B), fontSize = 9.sp)
             }
         }
     }
@@ -662,7 +665,7 @@ private fun PhotoOverlayPoster(record: TripRecordItemUiState, selectedPhoto: Tri
                 Row(Modifier.fillMaxWidth().padding(top = 23.dp), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("mapmory", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text("사진 ${record.photoCount ?: record.photos.size}장", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp)
+                    Text(stringResource(Res.string.stats_share_photo_count, record.photoCount ?: record.photos.size), color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp)
                 }
             }
         }
@@ -676,8 +679,8 @@ private fun SingleRecordPhoto(
     modifier: Modifier,
 ) {
     val photo = selectedPhoto ?: record.photos.minByOrNull(TripRecordPhotoUiState::sortOrder)
-    if (photo == null) PosterPhotoPlaceholder(modifier, "사진 없이 남긴 기록")
-    else SharePosterPhoto(photo, modifier, "${record.locationName} 여행 사진")
+    if (photo == null) PosterPhotoPlaceholder(modifier, stringResource(Res.string.stats_share_photo_placeholder))
+    else SharePosterPhoto(photo, modifier, stringResource(Res.string.stats_share_photo_location, record.locationName))
 }
 
 @Composable
@@ -694,7 +697,7 @@ private fun ShareRecordFooter(record: TripRecordItemUiState, color: Color) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
         Text(recordDateRange(record), color = color, fontSize = 9.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("사진 ${record.photoCount ?: record.photos.size}장", color = color, fontSize = 9.sp)
+        Text(stringResource(Res.string.stats_share_photo_count, record.photoCount ?: record.photos.size), color = color, fontSize = 9.sp)
     }
 }
 
@@ -705,23 +708,23 @@ private fun ArchivePoster(statistics: TripStatisticsUiModel, modifier: Modifier)
         Column(Modifier.fillMaxSize().background(colors.surface).padding(horizontal = 26.dp, vertical = 26.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("MAPMORY", color = colors.secondaryText, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("MY TRAVEL DATA", color = colors.secondaryText, fontSize = 8.sp, letterSpacing = 1.sp)
+                Text(stringResource(Res.string.stats_share_stats_poster_header), color = colors.secondaryText, fontSize = 8.sp, letterSpacing = 1.sp)
             }
-            Text("여행이 쌓인 만큼", color = colors.text, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-            Text("내가 남긴 기록을 숫자로 돌아봐요", color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(stringResource(Res.string.stats_share_archive_poster_title), color = colors.text, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text(stringResource(Res.string.stats_share_archive_poster_hint), color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(1.dp).background(colors.border))
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ArchiveMetric(statistics.recordCount.toString().padStart(2, '0'), "여행 기록", Modifier.weight(1f))
+                ArchiveMetric(statistics.recordCount.toString().padStart(2, '0'), stringResource(Res.string.stats_record_count_label), Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(57.dp).background(colors.border))
-                ArchiveMetric(statistics.photoCount.toString().padStart(2, '0'), "사진", Modifier.weight(1f).padding(start = 18.dp))
+                ArchiveMetric(statistics.photoCount.toString().padStart(2, '0'), stringResource(Res.string.stats_photo_count_label), Modifier.weight(1f).padding(start = 18.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
-            Text("자주 기록한 장소", color = colors.secondaryText, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+            Text(stringResource(Res.string.stats_share_frequent_locations), color = colors.secondaryText, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
             if (statistics.topLocations.isEmpty()) {
-                Text("기록한 장소가 생기면 여기에 표시돼요", color = colors.secondaryText, fontSize = 11.sp)
+                Text(stringResource(Res.string.stats_share_frequent_locations_empty), color = colors.secondaryText, fontSize = 11.sp)
             } else {
                 val locations = statistics.topLocations.take(3)
                 val maxVisitCount = locations.maxOf { it.visitCount }.coerceAtLeast(1)
@@ -735,14 +738,21 @@ private fun ArchivePoster(statistics: TripStatisticsUiModel, modifier: Modifier)
                         Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(colors.primarySoft)) {
                             Box(Modifier.fillMaxWidth(location.visitCount.toFloat() / maxVisitCount).height(4.dp).background(colors.primary, CircleShape))
                         }
-                        Text("${location.visitCount}회", color = colors.secondaryText, fontSize = 9.sp)
+                        Text(stringResource(Res.string.stats_share_location_record_count, location.visitCount), color = colors.secondaryText, fontSize = 9.sp)
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${statistics.travelerName}의 여행 기록", color = colors.secondaryText, fontSize = 10.sp)
+                Text(
+                    stringResource(
+                        Res.string.stats_share_traveler_records,
+                        statistics.travelerName ?: stringResource(Res.string.stats_traveler),
+                    ),
+                    color = colors.secondaryText,
+                    fontSize = 10.sp,
+                )
                 Text("mapmory", color = colors.text, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
@@ -792,7 +802,7 @@ private fun TripAchievementPoster(achievement: TripAchievementBadge, modifier: M
                         Modifier.background(Color.White.copy(alpha = 0.72f), RoundedCornerShape(50))
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     ) {
-                        Text("여행 배지 ${if (achievement.id == "first_record") "01" else "02"}", color = Color(0xFF65736B), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(Res.string.stats_share_badge_number, if (achievement.id == "first_record") "01" else "02"), color = Color(0xFF65736B), fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 Spacer(Modifier.height(15.dp))
@@ -801,7 +811,7 @@ private fun TripAchievementPoster(achievement: TripAchievementBadge, modifier: M
                     TripAchievementBadgeArtwork(achievement.id, earned = true, modifier = Modifier.size(150.dp))
                 }
                 Text(
-                    "MILESTONE UNLOCKED",
+                    stringResource(Res.string.stats_share_achievement_poster_header),
                     color = if (achievement.id == "first_record") Color(0xFFBD4D43) else Color(0xFF435DC5),
                     fontSize = 8.sp,
                     fontWeight = FontWeight.Bold,
@@ -809,7 +819,7 @@ private fun TripAchievementPoster(achievement: TripAchievementBadge, modifier: M
                     modifier = Modifier.padding(top = 5.dp),
                 )
                 Text(
-                    achievement.title,
+                    stringResource(achievement.title),
                     color = EditorialInk,
                     fontSize = 27.sp,
                     lineHeight = 32.sp,
@@ -817,7 +827,7 @@ private fun TripAchievementPoster(achievement: TripAchievementBadge, modifier: M
                     modifier = Modifier.padding(top = 5.dp),
                 )
                 Text(
-                    achievement.description,
+                    achievement.descriptionLabel(),
                     color = Color(0xFF65736B),
                     fontSize = 12.sp,
                     modifier = Modifier.padding(top = 5.dp),
@@ -829,12 +839,12 @@ private fun TripAchievementPoster(achievement: TripAchievementBadge, modifier: M
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("이번에 이룬 기록", color = Color(0xFF849087), fontSize = 9.sp)
-                    Text(achievement.requirement, color = EditorialInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.stats_share_milestone), color = Color(0xFF849087), fontSize = 9.sp)
+                    Text(achievement.requirementLabel(), color = EditorialInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(14.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFDCE4DE)))
-                Text("내 여행을 기억하는 방법, 맵모리", color = Color(0xFF65736B), fontSize = 9.sp, modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(Res.string.stats_share_mapmory_tagline), color = Color(0xFF65736B), fontSize = 9.sp, modifier = Modifier.padding(top = 10.dp))
             }
         }
     }

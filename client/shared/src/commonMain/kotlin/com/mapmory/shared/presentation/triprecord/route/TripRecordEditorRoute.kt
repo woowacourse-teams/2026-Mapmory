@@ -33,6 +33,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TripRecordEditorRoute(
@@ -217,7 +219,7 @@ internal fun TripRecordEditorRoute(
         onBackClick = { requestExit("back", onBack) },
         onConfirmedPhotoLoadingBackClick = onBack,
         startWithPhotoSearch = recordId != null,
-        saveActionLabel = if (recordId == null) "기록하기" else "수정하기",
+        saveActionLabel = if (recordId == null) stringResource(Res.string.flow_save_entry) else stringResource(Res.string.flow_update_entry),
         onInternalBackHandlerChanged = { handler -> newFlowBackHandler = handler },
     )
 

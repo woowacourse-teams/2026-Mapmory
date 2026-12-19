@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mapmory.shared.presentation.triprecord.state.TripRecordEditorUiState
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** 현재 수정 폼에서는 숨기지만, 태그 입력 UI를 다시 사용할 수 있도록 독립 보관한다. */
 @Composable
@@ -38,7 +40,7 @@ internal fun TripRecordTagEditor(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "태그 (선택)",
+                text = stringResource(Res.string.editor_tags_optional),
                 color = TripRecordPalette.current.text,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -60,7 +62,7 @@ internal fun TripRecordTagEditor(
             OutlinedTextField(
                 value = uiState.tagInput,
                 onValueChange = onInputChanged,
-                placeholder = { Text("직접 입력 (# 제외)") },
+                placeholder = { Text(stringResource(Res.string.editor_tag_input)) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TripRecordPalette.current.text,
@@ -79,7 +81,7 @@ internal fun TripRecordTagEditor(
                 onClick = onCreate,
                 enabled = uiState.tagInput.isNotBlank() && !uiState.isSaving,
             ) {
-                Text("추가", color = TripRecordPalette.current.accent)
+                Text(stringResource(Res.string.editor_add_tag), color = TripRecordPalette.current.accent)
             }
         }
 
@@ -108,14 +110,14 @@ internal fun TripRecordTagEditor(
             }
         } else if (!uiState.isTagsLoading) {
             Text(
-                text = "아직 태그가 없어요. 원하는 태그를 직접 만들어 보세요.",
+                text = stringResource(Res.string.editor_no_tags),
                 color = TripRecordPalette.current.muted,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
 
-        (uiState.tagErrorMessage ?: saveErrorMessage)?.let { message ->
+        localizedRecordMessage(uiState.tagErrorMessage ?: saveErrorMessage)?.let { message ->
             Text(
                 text = message,
                 color = TripRecordPalette.current.danger,

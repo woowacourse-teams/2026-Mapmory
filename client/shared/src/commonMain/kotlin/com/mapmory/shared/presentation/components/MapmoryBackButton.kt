@@ -18,13 +18,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MapmoryBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color,
-    label: String = "뒤로가기",
+    label: String = stringResource(Res.string.common_back),
 ) {
     Box(
         modifier = modifier

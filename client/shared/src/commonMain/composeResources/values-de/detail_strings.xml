@@ -1,0 +1,29 @@
+<resources>
+    <string name="detail_back_to_list">Zurück zur Liste</string>
+    <string name="detail_delete_title">Reiseeintrag löschen</string>
+    <string name="detail_delete_description">Gelöschte Einträge lassen sich nicht wiederherstellen.</string>
+    <string name="detail_share_preview">Vorschau des geteilten Reiseeintrags</string>
+    <string name="detail_expand_cover">Titelbild für %1$s vergrößern</string>
+    <string name="detail_daily_note">Notizen zu diesem Tag</string>
+    <string name="detail_record_photo_count">Fotos: %1$s</string>
+    <string name="detail_notes">Notizen zum Eintrag</string>
+    <string name="detail_chronology">Chronik</string>
+    <string name="detail_view_by_year">Nach Jahr anzeigen</string>
+    <string name="detail_year">%1$s</string>
+    <string name="detail_group_photo_count">Fotos: %1$s</string>
+    <string name="detail_expand_group_photo">Reisefoto vom %1$s vergrößern</string>
+    <string name="detail_expand_photo">Reisefoto vom %1$s vergrößern</string>
+    <string name="detail_album_title">Album für %1$s</string>
+    <string name="detail_travel">Reisen</string>
+    <string name="detail_album_description">Reisefotos nach Datum sortiert.</string>
+    <string name="detail_album_empty">Zu diesem Eintrag wurden noch keine Fotos hinzugefügt.</string>
+    <string name="detail_back_to_album">Zurück zum Album</string>
+    <string name="detail_enlarged_photo">Vergrößertes Foto %2$s von %1$s</string>
+    <string name="detail_more">Weitere Optionen</string>
+    <string name="detail_edit">Eintrag bearbeiten</string>
+    <string name="detail_delete">Eintrag löschen</string>
+    <string name="detail_location_date_photo_count">%1$s · %2$s · Fotos: %3$s</string>
+    <string name="detail_all_years">Alle</string>
+    <string name="detail_date_unknown">Unbekanntes Datum</string>
+    <string name="editor_suggestion_limit">Auf dieser Seite kannst du bis zu %1$s Fotos auswählen.</string>
+</resources>

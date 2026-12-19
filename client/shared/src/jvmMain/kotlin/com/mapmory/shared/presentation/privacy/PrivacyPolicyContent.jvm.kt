@@ -1,5 +1,8 @@
 package com.mapmory.shared.presentation.privacy
 
+import mapmoryclient.shared.generated.resources.Res
+import mapmoryclient.shared.generated.resources.platform_desktop_privacy_policy
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,5 +12,5 @@ actual fun PrivacyPolicyContent(
     url: String,
     modifier: Modifier,
 ) {
-    Text("개인정보 처리방침은 모바일 앱에서 확인할 수 있습니다.", modifier = modifier)
+    Text(stringResource(Res.string.platform_desktop_privacy_policy), modifier = modifier)
 }

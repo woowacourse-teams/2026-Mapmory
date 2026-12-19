@@ -11,18 +11,21 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.mapmory.shared.analytics.LocalMapmoryAnalytics
 import com.mapmory.shared.analytics.emit
-import com.mapmory.shared.domain.group.AlbumSummary
+import com.mapmory.shared.data.remote.MapmoryApiException
 import com.mapmory.shared.domain.group.AlbumDetail
-import com.mapmory.shared.domain.model.TripRecordSummary
+import com.mapmory.shared.domain.group.AlbumSummary
 import com.mapmory.shared.domain.model.TripRecordQuery
+import com.mapmory.shared.domain.model.TripRecordSummary
 import com.mapmory.shared.domain.repository.AlbumRepository
 import com.mapmory.shared.domain.repository.TripRecordRepository
-import com.mapmory.shared.data.remote.MapmoryApiException
-import kotlinx.coroutines.launch
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.launch
+import mapmoryclient.shared.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: TripRecordRepository, shares: AlbumShareCoordinator, navigation: AlbumNavigationState, cachedList: RetainedAlbumList, groupName: String, memberCount: Int, onBack: () -> Unit, onInvite: () -> Unit, onManageGroup: () -> Unit, onPhotoVisibilityChanged: (Boolean) -> Unit, onLeaveGroup: (() -> Unit)? = null, membershipBusy: Boolean = false, recordRevision: Long = 0, onGroupUnavailable: () -> Unit = {}, onCreateRecord: () -> Unit = {}, cacheScope: Long = 0) {
@@ -36,8 +39,8 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
     var selectedPhoto by navigation.selectedPhoto
     var loading by remember(groupId) { mutableStateOf(false) }
     var refreshing by remember(groupId) { mutableStateOf(false) }
-    var renameError by remember(groupId) { mutableStateOf<String?>(null) }
-    var error by remember(groupId) { mutableStateOf<String?>(null) }
+    var renameError by remember(groupId) { mutableStateOf<StringResource?>(null) }
+    var error by remember(groupId) { mutableStateOf<StringResource?>(null) }
     var pick by navigation.pick
     var add by navigation.add
     var ownRecords by remember(groupId) { mutableStateOf<List<TripRecordSummary>?>(null) }
@@ -46,6 +49,10 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
     val operations by shares.operations.collectAsState()
     val storageError by shares.storageError.collectAsState()
     var acknowledge by remember(groupId) { mutableStateOf<AlbumShareOperation?>(null) }
+    val addedToAlbum = stringResource(Res.string.group_share_success)
+    val retryLabel = stringResource(Res.string.group_retry)
+    val alreadyAddedLabel = stringResource(Res.string.group_already_added)
+    val pendingShareLabel = stringResource(Res.string.group_share_pending_record)
     val busy = loading || membershipBusy || operations.any { it.status == AlbumShareStatus.RUNNING }
     var loadedRecordRevision by cachedList::loadedRecordRevision
     var rename by navigation.rename
@@ -70,7 +77,7 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
             }
         }.onFailure {
             if (it.isMissingGroup()) onGroupUnavailable()
-            else error = "앨범을 불러오지 못했어요. 다시 시도해 주세요."
+            else error = Res.string.group_album_load_error
         } } finally { loading = false }
     }
     suspend fun open(id: Long) {
@@ -90,9 +97,9 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
                 it is MapmoryApiException && it.statusCode == 404 && it.code == "ALBUM_NOT_FOUND" -> {
                     navigation.showList()
                     list = list?.filterNot { album -> album.id == id }
-                    error = "앨범이 삭제되었거나 더 이상 볼 수 없어요."
+                    error = Res.string.group_album_unavailable
                 }
-                else -> error = "앨범을 불러오지 못했어요. 다시 시도해 주세요."
+                else -> error = Res.string.group_album_load_error
             }
         } } finally { loading = false }
     }
@@ -102,7 +109,7 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
         try { records.getTripRecords(TripRecordQuery(page = next)).onSuccess {
             ownRecords = mergeAlbumRecordPage(if (next == 0) emptyList() else ownRecords.orEmpty(), it.records)
             recordPage = it.page; recordMore = it.page + 1 < it.totalPages
-        }.onFailure { error = "기록을 불러오지 못했어요. 다시 시도해 주세요." } } finally { loading = false }
+        }.onFailure { error = Res.string.group_records_load_error } } finally { loading = false }
     }
     val successful = operations.lastOrNull { it.groupId == groupId && it.status == AlbumShareStatus.SUCCESS }
     LaunchedEffect(successful) {
@@ -113,7 +120,7 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
             shares.acknowledge(successful)
             scope.launch {
                 snackbarHostState.currentSnackbarData?.dismiss()
-                snackbarHostState.showSnackbar("앨범에 담았어요", duration = SnackbarDuration.Short)
+                snackbarHostState.showSnackbar(addedToAlbum, duration = SnackbarDuration.Short)
             }
         }
     }
@@ -151,11 +158,12 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
             }
         } finally { refreshing = false }
     }
-    LaunchedEffect(error, list, ownRecords, pick) {
-        val message = error ?: return@LaunchedEffect
+    val errorMessage = error?.let { stringResource(it) }
+    LaunchedEffect(errorMessage, list, ownRecords, pick) {
+        val message = errorMessage ?: return@LaunchedEffect
         val hasContent = if (pick) ownRecords != null else list != null
         if (hasContent) {
-            val result = snackbarHostState.showSnackbar(message, actionLabel = "다시 시도", duration = SnackbarDuration.Short)
+            val result = snackbarHostState.showSnackbar(message, actionLabel = retryLabel, duration = SnackbarDuration.Short)
             error = null
             if (result == SnackbarResult.ActionPerformed) scope.launch { refreshContent() }
         }
@@ -166,33 +174,33 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
         onRefresh = { scope.launch { refreshContent() } }, modifier = Modifier.fillMaxSize(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
-            storageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            storageError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             operations.filter { it.groupId == groupId && selectedPhoto == null }.forEach { operation ->
                 when (operation.status) {
-                    AlbumShareStatus.RUNNING -> Text("기록을 앨범에 담고 있어요. 화면을 이동해도 계속 진행돼요.")
+                    AlbumShareStatus.RUNNING -> Text(stringResource(Res.string.group_share_running))
                     AlbumShareStatus.SUCCESS -> Unit
                     AlbumShareStatus.FAILURE, AlbumShareStatus.UNKNOWN -> {
-                        Text(if (operation.status == AlbumShareStatus.UNKNOWN) "공유 결과를 확인하지 못했어요. 앨범 목록을 확인해 주세요." else "앨범에 담지 못했어요.")
-                        TextButton(onClick = { navigation.showList(); scope.launch { load() } }, enabled = !busy) { Text("앨범 목록 확인") }
+                        Text(if (operation.status == AlbumShareStatus.UNKNOWN) stringResource(Res.string.group_share_unknown) else stringResource(Res.string.group_share_failure))
+                        TextButton(onClick = { navigation.showList(); scope.launch { load() } }, enabled = !busy) { Text(stringResource(Res.string.group_check_album_list)) }
                         if (operation.targetAlbumId != null || operation.status == AlbumShareStatus.FAILURE) {
-                            TextButton(onClick = { shares.start(operation.groupId, operation.recordId, operation.targetAlbumId) }, enabled = !busy) { Text("공유 다시 시도") }
+                            TextButton(onClick = { shares.start(operation.groupId, operation.recordId, operation.targetAlbumId) }, enabled = !busy) { Text(stringResource(Res.string.group_share_retry)) }
                         }
-                        TextButton(onClick = { acknowledge = operation }, enabled = !busy) { Text("확인 후 작업 종료") }
+                        TextButton(onClick = { acknowledge = operation }, enabled = !busy) { Text(stringResource(Res.string.group_share_finish)) }
                     }
                 }
             }
             val actions: @Composable () -> Unit = {
                 Box {
                     com.mapmory.shared.presentation.triprecord.screen.TripIconButton(
-                        label = "•••", contentDescription = "그룹 및 앨범 메뉴", onClick = { menu = true },
+                        label = "•••", contentDescription = stringResource(Res.string.group_menu), onClick = { menu = true },
                     )
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("이름 변경") }, enabled = !busy, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.group_rename)) }, enabled = !busy, onClick = {
                             menu = false; renameError = null
                             detail?.let { name = it.name; rename = true } ?: onManageGroup()
                         })
                         if (detail == null && onLeaveGroup != null) DropdownMenuItem(
-                            text = { Text("그룹 나가기", color = MaterialTheme.colorScheme.error) },
+                            text = { Text(stringResource(Res.string.group_leave), color = MaterialTheme.colorScheme.error) },
                             enabled = !busy,
                             onClick = { menu = false; onLeaveGroup() },
                         )
@@ -213,12 +221,12 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
                 com.mapmory.shared.presentation.components.MapmoryPhotoExpansion(selectedPhoto) { targetPhoto ->
                 when {
                     pick -> AlbumRecordPicker(
-                        records = ownRecords.orEmpty(), loading = loading, error = error.takeIf { ownRecords == null },
+                        records = ownRecords.orEmpty(), loading = loading, error = errorMessage.takeIf { ownRecords == null },
                         hasMore = recordMore, enabled = !busy && storageError == null,
                         status = { record ->
                             when {
-                                detail?.myTravelRecordIds?.contains(record.id) == true -> "이미 담음"
-                                operations.any { it.groupId == groupId && it.recordId == record.id && it.targetAlbumId == detail?.id && it.status in listOf(AlbumShareStatus.RUNNING, AlbumShareStatus.UNKNOWN, AlbumShareStatus.SUCCESS) } -> "공유 중이거나 확인이 필요한 기록"
+                                detail?.myTravelRecordIds?.contains(record.id) == true -> alreadyAddedLabel
+                                operations.any { it.groupId == groupId && it.recordId == record.id && it.targetAlbumId == detail?.id && it.status in listOf(AlbumShareStatus.RUNNING, AlbumShareStatus.UNKNOWN, AlbumShareStatus.SUCCESS) } -> pendingShareLabel
                                 else -> null
                             }
                         },
@@ -257,11 +265,11 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
                 }
                 }
             }
-            if (!pick && detail == null && more) TextButton(onClick = { scope.launch { load(page + 1) } }, enabled = !busy) { Text("더 보기") }
+            if (!pick && detail == null && more) TextButton(onClick = { scope.launch { load(page + 1) } }, enabled = !busy) { Text(stringResource(Res.string.group_show_more)) }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (!pick && list == null) error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { scope.launch { load() } }, enabled = !busy) { Text("다시 시도") }
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { scope.launch { load() } }, enabled = !busy) { Text(stringResource(Res.string.group_retry)) }
             }
         }
         SnackbarHost(
@@ -281,18 +289,18 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
                 com.mapmory.shared.presentation.components.MapmoryCloseButton(
                     onClick = { add = false },
                     modifier = Modifier.align(androidx.compose.ui.Alignment.End),
-                    label = "앨범 추가 선택창 닫기",
+                    label = stringResource(Res.string.group_close_add_album),
                 )
                 Column(
                     Modifier.padding(horizontal = 12.dp).padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    GroupButton("불러오기", onClick = {
+                    GroupButton(stringResource(Res.string.group_import), onClick = {
                         add = false
                         pick = true
                         scope.launch { loadRecords() }
                     }, modifier = Modifier.fillMaxWidth(), outlined = true, enabled = !busy)
-                    GroupButton("새로 만들기", onClick = {
+                    GroupButton(stringResource(Res.string.group_create_new), onClick = {
                         add = false
                         onCreateRecord()
                     }, modifier = Modifier.fillMaxWidth(), outlined = true, enabled = !busy && storageError == null)
@@ -301,19 +309,19 @@ internal fun LiveAlbumContent(groupId: Long, albums: AlbumRepository, records: T
         }
     }
     acknowledge?.let { operation ->
-        AlertDialog(onDismissRequest = { acknowledge = null }, title = { Text("공유 작업을 종료할까요?") },
-            text = { Text("서버에서 이미 앨범이 만들어졌을 수 있어요. 목록을 확인한 뒤 종료해 주세요. 종료해도 서버의 앨범은 삭제되지 않아요.") },
-            confirmButton = { TextButton(onClick = { shares.acknowledge(operation); acknowledge = null }) { Text("목록 확인 완료 · 작업 종료") } },
-            dismissButton = { TextButton(onClick = { acknowledge = null }) { Text("돌아가기") } })
+        AlertDialog(onDismissRequest = { acknowledge = null }, title = { Text(stringResource(Res.string.group_share_finish_title)) },
+            text = { Text(stringResource(Res.string.group_share_finish_help)) },
+            confirmButton = { TextButton(onClick = { shares.acknowledge(operation); acknowledge = null }) { Text(stringResource(Res.string.group_share_confirm_finish)) } },
+            dismissButton = { TextButton(onClick = { acknowledge = null }) { Text(stringResource(Res.string.group_back)) } })
     }
-    if (rename) AlertDialog(onDismissRequest = { if (!busy) rename = false }, title = { Text("앨범 이름 변경") },
+    if (rename) AlertDialog(onDismissRequest = { if (!busy) rename = false }, title = { Text(stringResource(Res.string.group_rename_album)) },
         text = { OutlinedTextField(name, { name = it; renameError = null }, enabled = !busy,
-            isError = renameError != null, supportingText = { renameError?.let { Text(it) } }) },
+            isError = renameError != null, supportingText = { renameError?.let { Text(stringResource(it)) } }) },
         confirmButton = { TextButton(enabled = !busy && name.isNotBlank(), onClick = { scope.launch {
             val id = detail?.id ?: return@launch
             loading = true; renameError = null
-            try { albums.update(groupId, id, name = name.trim()).onSuccess { detail = it; rename = false }.onFailure { renameError = "이름을 변경하지 못했어요. 다시 시도해 주세요." } } finally { loading = false }
-        } }) { Text("저장") } }, dismissButton = { TextButton(onClick = { rename = false }, enabled = !busy) { Text("취소") } })
+            try { albums.update(groupId, id, name = name.trim()).onSuccess { detail = it; rename = false }.onFailure { renameError = Res.string.group_rename_error } } finally { loading = false }
+        } }) { Text(stringResource(Res.string.group_save)) } }, dismissButton = { TextButton(onClick = { rename = false }, enabled = !busy) { Text(stringResource(Res.string.group_cancel)) } })
 }
 
 internal fun AlbumDetail.shortestPhotoUrlLifetime(): Duration = entries.flatMap { entry ->

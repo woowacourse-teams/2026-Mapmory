@@ -1,0 +1,29 @@
+<resources>
+    <string name="map_pick_place">Ort manuell auswählen</string>
+    <string name="map_back_from">Von der Karte für %1$s zurück</string>
+    <string name="map_hide_labels">Regionsnamen ausblenden</string>
+    <string name="map_show_labels">Regionsnamen anzeigen</string>
+    <string name="map_search_label">Orte suchen</string>
+    <string name="map_clear_search">Suche leeren</string>
+    <string name="map_checking_region">Regionsinformationen werden geprüft …</string>
+    <string name="map_searching">Orte werden gesucht …</string>
+    <string name="map_no_matches">Keine Orte gefunden.</string>
+    <string name="map_locating">Dein Standort wird ermittelt</string>
+    <string name="map_show_current_location">Aktuellen Standort anzeigen</string>
+    <string name="map_scope_korea">⌖ Südkorea</string>
+    <string name="map_scope_world">◎ Welt</string>
+    <string name="map_my_world">Meine Weltkarte</string>
+    <string name="map_my_region">Meine Karte für %1$s</string>
+    <string name="map_south_korea">Südkorea</string>
+    <string name="map_completion">%1$s% ausgefüllt</string>
+    <string name="map_district_loading">Bezirkskarte für %1$s wird geladen …</string>
+    <string name="map_artwork_failed">Die Karte konnte nicht geladen werden.</string>
+    <string name="map_artwork_loading">Karte wird geladen …</string>
+    <string name="map_place_search_failed">Die Ortssuche ist fehlgeschlagen.</string>
+    <string name="map_place_region_missing">Die Region für diesen Ort wurde auf der Karte nicht gefunden.</string>
+    <string name="map_place_failed">Die Ortsdetails konnten nicht geladen werden.</string>
+    <string name="map_entries_failed">Die Karteneinträge konnten nicht geladen werden.</string>
+    <string name="map_korea_entries_failed">Die Einträge für Südkorea konnten nicht geladen werden.</string>
+    <string name="map_region_entries_failed">Die Einträge für diese Region konnten nicht geladen werden.</string>
+    <string name="map_districts_failed">Die Bezirkskarte konnte nicht geladen werden.</string>
+</resources>

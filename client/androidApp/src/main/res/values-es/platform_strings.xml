@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_auth_apple_ios_only">El inicio de sesión con Apple está disponible en iOS.</string>
+    <string name="platform_auth_google_not_ready">El inicio de sesión con Google aún se está configurando.</string>
+    <string name="platform_auth_google_retry">No se pudo iniciar sesión con Google. Vuelve a intentarlo.</string>
+    <string name="platform_auth_kakao_missing_id">No se pudo obtener el token de ID de Kakao. Comprueba la configuración de OpenID Connect de la aplicación.</string>
+    <string name="platform_auth_kakao_not_ready">El inicio de sesión con Kakao aún se está configurando.</string>
+    <string name="platform_auth_kakao_retry">No se pudo iniciar sesión con Kakao. Vuelve a intentarlo.</string>
+    <string name="platform_back_press_to_exit">Pulsa Atrás de nuevo para salir de la aplicación.</string>
+    <string name="platform_notification_app_update_body">Hay una nueva versión disponible.</string>
+    <string name="platform_notification_app_update_channel">Actualizaciones de la aplicación</string>
+    <string name="platform_notification_app_update_title">Actualización de Mapmory</string>
+    <string name="platform_notification_trip_record_body">Consulta el registro de viaje guardado.</string>
+    <string name="platform_notification_trip_record_channel">Registros de viaje completados</string>
+    <string name="platform_notification_trip_video_body">Mira tu vídeo de viaje.</string>
+    <string name="platform_notification_trip_video_complete">Tu vídeo está listo</string>
+    <string name="platform_photo_upload_complete">Subida de fotos completada</string>
+    <string name="platform_photo_upload_progress">Subiendo %1$s%%</string>
+    <string name="platform_photo_upload_record_in_progress">Subiendo tu registro</string>
+    <string name="platform_photo_upload_record_saved">Se guardó tu registro de %1$s</string>
+    <string name="platform_photo_upload_title">Subida de fotos</string>
+</resources>
