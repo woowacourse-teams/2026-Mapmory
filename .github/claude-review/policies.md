@@ -108,7 +108,7 @@
 | 정책 | 보드 | 상태 | 코드 · 비고 |
 |---|---|---|---|
 | 처리 상태가 바뀌면 감사 기록을 남긴다 | | 있음 | `admin_audit_log` |
-| 회원·여행 남기기 창구로만 읽는다 | 변경 | 있음 | 여행 기록은 `TravelRecordQuery`(#817), 회원은 `MemberQuery`(#839) 창구로 읽는다. `admin`이 `member`·`travelrecord`의 저장소·엔티티·오류 코드를 import하면 짚는다 |
+| 회원·여행 남기기 창구로만 읽는다 | 변경 | 있음 | 여행 기록은 `TravelRecordQuery`(#817), 회원은 관리자용 창구 `AdminMemberQuery`(#839)로 읽는다. `admin`이 `member`·`travelrecord`의 저장소·엔티티·오류 코드를 import하거나, admin 밖에서 `AdminMemberQuery`를 쓰면 짚는다 |
 | `service_feedback.member_id`는 ID만 | | 없음 | FK 남음 |
 
 ## ⑫ 태그 — 안 씀 (10/26 결정)
