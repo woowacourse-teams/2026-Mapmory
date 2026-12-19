@@ -1,4 +1,4 @@
-package com.mapmory.backend.travelrecord.domain;
+package com.mapmory.backend.travelrecord.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -6,6 +6,8 @@ import com.mapmory.backend.member.Member;
 import com.mapmory.backend.region.domain.Region;
 import com.mapmory.backend.region.domain.RegionType;
 import com.mapmory.backend.support.MySqlTestContainerSupport;
+import com.mapmory.backend.travelrecord.domain.RecordMedia;
+import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -31,6 +33,9 @@ class AdminTravelRecordQueryRepositoryTest extends MySqlTestContainerSupport {
 
     @Autowired
     private AdminTravelRecordQueryRepository repository;
+
+    @Autowired
+    private RecordMediaCountRepository recordMediaCountRepository;
 
     @Test
     @DisplayName("전체 기록 수, 기간 내 생성 수, 전체 사진 수를 센다")
@@ -95,8 +100,9 @@ class AdminTravelRecordQueryRepositoryTest extends MySqlTestContainerSupport {
                     assertThat(detail.getRecordId()).isEqualTo(scenario.withPhotos().getId());
                     assertThat(detail.getPhotoCount()).isEqualTo(3L);
                 });
-        assertThat(repository.countMediaByMemberId(scenario.member().getId())).isEqualTo(3L);
-        assertThat(repository.countMediaByMemberId(scenario.emptyMember().getId())).isZero();
+        // 회원 사진 수는 관리자 전용 JPQL(countMediaByMemberId)을 지우고 통계와 같은 쿼리(countMedia)를 쓴다. 같은 시나리오로 값이 같은지 본다.
+        assertThat(recordMediaCountRepository.countByMemberId(scenario.member().getId())).isEqualTo(3L);
+        assertThat(recordMediaCountRepository.countByMemberId(scenario.emptyMember().getId())).isZero();
     }
 
     private Scenario createScenario() {

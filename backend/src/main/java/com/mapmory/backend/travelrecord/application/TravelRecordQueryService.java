@@ -2,8 +2,10 @@ package com.mapmory.backend.travelrecord.application;
 
 import com.mapmory.backend.recordmedia.ExpiringUrl;
 import com.mapmory.backend.recordmedia.RecordMediaUrlService;
+import com.mapmory.backend.travelrecord.api.MemberRecordCount;
 import com.mapmory.backend.travelrecord.api.OwnedRecord;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
+import com.mapmory.backend.travelrecord.api.RecordDetail;
 import com.mapmory.backend.travelrecord.api.RecordSnapshot;
 import com.mapmory.backend.travelrecord.api.RecordView;
 import com.mapmory.backend.travelrecord.api.RegionRecordCount;
@@ -12,13 +14,17 @@ import com.mapmory.backend.travelrecord.domain.RecordMedia;
 import com.mapmory.backend.travelrecord.domain.RecordedPlace;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
+import com.mapmory.backend.travelrecord.infrastructure.AdminRecordReader;
 import com.mapmory.backend.travelrecord.infrastructure.RecordMediaCounter;
 import com.mapmory.backend.travelrecord.infrastructure.RegionRecordCounter;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,15 +43,18 @@ public class TravelRecordQueryService implements TravelRecordQuery {
     private final RecordMediaUrlService recordMediaUrlService;
     private final RegionRecordCounter regionRecordCounter;
     private final RecordMediaCounter recordMediaCounter;
+    private final AdminRecordReader adminRecordReader;
 
     public TravelRecordQueryService(TravelRecordRepository travelRecordRepository,
                                     RecordMediaUrlService recordMediaUrlService,
                                     RegionRecordCounter regionRecordCounter,
-                                    RecordMediaCounter recordMediaCounter) {
+                                    RecordMediaCounter recordMediaCounter,
+                                    AdminRecordReader adminRecordReader) {
         this.travelRecordRepository = travelRecordRepository;
         this.recordMediaUrlService = recordMediaUrlService;
         this.regionRecordCounter = regionRecordCounter;
         this.recordMediaCounter = recordMediaCounter;
+        this.adminRecordReader = adminRecordReader;
     }
 
     @Override
@@ -67,6 +76,31 @@ public class TravelRecordQueryService implements TravelRecordQuery {
     @Override
     public long countMedia(Long memberId) {
         return recordMediaCounter.count(memberId);
+    }
+
+    @Override
+    public long countAll() {
+        return adminRecordReader.countAll();
+    }
+
+    @Override
+    public long countCreatedBetween(LocalDateTime fromInclusive, LocalDateTime toExclusive) {
+        return adminRecordReader.countCreatedBetween(fromInclusive, toExclusive);
+    }
+
+    @Override
+    public long countAllMedia() {
+        return adminRecordReader.countAllMedia();
+    }
+
+    @Override
+    public List<MemberRecordCount> countsByMembers(Collection<Long> memberIds) {
+        return adminRecordReader.countsByMembers(memberIds);
+    }
+
+    @Override
+    public Page<RecordDetail> recordDetailsOf(Long memberId, Pageable pageable) {
+        return adminRecordReader.recordDetailsOf(memberId, pageable);
     }
 
     @Override

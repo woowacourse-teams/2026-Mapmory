@@ -9,7 +9,7 @@ import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.time.ServiceTime;
 import com.mapmory.backend.member.AuthProvider;
 import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.travelrecord.domain.AdminTravelRecordQueryRepository;
+import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,16 +23,16 @@ public class AdminDashboardService {
     private static final int DEFAULT_PERIOD_DAYS = 7;
 
     private final MemberRepository memberRepository;
-    private final AdminTravelRecordQueryRepository adminTravelRecordQueryRepository;
+    private final TravelRecordQuery travelRecordQuery;
     private final Clock clock;
 
     public AdminDashboardService(
             MemberRepository memberRepository,
-            AdminTravelRecordQueryRepository adminTravelRecordQueryRepository,
+            TravelRecordQuery travelRecordQuery,
             Clock clock
     ) {
         this.memberRepository = memberRepository;
-        this.adminTravelRecordQueryRepository = adminTravelRecordQueryRepository;
+        this.travelRecordQuery = travelRecordQuery;
         this.clock = clock;
     }
 
@@ -56,10 +56,10 @@ public class AdminDashboardService {
                         memberRepository.countCreatedBetween(fromInclusive, toExclusive)
                 ),
                 new TravelRecordStatistics(
-                        adminTravelRecordQueryRepository.count(),
-                        adminTravelRecordQueryRepository.countCreatedBetween(fromInclusive, toExclusive)
+                        travelRecordQuery.countAll(),
+                        travelRecordQuery.countCreatedBetween(fromInclusive, toExclusive)
                 ),
-                new PhotoStatistics(adminTravelRecordQueryRepository.countAllMedia())
+                new PhotoStatistics(travelRecordQuery.countAllMedia())
         );
     }
 

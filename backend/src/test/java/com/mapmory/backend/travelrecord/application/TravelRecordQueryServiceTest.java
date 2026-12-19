@@ -16,7 +16,9 @@ import com.mapmory.backend.support.SqlStatementCounter;
 import com.mapmory.backend.tag.Tag;
 import com.mapmory.backend.tag.TagErrorCode;
 import com.mapmory.backend.tag.TagRepository;
+import com.mapmory.backend.travelrecord.api.MemberRecordCount;
 import com.mapmory.backend.travelrecord.api.RecordBrief;
+import com.mapmory.backend.travelrecord.api.RecordDetail;
 import com.mapmory.backend.travelrecord.api.RecordView;
 import com.mapmory.backend.travelrecord.api.RegionRecordCount;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
@@ -25,6 +27,8 @@ import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
@@ -33,6 +37,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class TravelRecordQueryServiceTest extends IntegrationTest {
@@ -228,6 +234,72 @@ class TravelRecordQueryServiceTest extends IntegrationTest {
         record(minho, LocalDate.of(2026, 3, 1), null, "d.jpg");
 
         assertThat(travelRecordQuery.countMedia(jisu.getId())).isEqualTo(3);
+    }
+
+    @Nested
+    @DisplayName("관리자용으로 셀 때")
+    class AdminCounts {
+
+        @Test
+        @DisplayName("전체 기록 수, 기간 안에 만든 기록 수, 전체 사진 수를 회원과 관계없이 센다")
+        void countsAllRecordsAndMedia() {
+            // 공유 컨테이너에 다른 데이터가 있을 수 있어 늘어난 수만 본다.
+            LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+            long recordsBefore = travelRecordQuery.countAll();
+            long createdBefore = travelRecordQuery.countCreatedBetween(now.minusDays(1), now.plusDays(1));
+            long futureBefore = travelRecordQuery.countCreatedBetween(now.plusDays(1), now.plusDays(2));
+            long mediaBefore = travelRecordQuery.countAllMedia();
+            Member minho = memberRepository.save(Member.of("민호", UUID.randomUUID()));
+            record(jisu, LocalDate.of(2026, 3, 1), null, "a.jpg", "b.jpg");
+            record(minho, LocalDate.of(2026, 3, 1), null, "c.jpg");
+
+            assertThat(travelRecordQuery.countAll() - recordsBefore).isEqualTo(2);
+            assertThat(travelRecordQuery.countCreatedBetween(now.minusDays(1), now.plusDays(1)) - createdBefore)
+                    .isEqualTo(2);
+            assertThat(travelRecordQuery.countCreatedBetween(now.plusDays(1), now.plusDays(2))).isEqualTo(futureBefore);
+            assertThat(travelRecordQuery.countAllMedia() - mediaBefore).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("회원별 기록 수를 값으로 주고, 기록이 없는 회원은 빼며, 회원 목록이 비면 빈 목록이다")
+        void countsRecordsPerMember() {
+            Member minho = memberRepository.save(Member.of("민호", UUID.randomUUID()));
+            Member empty = memberRepository.save(Member.of("기록 없는 회원", UUID.randomUUID()));
+            record(jisu, LocalDate.of(2026, 3, 1), null);
+            record(jisu, LocalDate.of(2026, 3, 2), null);
+            record(minho, LocalDate.of(2026, 3, 1), null);
+
+            assertThat(travelRecordQuery.countsByMembers(List.of(jisu.getId(), minho.getId(), empty.getId())))
+                    .containsExactlyInAnyOrder(
+                            new MemberRecordCount(jisu.getId(), 2),
+                            new MemberRecordCount(minho.getId(), 1));
+            assertThat(travelRecordQuery.countsByMembers(List.of())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("회원의 기록을 최신순으로 사진 수와 함께 값의 페이지로 준다")
+        void pagesRecordDetailsNewestFirst() {
+            TravelRecord older = record(jisu, LocalDate.of(2026, 3, 1), null, "a.jpg", "b.jpg");
+            TravelRecord newer = record(jisu, LocalDate.of(2026, 3, 2), null);
+            record(memberRepository.save(Member.of("민호", UUID.randomUUID())), LocalDate.of(2026, 3, 1), null, "c.jpg");
+
+            Page<RecordDetail> firstPage = travelRecordQuery.recordDetailsOf(jisu.getId(), PageRequest.of(0, 1));
+            Page<RecordDetail> secondPage = travelRecordQuery.recordDetailsOf(jisu.getId(), PageRequest.of(1, 1));
+
+            assertThat(firstPage.getContent()).singleElement().satisfies(detail -> {
+                assertThat(detail.recordId()).isEqualTo(newer.getId());
+                assertThat(detail.createdAt()).isNotNull();
+                assertThat(detail.photoCount()).isZero();
+            });
+            assertThat(secondPage.getContent()).singleElement().satisfies(detail -> {
+                assertThat(detail.recordId()).isEqualTo(older.getId());
+                assertThat(detail.photoCount()).isEqualTo(2);
+            });
+            assertThat(firstPage.getTotalElements()).isEqualTo(2);
+            assertThat(firstPage.getTotalPages()).isEqualTo(2);
+            assertThat(secondPage.getNumber()).isEqualTo(1);
+            assertThat(secondPage.getSize()).isEqualTo(1);
+        }
     }
 
     // 사진 없는 기록은 이제 새로 만들 수 없지만(사진 1장 이상) 예전 기록으로 남아 있다. 그래서 사진이 없으면 붙이지 않는다.

@@ -108,7 +108,7 @@
 | 정책 | 보드 | 상태 | 코드 · 비고 |
 |---|---|---|---|
 | 처리 상태가 바뀌면 감사 기록을 남긴다 | | 있음 | `admin_audit_log` |
-| 회원·여행 남기기 창구로만 읽는다 | 변경 | 없음 | `admin`이 `MemberRepository`, `AdminTravelRecordQueryRepository`를 직접 쓴다. 직접 읽기를 늘리면 짚는다 |
+| 회원·여행 남기기 창구로만 읽는다 | 변경 | 일부 | 여행 기록은 `TravelRecordQuery` 창구로 읽는다(#817). `admin`이 `MemberRepository`를 직접 쓰는 것은 남아 있다. 직접 읽기를 늘리면 짚는다 |
 | `service_feedback.member_id`는 ID만 | | 없음 | FK 남음 |
 
 ## ⑫ 태그 — 안 씀 (10/26 결정)
