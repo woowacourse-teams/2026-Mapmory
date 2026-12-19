@@ -2,7 +2,7 @@ package com.mapmory.backend.admin.member;
 
 import com.mapmory.backend.member.api.AdminMemberSummary;
 import com.mapmory.backend.member.api.AuthProvider;
-import com.mapmory.backend.member.api.MemberQuery;
+import com.mapmory.backend.member.api.AdminMemberQuery;
 import com.mapmory.backend.travelrecord.api.MemberRecordCount;
 import com.mapmory.backend.travelrecord.api.RecordDetail;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
@@ -17,14 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminMemberService {
 
-    private final MemberQuery memberQuery;
+    private final AdminMemberQuery adminMemberQuery;
     private final TravelRecordQuery travelRecordQuery;
 
     public AdminMemberService(
-            MemberQuery memberQuery,
+            AdminMemberQuery adminMemberQuery,
             TravelRecordQuery travelRecordQuery
     ) {
-        this.memberQuery = memberQuery;
+        this.adminMemberQuery = adminMemberQuery;
         this.travelRecordQuery = travelRecordQuery;
     }
 
@@ -34,7 +34,7 @@ public class AdminMemberService {
         Long memberId = parseMemberId(normalizedKeyword);
 
         // 순서(가입 최신순, 같으면 id 큰 순)는 회원 창구가 정한다. 회원 엔티티의 필드 이름을 admin이 알지 않게 한다.
-        Page<AdminMemberSummary> result = memberQuery.searchForAdmin(
+        Page<AdminMemberSummary> result = adminMemberQuery.searchForAdmin(
                 normalizedKeyword,
                 provider,
                 memberId,
@@ -73,7 +73,7 @@ public class AdminMemberService {
 
     @Transactional(readOnly = true)
     public AdminMemberDetailResponse getMemberDetail(Long memberId, int page, int size) {
-        AdminMemberSummary member = memberQuery.getForAdmin(memberId);
+        AdminMemberSummary member = adminMemberQuery.getForAdmin(memberId);
 
         Page<RecordDetail> recordPage = travelRecordQuery.recordDetailsOf(memberId, PageRequest.of(page, size));
 

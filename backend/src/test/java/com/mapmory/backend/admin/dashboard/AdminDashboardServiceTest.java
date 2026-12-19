@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.member.api.AuthProvider;
-import com.mapmory.backend.member.api.MemberQuery;
+import com.mapmory.backend.member.api.AdminMemberQuery;
 import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 class AdminDashboardServiceTest {
 
-    private final MemberQuery members = mock(MemberQuery.class);
+    private final AdminMemberQuery members = mock(AdminMemberQuery.class);
     private final TravelRecordQuery records = mock(TravelRecordQuery.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-13T15:30:00Z"), ZoneId.of("Asia/Seoul"));
     private final AdminDashboardService service = new AdminDashboardService(members, records, clock);
