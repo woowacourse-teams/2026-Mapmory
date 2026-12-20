@@ -127,7 +127,11 @@ public class TravelRecordService {
      * <p>같은 회원이 이미 저장된 기록과 똑같은 사진 키 묶음으로 다시 보내면 새로 만들지 않고 그 기록을 돌려준다(#783).
      * 앱은 저장 응답을 못 받으면 결과를 모른 채 실패로 보여 주고, 사용자가 다시 누르면 같은 키가 온다.
      * 사진 키는 업로드마다 새로 발급하므로 같은 키 묶음이면 같은 저장 시도다. 그래서 제목·내용이 달라도 처음 기록을 그대로 돌려준다.
-     * 외부 호출(장소 조회, S3 확인) 전에 먼저 본다. 같은 저장이 동시에 두 번 오는 경우는 여기서 다루지 않는다(#805).
+     * 외부 호출(장소 조회, S3 확인) 전에 먼저 본다.
+     *
+     * <p>같은 저장이 동시에 두 번 오면 둘 다 앞의 확인을 지나칠 수 있다(#805). 그래서 저장 트랜잭션은 첫 쿼리로 회원 행을 잠그고,
+     * 잠근 뒤 같은 저장을 한 번 더 본다. 늦은 요청은 앞 요청이 커밋할 때까지 기다렸다가 그 기록을 돌려받는다.
+     * 잠그지 않으면 두 요청이 사진 키를 엇갈린 순서로 넣을 때 데드락(503)이, 아니면 유일 제약 위반(500)이 났다.
      * 일부만 겹치거나, 다른 회원의 기록이거나, 정리 큐의 키면 지금처럼 INVALID_OBJECT_KEY로 거절한다.
      */
     public CreatedTravelRecord create(Member member, TravelRecordCommand command) {
@@ -143,10 +147,10 @@ public class TravelRecordService {
         PlaceDetails place = resolvePlace(command);
         uploadedObjectVerifier.verifyAllUploaded(member.getId(), objectKeys.values());
 
-        return CreatedTravelRecord.created(createInTransaction(member, command, objectKeys, captureDates, tagIds, place, today));
+        return createInTransaction(member, command, objectKeys, captureDates, tagIds, place, today);
     }
 
-    private TravelRecord createInTransaction(
+    private CreatedTravelRecord createInTransaction(
             Member member,
             TravelRecordCommand command,
             ObjectKeys objectKeys,
@@ -156,7 +160,12 @@ public class TravelRecordService {
             LocalDate today
     ) {
         return transactionTemplate.execute(status -> {
-            activeMemberGuard.require(member.getId());
+            // 첫 쿼리로 잠근다(#713). 같은 회원의 저장은 여기서 한 줄로 선다.
+            activeMemberGuard.requireLocked(member.getId());
+            Optional<TravelRecord> sameUpload = sameUploadOf(member.getId(), objectKeys);
+            if (sameUpload.isPresent()) {
+                return replayed(member, command, sameUpload.get(), objectKeys);
+            }
             validateObjectKeysAreAvailable(objectKeys.values());
             Region region = resolveRegion(command, place);
             TravelRecord travelRecord = TravelRecord.of(
@@ -176,7 +185,7 @@ public class TravelRecordService {
             notificationOutboxWriter.save(savedTravelRecord.getId(), member.getId(), command.pushTokenId());
             eventPublisher.publishEvent(new TravelRecordChanged(member.getId()));
 
-            return savedTravelRecord;
+            return CreatedTravelRecord.created(savedTravelRecord);
         });
     }
 
@@ -188,19 +197,31 @@ public class TravelRecordService {
             return Optional.empty();
         }
         return readOnlyTransactionTemplate.execute(status -> {
-            List<MediaOwner> owners = travelRecordRepository.findMediaOwnersByObjectKeyIn(keys);
-            if (owners.size() != keys.size()) {
-                return Optional.<TravelRecord>empty();
+            Optional<TravelRecord> sameUpload = sameUploadOf(memberId, objectKeys);
+            if (sameUpload.isPresent()) {
+                activeMemberGuard.require(memberId);
             }
-            Long travelRecordId = owners.getFirst().travelRecordId();
-            boolean oneRecordOfMember = owners.stream().allMatch(owner ->
-                    owner.travelRecordId().equals(travelRecordId) && owner.memberId().equals(memberId));
-            if (!oneRecordOfMember || travelRecordRepository.countMediaByTravelRecordId(travelRecordId) != keys.size()) {
-                return Optional.<TravelRecord>empty();
-            }
-            activeMemberGuard.require(memberId);
-            return travelRecordRepository.findById(travelRecordId);
+            return sameUpload;
         });
+    }
+
+    // 트랜잭션 안에서 부른다. 저장 전 빠른 확인과, 회원 행을 잠근 뒤 다시 보는 확인이 같은 기준을 쓴다.
+    private Optional<TravelRecord> sameUploadOf(Long memberId, ObjectKeys objectKeys) {
+        List<String> keys = objectKeys.values();
+        if (keys.isEmpty()) {
+            return Optional.empty();
+        }
+        List<MediaOwner> owners = travelRecordRepository.findMediaOwnersByObjectKeyIn(keys);
+        if (owners.size() != keys.size()) {
+            return Optional.empty();
+        }
+        Long travelRecordId = owners.getFirst().travelRecordId();
+        boolean oneRecordOfMember = owners.stream().allMatch(owner ->
+                owner.travelRecordId().equals(travelRecordId) && owner.memberId().equals(memberId));
+        if (!oneRecordOfMember || travelRecordRepository.countMediaByTravelRecordId(travelRecordId) != keys.size()) {
+            return Optional.empty();
+        }
+        return travelRecordRepository.findById(travelRecordId);
     }
 
     // 다시 온 저장인데 제목·내용·날짜가 처음과 다르면 WARN으로 남긴다. 처음 기록을 그대로 돌려주므로 두 번째 값은 버려진다.
