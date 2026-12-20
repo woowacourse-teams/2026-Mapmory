@@ -187,7 +187,9 @@ class RecordCreateLockSideEffectIntegrationTest extends IntegrationTest {
                 memberRepository.findByIdForUpdate(locked.getId()).orElseThrow();
                 lockHeld.countDown();
                 try {
-                    release.await(10, TimeUnit.SECONDS);
+                    if (!release.await(10, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("잠금을 풀라는 신호가 오지 않았다");
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                 }
