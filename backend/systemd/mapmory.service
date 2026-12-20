@@ -5,8 +5,8 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=ubuntu
-Group=ubuntu
+User=mapmory
+Group=mapmory
 WorkingDirectory=/opt/mapmory
 EnvironmentFile=/etc/mapmory.env
 EnvironmentFile=-/etc/mapmory-deployment-cache.env
