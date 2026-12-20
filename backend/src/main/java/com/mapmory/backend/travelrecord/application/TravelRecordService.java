@@ -42,7 +42,6 @@ import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.data.domain.Page;
@@ -128,7 +127,7 @@ public class TravelRecordService {
      * <p>같은 회원이 이미 저장된 기록과 똑같은 사진 키 묶음으로 다시 보내면 새로 만들지 않고 그 기록을 돌려준다(#783).
      * 앱은 저장 응답을 못 받으면 결과를 모른 채 실패로 보여 주고, 사용자가 다시 누르면 같은 키가 온다.
      * 사진 키는 업로드마다 새로 발급하므로 같은 키 묶음이면 같은 저장 시도다. 그래서 제목·내용이 달라도 처음 기록을 그대로 돌려준다.
-     * 외부 호출(장소 조회, S3 확인) 전에 먼저 보고, 동시에 두 요청이 와서 한쪽이 키를 먼저 넣었을 때도 실패한 쪽이 다시 본다.
+     * 외부 호출(장소 조회, S3 확인) 전에 먼저 본다. 같은 저장이 동시에 두 번 오는 경우는 여기서 다루지 않는다(#805).
      * 일부만 겹치거나, 다른 회원의 기록이거나, 정리 큐의 키면 지금처럼 INVALID_OBJECT_KEY로 거절한다.
      */
     public CreatedTravelRecord create(Member member, TravelRecordCommand command) {
@@ -144,18 +143,7 @@ public class TravelRecordService {
         PlaceDetails place = resolvePlace(command);
         uploadedObjectVerifier.verifyAllUploaded(member.getId(), objectKeys.values());
 
-        try {
-            return CreatedTravelRecord.created(createInTransaction(member, command, objectKeys, captureDates, tagIds, place, today));
-        } catch (BusinessException | DataIntegrityViolationException exception) {
-            // 앞서 본 뒤 겹친 요청이 같은 키로 먼저 저장했으면, 키 검사(INVALID_OBJECT_KEY)나 유일 제약에서 여기로 온다.
-            if (exception instanceof BusinessException businessException
-                    && businessException.getErrorCode() != TravelRecordErrorCode.INVALID_OBJECT_KEY) {
-                throw exception;
-            }
-            return findSameUpload(member.getId(), objectKeys)
-                    .map(travelRecord -> replayed(member, command, travelRecord, objectKeys))
-                    .orElseThrow(() -> exception);
-        }
+        return CreatedTravelRecord.created(createInTransaction(member, command, objectKeys, captureDates, tagIds, place, today));
     }
 
     private TravelRecord createInTransaction(

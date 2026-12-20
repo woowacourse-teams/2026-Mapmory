@@ -2,7 +2,6 @@ package com.mapmory.backend.travelrecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.willAnswer;
 import static org.mockito.BDDMockito.willReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -12,15 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.mapmory.backend.IntegrationTest;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,43 +104,6 @@ class CreateRecordReplayAcceptanceTest extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.data").doesNotExist());
         assertThat(recordCountOfLatestMember()).isZero();
-    }
-
-    @Test
-    void 같은_저장이_동시에_두_번_와도_기록은_하나이고_둘_다_성공한다() throws Exception {
-        // 두 요청이 모두 "이미 있는 기록 없음"을 본 뒤 S3 확인에서 만나게 해, 둘 다 저장까지 가게 한다.
-        // 사진 2장은 요청 안에서 동시에 확인하므로 요청 2개 × 사진 2장이 모두 들어와야 풀린다.
-        // 그래서 200은 사전 판정이 아니라, 저장에서 진 쪽이 다시 판정한 결과다.
-        CountDownLatch bothChecking = new CountDownLatch(4);
-        willAnswer(invocation -> {
-            bothChecking.countDown();
-            if (!bothChecking.await(5, TimeUnit.SECONDS)) {
-                throw new AssertionError("두 요청이 S3 확인에서 만나지 못했다");
-            }
-            return true;
-        }).given(uploadedObjectChecker).exists(anyString());
-
-        ExecutorService executor = Executors.newFixedThreadPool(2);
-        try {
-            List<Future<MvcResult>> requests = new ArrayList<>();
-            for (int i = 0; i < 2; i++) {
-                requests.add(executor.submit(() -> create(accessToken, "도쿄 여행", photoA, photoB).andReturn()));
-            }
-            List<Integer> statuses = new ArrayList<>();
-            List<Long> ids = new ArrayList<>();
-            for (Future<MvcResult> request : requests) {
-                MvcResult result = request.get(30, TimeUnit.SECONDS);
-                statuses.add(result.getResponse().getStatus());
-                ids.add(((Number) JsonPath.read(result.getResponse().getContentAsString(), "$.data.id")).longValue());
-            }
-
-            assertThat(statuses).containsExactlyInAnyOrder(201, 200);
-            assertThat(ids.get(0)).isEqualTo(ids.get(1));
-            assertThat(recordCountOfLatestMember()).isEqualTo(1);
-            verify(uploadedObjectChecker, times(4)).exists(anyString());
-        } finally {
-            executor.shutdownNow();
-        }
     }
 
     private ResultActions create(String token, String title, String... photoKeys) throws Exception {
