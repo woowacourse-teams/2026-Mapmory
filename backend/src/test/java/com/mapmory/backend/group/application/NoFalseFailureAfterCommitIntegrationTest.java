@@ -16,6 +16,8 @@ import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.travelrecord.domain.ObjectKeys;
 import com.mapmory.backend.travelrecord.domain.TravelRecord;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,7 +30,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.datasource.DelegatingDataSource;
 
 /**
  * 그룹 쓰기는 커밋한 뒤 커넥션을 다시 빌리지 않는다. 그래서 "저장됐는데 실패 응답"이 생기지 않는다. (문서 21, #801 보완)
@@ -39,15 +45,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * <p>재현: 요청 하나(이 테스트의 스레드)에서 커넥션을 두 번째로 빌리면 Hikari의 풀 대기 초과와 같은 예외를 던진다.
  * 구현 방식(어떤 메서드가 읽는지)에 묶이지 않게 커넥션을 빌리는 곳에 건다.
  *
- * <p>DataSource spy를 이 클래스에만 두므로 이 클래스는 컨텍스트를 따로 띄운다.
+ * <p>DataSource를 감싸는 설정을 이 클래스에만 두므로 이 클래스는 컨텍스트를 따로 띄운다. 감싼 것은 가장 바깥이라
+ * 모니터링 프록시와 Hikari는 그대로다. 이 테스트가 정한 범위({@link #withOneConnection}) 밖에서는 아무 일도 하지 않는다.
  */
+@Import(NoFalseFailureAfterCommitIntegrationTest.OneBorrowPerRequest.class)
 class NoFalseFailureAfterCommitIntegrationTest extends IntegrationTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 17);
     private static final ThreadLocal<int[]> BORROWS = new ThreadLocal<>();
-
-    @MockitoSpyBean
-    private DataSource dataSource;
 
     @Autowired
     private AlbumService albumService;
@@ -81,14 +86,6 @@ class NoFalseFailureAfterCommitIntegrationTest extends IntegrationTest {
     void setUp() throws Exception {
         willAnswer(invocation -> new ExpiringUrl("https://cdn.test/" + invocation.getArgument(0), 300))
                 .given(recordMediaUrlService).createViewUrl(anyString());
-        willAnswer(invocation -> {
-            int[] borrows = BORROWS.get();
-            if (borrows != null && ++borrows[0] > 1) {
-                throw new SQLTransientConnectionException(
-                        "HikariPool-1 - Connection is not available, request timed out after 1000ms (test)");
-            }
-            return invocation.callRealMethod();
-        }).given(dataSource).getConnection();
         Long regionId = jdbcTemplate.queryForObject(
                 "SELECT id FROM region WHERE region_type = 'PROVINCE' ORDER BY id LIMIT 1", Long.class);
         region = regionRepository.findById(regionId).orElseThrow();
@@ -194,5 +191,40 @@ class NoFalseFailureAfterCommitIntegrationTest extends IntegrationTest {
     private Member socialMember() {
         return memberRepository.save(
                 Member.ofOAuth(AuthProvider.KAKAO, UUID.randomUUID().toString(), "회원", UUID.randomUUID()));
+    }
+
+    @TestConfiguration
+    static class OneBorrowPerRequest {
+
+        @Bean
+        static BeanPostProcessor oneBorrowPerRequestDataSource() {
+            return new BeanPostProcessor() {
+                @Override
+                public Object postProcessAfterInitialization(Object bean, String beanName) {
+                    if (bean instanceof DataSource dataSource && !(bean instanceof OneBorrowDataSource)) {
+                        return new OneBorrowDataSource(dataSource);
+                    }
+                    return bean;
+                }
+            };
+        }
+    }
+
+    // 범위 안에서 두 번째로 빌리면 Hikari의 풀 대기 초과와 같은 예외를 던진다.
+    static class OneBorrowDataSource extends DelegatingDataSource {
+
+        OneBorrowDataSource(DataSource target) {
+            super(target);
+        }
+
+        @Override
+        public Connection getConnection() throws SQLException {
+            int[] borrows = BORROWS.get();
+            if (borrows != null && ++borrows[0] > 1) {
+                throw new SQLTransientConnectionException(
+                        "HikariPool-1 - Connection is not available, request timed out after 1000ms (test)");
+            }
+            return super.getConnection();
+        }
     }
 }
