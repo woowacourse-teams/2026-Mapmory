@@ -277,7 +277,7 @@ class TravelRecordConcurrentUpdateIntegrationTest extends IntegrationTest {
             Long removedTag = tagRepository.save(Tag.of(member, "뺄 태그")).getId();
             Long addedTag = tagRepository.save(Tag.of(member, "붙일 태그")).getId();
             List<String> photos = List.of(photoKey(member));
-            Long recordId = travelRecordService.create(member, command("여행", photos, List.of(removedTag))).getId();
+            Long recordId = travelRecordService.create(member, command("여행", photos, List.of(removedTag))).travelRecord().getId();
             long deleteDelayMillis = ThreadLocalRandom.current().nextLong(0, 31);
 
             List<String> outcomes = runAtOnce(List.of(
@@ -356,7 +356,7 @@ class TravelRecordConcurrentUpdateIntegrationTest extends IntegrationTest {
         Member member = socialMember();
         Long tagId = tagRepository.save(Tag.of(member, "뺄 태그")).getId();
         List<String> photos = List.of(photoKey(member));
-        Long recordId = travelRecordService.create(member, command("여행", photos, List.of(tagId))).getId();
+        Long recordId = travelRecordService.create(member, command("여행", photos, List.of(tagId))).travelRecord().getId();
         TransactionTemplate deletion = new TransactionTemplate(transactionManager);
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -425,7 +425,7 @@ class TravelRecordConcurrentUpdateIntegrationTest extends IntegrationTest {
     }
 
     private Long create(Member member, List<String> photos) {
-        return travelRecordService.create(member, command("여행", photos, List.of())).getId();
+        return travelRecordService.create(member, command("여행", photos, List.of())).travelRecord().getId();
     }
 
     private TravelRecordCommand command(String title, List<String> objectKeys, List<Long> tagIds) {

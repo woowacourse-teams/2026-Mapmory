@@ -176,7 +176,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result).isNotNull();
         verify(regionResolver).resolve("JP", null, null);
@@ -252,7 +252,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getRegion()).isEqualTo(district);
         assertThat(result.getPlace()).isEqualTo(new RecordedPlace(
@@ -274,7 +274,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getRegion()).isEqualTo(district);
         assertThat(result.getPlace().id()).isEqualTo("ChIJ-park");
@@ -308,7 +308,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getContent()).isEmpty();
     }
@@ -349,7 +349,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getStartDate()).isEqualTo(TODAY);
         assertThat(result.getEndDate()).isEqualTo(TODAY);
@@ -364,7 +364,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, createCommand(TODAY, TODAY));
+        TravelRecord result = travelRecordService.create(member, createCommand(TODAY, TODAY)).travelRecord();
 
         assertThat(result.getEndDate()).isEqualTo(TODAY);
     }
@@ -386,7 +386,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getRegion()).isEqualTo(busan);
         verify(travelRecordRepository).save(result);
@@ -400,7 +400,7 @@ class TravelRecordServiceTest {
         when(travelRecordRepository.save(any(TravelRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        TravelRecord result = travelRecordService.create(member, command);
+        TravelRecord result = travelRecordService.create(member, command).travelRecord();
 
         assertThat(result.getRegion()).isEqualTo(jejuCity);
         verify(travelRecordRepository).save(result);
