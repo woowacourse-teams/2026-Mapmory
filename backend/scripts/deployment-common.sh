@@ -175,7 +175,7 @@ ensure_slot_link() {
 
   local release="$MAPMORY_RELEASES/bootstrap-$slot-$(date -u +%Y%m%dT%H%M%SZ)-${DEPLOYMENT_ID}"
   install -d -o root -g root -m 755 "$release"
-  install -o ubuntu -g ubuntu -m 644 "$source_jar" "$release/mapmory-backend.jar"
+  install -o mapmory -g mapmory -m 644 "$source_jar" "$release/mapmory-backend.jar"
   printf 'bootstrap\n' > "$release/.mapmory-release"
   local temporary="$slot_dir/.current-$DEPLOYMENT_ID"
   ln -s "$release" "$temporary"

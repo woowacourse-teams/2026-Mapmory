@@ -27,7 +27,7 @@ systemctl disable mapmory mapmory-green
 systemctl stop "$target_service" || true
 rm -rf -- "$release"
 install -d -o root -g root -m 755 "$release"
-install -o ubuntu -g ubuntu -m 644 "$staged_jar" "$release/mapmory-backend.jar"
+install -o mapmory -g mapmory -m 644 "$staged_jar" "$release/mapmory-backend.jar"
 sha256sum "$release/mapmory-backend.jar" > "$release/sha256"
 printf '%s\n' "$DEPLOYMENT_ID" > "$release/deployment-id"
 printf 'pending\n' > "$release/.mapmory-release"
