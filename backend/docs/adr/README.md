@@ -40,3 +40,4 @@ Mapmory 백엔드의 주요 설계 결정을 기록한다.
 | [0031](0031-service-level-objectives.md) | 서비스 수준 목표(SLO)를 정하고 알람 기준을 SLO에서 끌어낸다 | 채택 |
 | [0032](0032-request-db-usage-and-slow-logs.md) | 요청별 SQL 수와 DB 시간을 재고 느린 요청·쿼리를 로그로 남긴다 | 채택 |
 | [0034](0034-travel-statistics-member-cache.md) | 여행 통계를 회원별 메모리 캐시에 둔다 | 제안 |
+| [0035](0035-photo-import-record-first.md) | 사진 대량 저장은 기록을 먼저 만들고, 사진은 기기의 사진 ID로 한 장씩 따라오게 한다 | 제안 |
