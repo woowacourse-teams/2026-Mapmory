@@ -2,6 +2,7 @@ package com.mapmory.backend.group.application;
 
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.group.api.AlbumUpdated;
+import com.mapmory.backend.group.application.AlbumQueryService.UnsignedDetail;
 import com.mapmory.backend.group.domain.Album;
 import com.mapmory.backend.group.domain.AlbumRepository;
 import com.mapmory.backend.group.domain.TravelGroup;
@@ -69,16 +70,16 @@ public class AlbumService {
      * 내 기록 하나로 새 앨범을 연다. 지역을 보내지 않으면 그 기록의 지역이다.
      */
     public AlbumDetail open(Long memberId, Long groupId, Long travelRecordId, String name, Long regionId) {
-        Long albumId = transactionTemplate.execute(status -> {
+        UnsignedDetail detail = transactionTemplate.execute(status -> {
             TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
             OwnedRecord record = findOwnedRecord(travelRecordId, memberId);
             Region region = findRegion(regionId == null ? record.regionId() : regionId);
             String albumName = Album.nameFor(name, record.title(), region);
             Album album = albumRepository.save(Album.open(groupId, albumName, region, memberId, record.id()));
             publishUpdated(group, album, memberId);
-            return album.getId();
+            return albumQueryService.unsignedDetailInWrite(album, memberId);
         });
-        return albumQueryService.detailAfterWrite(memberId, groupId, albumId);
+        return albumQueryService.signed(detail);
     }
 
     /**
@@ -87,13 +88,13 @@ public class AlbumService {
      * 한 번 더 들어와 같은 응답을 준다. 그래서 이 메서드는 트랜잭션을 직접 연다(GroupInvitationService.accept와 같다).
      */
     public AlbumEntryResult addEntry(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
-        boolean created;
+        Added added;
         try {
-            created = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            added = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
         } catch (DataIntegrityViolationException exception) {
-            created = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            added = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
         }
-        return new AlbumEntryResult(albumQueryService.detailAfterWrite(memberId, groupId, albumId), created);
+        return new AlbumEntryResult(albumQueryService.signed(added.detail()), added.created());
     }
 
     /**
@@ -103,7 +104,7 @@ public class AlbumService {
         if (name == null && regionId == null) {
             throw new BusinessException(GroupErrorCode.EMPTY_ALBUM_UPDATE);
         }
-        transactionTemplate.executeWithoutResult(status -> {
+        UnsignedDetail detail = transactionTemplate.execute(status -> {
             groupMembership.lockGroupOf(groupId, memberId);
             Album album = findAlbum(albumId, groupId);
             if (name != null) {
@@ -112,12 +113,13 @@ public class AlbumService {
             if (regionId != null) {
                 album.changeRegion(findRegion(regionId));
             }
+            return albumQueryService.unsignedDetailInWrite(album, memberId);
         });
-        return albumQueryService.detailAfterWrite(memberId, groupId, albumId);
+        return albumQueryService.signed(detail);
     }
 
-    // 새로 담았으면 true, 이미 담은 기록이면 false다.
-    private boolean add(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
+    // 새로 담았는지(이미 담은 기록이면 false)와 서명 전 응답.
+    private Added add(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
         TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
         Album album = findAlbum(albumId, groupId);
         OwnedRecord record = findOwnedRecord(travelRecordId, memberId);
@@ -126,7 +128,12 @@ public class AlbumService {
         if (created) {
             publishUpdated(group, album, memberId);
         }
-        return created;
+        // 새 항목을 INSERT해 담은 시각(created_at)을 채운다. 동시에 같은 기록을 담아 유니크 제약에 걸리면 여기서 나서 위에서 다시 들어온다.
+        albumRepository.flush();
+        return new Added(created, albumQueryService.unsignedDetailInWrite(album, memberId));
+    }
+
+    private record Added(boolean created, UnsignedDetail detail) {
     }
 
     // 알림은 커밋된 뒤 따로 보낸다(ADR 0022 결정 7). 받을 멤버는 그룹 잠금 아래에서 정한다.
