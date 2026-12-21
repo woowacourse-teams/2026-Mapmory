@@ -62,7 +62,7 @@ internal fun GroupAccountRoute(
             }
         } finally { invitationLoading = false }
     }
-    LaunchedEffect(session, account?.generation, retry) {
+    LaunchedEffect(session, account?.generation, account?.recoveryRequired, retry) {
         session?.state?.first { !it.transitioning }
         restoring = account?.member == null; restoreError = null
         val result = session?.restore()

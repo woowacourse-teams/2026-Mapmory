@@ -31,6 +31,7 @@ internal fun TripRecordListRoute(
     initialLocationId: Long?,
     tripRecordRevision: Long,
     pendingSaves: List<BackgroundTripRecordSave>,
+    recoverSession: (() -> Unit)?,
     onRetryPendingSave: (Long) -> Unit,
     onDismissPendingSave: (Long) -> Unit,
     onOpenMap: () -> Unit,
@@ -143,7 +144,8 @@ internal fun TripRecordListRoute(
         },
         onRetryClick = {
             analytics.logEvent(MapmoryAnalyticsEvent.JOURNAL_RETRY_CLICKED)
-            scope.launch { retryTripRecordList(viewModel, initialLocationId, layout) }
+            if (recoverSession != null) recoverSession()
+            else scope.launch { retryTripRecordList(viewModel, initialLocationId, layout) }
         },
         onProfileClick = onOpenProfile,
         onSettingsClick = onOpenSettings,
