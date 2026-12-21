@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.Name;
 import org.springframework.validation.annotation.Validated;
 
 /**
@@ -21,6 +22,7 @@ import org.springframework.validation.annotation.Validated;
 public record GroupLockBulkheadProperties(
         @Positive int perGroup,
         @Positive int total,
-        @NotNull @DurationMin(millis = 1) Duration wait
+        // wait는 Object.wait()와 겹쳐 레코드 이름으로 못 쓴다. 설정 키는 wait 그대로 둔다.
+        @NotNull @DurationMin(millis = 1) @Name("wait") Duration waitLimit
 ) {
 }

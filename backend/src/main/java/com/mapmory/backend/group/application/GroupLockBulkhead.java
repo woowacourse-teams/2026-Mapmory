@@ -32,7 +32,7 @@ public class GroupLockBulkhead {
     public GroupLockBulkhead(GroupLockBulkheadProperties properties) {
         this.total = new Semaphore(properties.total(), true);
         this.perGroupPermits = properties.perGroup();
-        this.waitNanos = properties.wait().toNanos();
+        this.waitNanos = properties.waitLimit().toNanos();
     }
 
     /**
