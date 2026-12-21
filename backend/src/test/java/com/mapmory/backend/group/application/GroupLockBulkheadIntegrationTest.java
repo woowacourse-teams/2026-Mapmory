@@ -47,7 +47,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 1.5초 안에 못 들어가면 커넥션을 빌리지 않고 503 RETRY_LATER다. 배치(기록 삭제 뒤 앨범 정리, 비활성 회원 나가기)는 넣지 않는다.
  *
  * <p>테스트 DB의 잠금 대기 한도는 MySQL 기본(50초)이라, 다른 커넥션이 그룹 행을 쥐는 동안 기다리는 요청은 풀릴 때까지 기다린다.
- * 풀은 기본 10개, 커넥션 대기는 기본 30초다.
+ * 풀은 기본 10개, 커넥션 대기는 0.5초다(IntegrationTest). 기록·앨범은 잠그기 전에 모두 만들어 둔다.
+ * 준비가 몰린 풀에서 커넥션을 기다리다 실패하면 확인하려는 것과 다른 이유로 깨진다.
  */
 class GroupLockBulkheadIntegrationTest extends IntegrationTest {
 
@@ -106,12 +107,14 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
     void 잠긴_그룹을_기다리는_요청이_몰려도_다른_그룹의_담기는_1초_안에_끝난다() throws Exception {
         Album locked = album();
         Album other = album();
+        List<Long> waiting = records(locked, 10);
+        Long otherRecord = record(other.owner());
         Future<?> holder = holdGroupLock(locked.groupId());
-        List<Future<String>> waiters = addAtOnce(locked, 10);
+        List<Future<String>> waiters = addAtOnce(locked, waiting);
         Thread.sleep(700);
 
         long started = System.nanoTime();
-        String outcome = outcomeOf(() -> albumService.addEntry(other.ownerId(), other.groupId(), other.albumId(), record(other.owner())));
+        String outcome = outcomeOf(() -> albumService.addEntry(other.ownerId(), other.groupId(), other.albumId(), otherRecord));
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
 
         holder.get(10, TimeUnit.SECONDS);
@@ -123,9 +126,10 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
     @Test
     void 잠긴_그룹은_3개만_잠금을_기다리고_나머지는_커넥션_없이_RETRY_LATER로_끝난다() throws Exception {
         Album locked = album();
+        List<Long> waiting = records(locked, 10);
         Future<?> holder = holdGroupLock(locked.groupId());
 
-        List<Future<String>> waiters = addAtOnce(locked, 10);
+        List<Future<String>> waiters = addAtOnce(locked, waiting);
         List<String> outcomes = outcomes(waiters);
         holder.get(10, TimeUnit.SECONDS);
 
@@ -137,11 +141,13 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
     void 여러_그룹이_잠겨도_잠금을_기다리는_요청은_전체_5개까지다() throws Exception {
         Album first = album();
         Album second = album();
+        List<Long> firstWaiting = records(first, 3);
+        List<Long> secondWaiting = records(second, 3);
         Future<?> firstHolder = holdGroupLock(first.groupId());
         Future<?> secondHolder = holdGroupLock(second.groupId());
 
-        List<Future<String>> waiters = new ArrayList<>(addAtOnce(first, 3));
-        waiters.addAll(addAtOnce(second, 3));
+        List<Future<String>> waiters = new ArrayList<>(addAtOnce(first, firstWaiting));
+        waiters.addAll(addAtOnce(second, secondWaiting));
         List<String> outcomes = outcomes(waiters);
         firstHolder.get(10, TimeUnit.SECONDS);
         secondHolder.get(10, TimeUnit.SECONDS);
@@ -158,8 +164,9 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
         Member leaver = socialMember();
         groupInvitationService.accept(leaver.getId(), groupInvitationService.create(locked.ownerId(), locked.groupId()).getToken());
         Long recordToOpen = record(locked.owner());
+        List<Long> waiting = records(locked, 3);
         Future<?> holder = holdGroupLock(locked.groupId());
-        List<Future<String>> queued = addAtOnce(locked, 3);
+        List<Future<String>> queued = addAtOnce(locked, waiting);
         Thread.sleep(300);
 
         List<Future<String>> others = List.of(
@@ -178,11 +185,14 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
         assertThat(outcomes).as("앨범 열기, 앨범 바꾸기, 그룹 이름, 초대 수락, 나가기").containsOnly("RETRY_LATER");
     }
 
+    // 내부 서버(커넥션 대기 1초)에서는 지금도 150요청 모두 성공했다. 테스트의 커넥션 대기는 0.5초라 지금은 일부가 풀 대기 초과다.
+    // 줄을 메모리로 옮기면 커넥션 대기와 상관없이 모두 성공해야 한다.
     @Test
     void 평소_몰림_같은_앨범에_30개를_동시에_담으면_모두_성공한다() throws Exception {
         Album album = album();
+        List<Long> records = records(album, 30);
 
-        List<String> outcomes = outcomes(addAtOnce(album, 30));
+        List<String> outcomes = outcomes(addAtOnce(album, records));
 
         assertThat(outcomes).containsOnly("OK");
         assertThat(jdbcTemplate.queryForObject(
@@ -205,11 +215,15 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
         return holder;
     }
 
-    private List<Future<String>> addAtOnce(Album album, int count) {
+    private List<Long> records(Album album, int count) {
         List<Long> records = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             records.add(record(album.owner()));
         }
+        return records;
+    }
+
+    private List<Future<String>> addAtOnce(Album album, List<Long> records) {
         CountDownLatch start = new CountDownLatch(1);
         List<Future<String>> futures = new ArrayList<>();
         for (Long recordId : records) {
