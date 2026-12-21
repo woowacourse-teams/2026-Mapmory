@@ -34,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -47,9 +48,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 1.5초 안에 못 들어가면 커넥션을 빌리지 않고 503 RETRY_LATER다. 배치(기록 삭제 뒤 앨범 정리, 비활성 회원 나가기)는 넣지 않는다.
  *
  * <p>테스트 DB의 잠금 대기 한도는 MySQL 기본(50초)이라, 다른 커넥션이 그룹 행을 쥐는 동안 기다리는 요청은 풀릴 때까지 기다린다.
- * 풀은 기본 10개, 커넥션 대기는 0.5초다(IntegrationTest). 기록·앨범은 잠그기 전에 모두 만들어 둔다.
+ * 풀은 운영과 같은 10개(이 클래스에서 지정), 커넥션 대기는 0.5초다(IntegrationTest). 기록·앨범은 잠그기 전에 모두 만들어 둔다.
  * 준비가 몰린 풀에서 커넥션을 기다리다 실패하면 확인하려는 것과 다른 이유로 깨진다.
  */
+// 테스트 기본 풀(local 설정)은 5개라, 잠금을 쥔 커넥션 + 잠금을 기다리는 요청(최대 5)을 운영처럼 담지 못한다. 운영·개발과 같은 10개로 둔다.
+@TestPropertySource(properties = "spring.datasource.hikari.maximum-pool-size=10")
 class GroupLockBulkheadIntegrationTest extends IntegrationTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 17);
