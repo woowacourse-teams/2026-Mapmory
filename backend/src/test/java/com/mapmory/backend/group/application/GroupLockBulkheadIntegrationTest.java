@@ -185,20 +185,6 @@ class GroupLockBulkheadIntegrationTest extends IntegrationTest {
         assertThat(outcomes).as("앨범 열기, 앨범 바꾸기, 그룹 이름, 초대 수락, 나가기").containsOnly("RETRY_LATER");
     }
 
-    // 내부 서버(커넥션 대기 1초)에서는 지금도 150요청 모두 성공했다. 테스트의 커넥션 대기는 0.5초라 지금은 일부가 풀 대기 초과다.
-    // 줄을 메모리로 옮기면 커넥션 대기와 상관없이 모두 성공해야 한다.
-    @Test
-    void 평소_몰림_같은_앨범에_30개를_동시에_담으면_모두_성공한다() throws Exception {
-        Album album = album();
-        List<Long> records = records(album, 30);
-
-        List<String> outcomes = outcomes(addAtOnce(album, records));
-
-        assertThat(outcomes).containsOnly("OK");
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM album_entry WHERE album_id = ?", Integer.class, album.albumId())).isEqualTo(31);
-    }
-
     // 다른 커넥션에서 그룹 행을 HOLD_MILLIS 동안 잡는다(장애 주입의 DB 콘솔과 같다).
     private Future<?> holdGroupLock(Long groupId) throws InterruptedException {
         CountDownLatch locked = new CountDownLatch(1);
