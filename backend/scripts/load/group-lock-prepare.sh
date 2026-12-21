@@ -73,7 +73,9 @@ read -r -p "다른 DB가 맞으면 y: " ok
 login=$(curl -sf -X POST "$API/auth/login/guest")
 ACCESS_TOKEN=$(jq -r '.data.accessToken' <<< "$login")
 REFRESH_TOKEN=$(jq -r '.data.refreshToken' <<< "$login")
-MEMBER_ID=$(curl -sf -H "Authorization: Bearer $ACCESS_TOKEN" "$API/members/me" | jq -r '.data.id')
+# /members/me 응답에는 id가 없다. access 토큰(JWT)의 sub가 회원 id다.
+MEMBER_ID=$(python3 -c 'import sys,json,base64;p=sys.argv[1].split(".")[1];print(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4)))["sub"])' "$ACCESS_TOKEN")
+[[ $MEMBER_ID =~ ^[0-9]+$ ]] || { echo "회원 id를 못 읽음: $MEMBER_ID" >&2; exit 1; }
 echo "회원 $MEMBER_ID (게스트로 만듦)"
 
 sql "UPDATE member SET provider = 'KAKAO' WHERE id = $MEMBER_ID AND provider = 'GUEST'"
