@@ -66,6 +66,64 @@ public class GroupLockBulkhead {
         });
     }
 
+    /**
+     * 어느 그룹인지 트랜잭션 안에서야 아는 요청(초대 수락: 초대 코드로 그룹을 찾는다)용. 전체 자리를 먼저 받고,
+     * 그룹을 알게 되면 {@link Ticket#enterGroup}으로 그룹 자리를 받는다.
+     *
+     * <p>그룹을 찾으려고 트랜잭션 밖에서 한 번 더 읽으면 요청 하나가 커넥션을 두 번 빌린다. 커밋 뒤 거짓 실패를 막으려고
+     * 지킨 "커넥션 한 번"(ADR 0036)이 깨진다. 대신 그룹 자리는 커넥션을 쥔 채 기다리는데, 전체 자리를 먼저 받았으므로
+     * 이렇게 쥐는 커넥션도 전체 수(total) 안에 든다.
+     *
+     * <p>다른 요청은 그룹 → 전체, 이 요청은 전체 → 그룹 순서로 받는다. 순서가 엇갈려도 모두 기한이 있는 대기라
+     * 서로 영원히 막히지 않고, 최악이면 기한에 RETRY_LATER다.
+     */
+    public Ticket enterTotalFirst() {
+        long started = System.nanoTime();
+        long deadline = started + waitNanos;
+        acquire(total, deadline, started);
+        return new Ticket(started, deadline);
+    }
+
+    public final class Ticket implements AutoCloseable {
+
+        private final long started;
+        private final long deadline;
+        private Long groupId;
+        private Slot slot;
+
+        private Ticket(long started, long deadline) {
+            this.started = started;
+            this.deadline = deadline;
+        }
+
+        public void enterGroup(Long groupId) {
+            if (slot != null) {
+                throw new IllegalStateException("그룹 자리를 이미 받았다");
+            }
+            Slot joined = join(groupId);
+            try {
+                acquire(joined.semaphore, deadline, started);
+            } catch (RuntimeException exception) {
+                leave(groupId);
+                throw exception;
+            }
+            this.groupId = groupId;
+            this.slot = joined;
+        }
+
+        @Override
+        public void close() {
+            try {
+                if (slot != null) {
+                    slot.semaphore.release();
+                    leave(groupId);
+                }
+            } finally {
+                total.release();
+            }
+        }
+    }
+
     // 그룹마다 자리를 쓰는 요청 수를 세어, 아무도 없으면 지운다. 그룹이 늘어도 맵이 자라지 않는다.
     private Slot join(Long groupId) {
         return perGroup.compute(groupId, (id, slot) -> {
