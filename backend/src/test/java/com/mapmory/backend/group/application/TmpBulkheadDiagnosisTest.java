@@ -153,7 +153,9 @@ class TmpBulkheadDiagnosisTest extends IntegrationTest {
         for (Long recordId : records) {
             futures.add(executor.submit(() -> {
                 start.await();
-                return outcomeOf(() -> albumService.addEntry(album.ownerId(), album.groupId(), album.albumId(), recordId));
+                long t = System.nanoTime();
+                String r = outcomeOf(() -> albumService.addEntry(album.ownerId(), album.groupId(), album.albumId(), recordId));
+                return r + " #" + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t) + "ms";
             }));
         }
         start.countDown();
@@ -175,7 +177,13 @@ class TmpBulkheadDiagnosisTest extends IntegrationTest {
         } catch (BusinessException exception) {
             return exception.getErrorCode() == CommonErrorCode.RETRY_LATER ? "RETRY_LATER" : exception.getErrorCode().toString();
         } catch (Exception exception) {
-            return exception.getClass().getSimpleName();
+            Throwable root = exception;
+            StringBuilder chain = new StringBuilder(exception.getClass().getSimpleName());
+            while (root.getCause() != null && root.getCause() != root) {
+                root = root.getCause();
+                chain.append(" <- ").append(root.getClass().getSimpleName()).append(": ").append(String.valueOf(root.getMessage()).replace('\n', ' '));
+            }
+            return chain.toString();
         }
     }
 
