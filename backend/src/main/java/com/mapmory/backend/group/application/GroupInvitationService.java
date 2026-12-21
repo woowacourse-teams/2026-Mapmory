@@ -35,6 +35,7 @@ public class GroupInvitationService {
     private final InvitationKeyGenerator invitationKeyGenerator;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final GroupLockBulkhead groupLockBulkhead;
 
     public GroupInvitationService(GroupInvitationRepository groupInvitationRepository,
                                   TravelGroupRepository travelGroupRepository,
@@ -43,7 +44,8 @@ public class GroupInvitationService {
                                   GroupService groupService,
                                   InvitationKeyGenerator invitationKeyGenerator,
                                   PlatformTransactionManager transactionManager,
-                                  Clock clock) {
+                                  Clock clock,
+                                  GroupLockBulkhead groupLockBulkhead) {
         this.groupInvitationRepository = groupInvitationRepository;
         this.travelGroupRepository = travelGroupRepository;
         this.groupMembership = groupMembership;
@@ -52,6 +54,7 @@ public class GroupInvitationService {
         this.invitationKeyGenerator = invitationKeyGenerator;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.clock = clock;
+        this.groupLockBulkhead = groupLockBulkhead;
     }
 
     @Transactional
@@ -83,22 +86,28 @@ public class GroupInvitationService {
      * 이미 멤버가 됐으면 성공으로 그룹을 돌려준다. 그래서 이 메서드는 트랜잭션을 직접 연다.
      */
     public GroupDetail accept(Long memberId, String tokenOrCode) {
-        try {
-            // 응답도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 들어갔는데 503이 된다(문서 21).
-            return transactionTemplate.execute(status -> groupService.detailInWrite(join(memberId, tokenOrCode), memberId));
-        } catch (DataIntegrityViolationException exception) {
-            Long groupId = findValid(tokenOrCode).getGroupId();
-            if (!travelGroupRepository.existsMember(groupId, memberId)) {
-                throw exception;
+        // 어느 그룹인지는 초대를 읽어야 안다. 트랜잭션 밖에서 미리 읽으면 커넥션을 두 번 빌리므로(ADR 0036),
+        // 전체 자리를 먼저 받고 그룹 자리는 트랜잭션 안에서 받는다(ADR 0037).
+        try (GroupLockBulkhead.Ticket ticket = groupLockBulkhead.enterTotalFirst()) {
+            try {
+                // 응답도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 들어갔는데 503이 된다(문서 21).
+                return transactionTemplate.execute(
+                        status -> groupService.detailInWrite(join(memberId, tokenOrCode, ticket), memberId));
+            } catch (DataIntegrityViolationException exception) {
+                Long groupId = findValid(tokenOrCode).getGroupId();
+                if (!travelGroupRepository.existsMember(groupId, memberId)) {
+                    throw exception;
+                }
+                return groupService.get(memberId, groupId);
             }
-            return groupService.get(memberId, groupId);
         }
     }
 
-    // 들어간 그룹(잠근 행)을 돌려준다.
-    private TravelGroup join(Long memberId, String tokenOrCode) {
+    // 들어간 그룹(잠근 행)을 돌려준다. 그룹을 알게 되면 잠그기 전에 그룹 자리를 받는다.
+    private TravelGroup join(Long memberId, String tokenOrCode, GroupLockBulkhead.Ticket ticket) {
         socialMemberGuard.require(memberId);
         GroupInvitation invitation = findValid(tokenOrCode);
+        ticket.enterGroup(invitation.getGroupId());
         TravelGroup group = travelGroupRepository.findByIdForUpdate(invitation.getGroupId())
                 .orElseThrow(() -> new BusinessException(GroupErrorCode.INVITATION_NOT_FOUND));
         if (!group.hasMember(memberId)) {
