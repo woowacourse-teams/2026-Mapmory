@@ -5,20 +5,23 @@
 //   hold-group-lock.sh로 그 행을 잡아 두면 잠금 대기 한도만큼 커넥션을 쥐고 기다리다 503으로 끝난다.
 //   초당 0 -> 2 -> 5 -> 10 -> 20번, 단계마다 STEP_MINUTES분.
 //
-// 우테코 내부 서버 전용. 새 개발 서버·운영 서버 주소면 시작하지 않는다.
-//   k6 run -e BASE_URL=http://<내부 서버> -e TARGET=internal $(cat group-lock-k6.env) k6-group-lock-inject.js 2>&1 | tee b1.txt
+// 우테코 내부 서버 전용. 내부 서버 nginx는 dev-api.map-mory.com 이름으로만 앱에 넘긴다(IP로 오면 기본 서버 404).
+// 그런데 그 이름의 DNS는 새 개발 서버를 가리킬 수 있어서, 이름은 그대로 쓰고 연결만 내부 서버 IP로 고정한다(k6 hosts).
+//   k6 run -e INTERNAL_IP=3.37.255.17 -e TARGET=internal $(cat group-lock-k6.env) k6-group-lock-inject.js 2>&1 | tee b1.txt
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Trend, Rate, Counter } from 'k6/metrics';
 
-const BASE = (__ENV.BASE_URL || '').replace(/\/$/, '');
+const HOST = 'dev-api.map-mory.com';
+const BASE = 'https://' + HOST;
+const INTERNAL_IP = __ENV.INTERNAL_IP || '';
 const RATE = Number(__ENV.RATE || 10);
 const TOKEN = __ENV.GROUP_TOKEN || '';
 const GROUP = __ENV.GROUP_ID;
 const ALBUM = __ENV.ALBUM_ID;
 const RECORD = Number(__ENV.RECORD_ID);
 if (__ENV.TARGET !== 'internal') throw new Error('-e TARGET=internal 이 필요하다 (우테코 내부 서버 전용)');
-if (!BASE || /map-mory\.com/.test(BASE)) throw new Error('BASE_URL은 내부 서버 주소여야 한다: ' + BASE);
+if (!/^\d+\.\d+\.\d+\.\d+$/.test(INTERNAL_IP)) throw new Error('-e INTERNAL_IP=<내부 서버 IP> 가 필요하다');
 if (!TOKEN || !GROUP || !ALBUM || !RECORD) throw new Error('group-lock-k6.env 값이 필요하다');
 
 const readLatency = new Trend('read_latency', true);
@@ -62,6 +65,7 @@ STEPS.forEach((w) => {
 });
 
 export const options = {
+  hosts: { [HOST]: INTERNAL_IP },
   setupTimeout: '3m',
   scenarios,
   thresholds,
