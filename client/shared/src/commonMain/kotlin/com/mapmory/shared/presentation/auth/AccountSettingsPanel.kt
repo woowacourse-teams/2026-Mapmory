@@ -64,6 +64,10 @@ internal fun AccountSettingsPanel(session: AccountSession, controller: AccountLo
                 }
             }
             localizedAuthStatus(ui.message)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        } else if (account.recoveryRequired && !account.pendingLogin && !account.pendingLogout) {
+            Text(stringResource(if (account.sessionProvider == MemberProvider.GUEST) Res.string.auth_guest_recovery_message
+                else Res.string.auth_account_recovery_message), color = palette.muted, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = controller::requestRecoveryPrompt) { Text(stringResource(Res.string.group_account_recover)) }
         } else if (restoreFailed && !account.pendingLogin && !account.pendingLogout) {
             Text(stringResource(Res.string.auth_account_unavailable), color = palette.muted, style = MaterialTheme.typography.bodySmall)
         }

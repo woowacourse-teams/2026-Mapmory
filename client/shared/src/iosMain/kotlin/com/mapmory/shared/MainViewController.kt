@@ -139,6 +139,7 @@ private fun getIosContainer(apiBaseUrl: String, tokenStore: AuthTokenStore): com
                         "platform" to "ios",
                         "stage" to stage,
                         "error_type" to (error::class.simpleName ?: "unknown"),
+                        "error_code" to ((error as? MapmoryApiException)?.code ?: "none"),
                     ),
                 )
             }

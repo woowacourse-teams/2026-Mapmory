@@ -102,6 +102,10 @@ internal fun MapmoryNavHost(
     val invitationInbox = com.mapmory.shared.presentation.group.LocalGroupInvitationInbox.current
     val invitationUrl = invitationInbox?.pendingUrl
     val account = container.accountSession?.state?.collectAsState()?.value
+    // A dead session cannot be retried; the retry button reopens sign-in instead.
+    val recoverSession: (() -> Unit)? = container.accountSession
+        ?.takeIf { account?.recoveryRequired == true }
+        ?.let { session -> session::requestRecoveryPrompt }
     val initialDestination = remember(navController) {
         if (notificationRequest?.preserveBackStack == false) RecordsRoute() else if (invitationUrl != null || ((account?.generation ?: 0) > 0 && account?.stage != "logged_out")) GroupsRoute else MapRoute
     }
@@ -268,6 +272,7 @@ internal fun MapmoryNavHost(
                 initialLocationId = requestedLocationId,
                 tripRecordRevision = tripRecordRevision,
                 pendingSaves = backgroundSaves,
+                recoverSession = recoverSession,
                 onRetryPendingSave = container.backgroundTripRecordSaver::retry,
                 onDismissPendingSave = container.backgroundTripRecordSaver::dismissFailure,
                 onOpenMap = navigator::navigateToMap,
@@ -390,6 +395,7 @@ internal fun MapmoryNavHost(
                 modifier = Modifier.windowInsetsPadding(contentWindowInsets),
                 viewModel = viewModel,
                 tripRecordRevision = tripRecordRevision,
+                recoverSession = recoverSession,
                 onOpenMap = navigator::navigateToMap,
                 onOpenRecords = navigator::navigateToRecords,
                 onOpenEditor = { navigator.navigateToEditor() },

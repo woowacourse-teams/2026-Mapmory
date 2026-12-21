@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 internal fun TripProfileRoute(
     viewModel: TripStatisticsViewModel,
     tripRecordRevision: Long,
+    recoverSession: (() -> Unit)?,
     onOpenMap: () -> Unit,
     onOpenRecords: () -> Unit,
     onOpenEditor: () -> Unit,
@@ -51,7 +52,8 @@ internal fun TripProfileRoute(
         onGroupClick = onOpenGroups,
         onRetryClick = {
             analytics.logEvent(MapmoryAnalyticsEvent.STATISTICS_RETRY_CLICKED)
-            scope.launch { viewModel.refresh(dataRevision = tripRecordRevision) }
+            if (recoverSession != null) recoverSession()
+            else scope.launch { viewModel.refresh(dataRevision = tripRecordRevision) }
         },
     )
 }

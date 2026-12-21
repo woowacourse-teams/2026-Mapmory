@@ -264,6 +264,7 @@ private class DefaultAppContainer(
                 albumShareCoordinator?.clearForAccountChange()
                 groupLeaveCoordinator?.clearForAccountChange()
             }
+            onSessionRecovered = notifyTripRecordsChanged
             canChangeAccount = { backgroundTripRecordSaver.saves.value.isEmpty() &&
                 shareVideoJobStore.state.value.isCreationRequestInProgress.not() &&
                 albumShareCoordinator?.isRunning != true && groupLeaveCoordinator?.isRunning != true }

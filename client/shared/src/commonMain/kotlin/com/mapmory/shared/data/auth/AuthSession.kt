@@ -137,6 +137,8 @@ internal class GuestSessionManager(
     internal var canChangeAccount: () -> Boolean = { true }
     internal var onAccountChanged: suspend () -> Unit = {}
     internal var onSessionReady: () -> Unit = {}
+    /** The same account signed in again; screens that failed meanwhile should reload. */
+    internal var onSessionRecovered: () -> Unit = {}
     internal var onBeforeAccountChanged: suspend (String?) -> Unit = {}
 
     init {
@@ -174,7 +176,8 @@ internal class GuestSessionManager(
     }
 
     private fun markRecoveryIfTerminal(error: Throwable?, prompt: Boolean) {
-        if (!error.isTerminalAuthFailure()) return
+        // After a restart the stored failure is a plain exception, not the original 401.
+        if (error == null || (!error.isTerminalAuthFailure() && error !== invalidSessionFailure)) return
         invalidSessionFailure = error
         val subject = tokens?.accessToken?.jwtSubjectOrNull()
         if (error.isTerminalRefreshFailure() && subject != null) {
@@ -185,9 +188,11 @@ internal class GuestSessionManager(
                 pendingPersistence = false
             }
         }
+        // Reads prompt only when the session is first found dead; otherwise every tab shows a retry that cannot work.
+        val shouldPrompt = prompt || !state.value.recoveryRequired
         accountState.value = state.value.copy(
             recoveryRequired = true,
-            recoveryPromptId = if (prompt) state.value.recoveryPromptId + 1 else state.value.recoveryPromptId,
+            recoveryPromptId = if (shouldPrompt) state.value.recoveryPromptId + 1 else state.value.recoveryPromptId,
         )
     }
 
@@ -283,7 +288,7 @@ internal class GuestSessionManager(
             }
         }
         if (denied != null) return Result.failure(denied)
-        return try {
+        val result = try {
             withContext(NonCancellable) {
                 authenticationMutex.withLock {
                     if (!didLoadStoredTokens) {
@@ -330,6 +335,9 @@ internal class GuestSessionManager(
         } finally {
             accountState.value = state.value.copy(transitioning = false)
         }
+        // Reloads are rejected while transitioning, so signal only after it ends.
+        if (result.isSuccess) onSessionRecovered()
+        return result
     }
 
     override suspend fun resumeLogin(): Result<AccountMember> {

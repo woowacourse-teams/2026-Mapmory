@@ -203,11 +203,11 @@ class SocialSessionTest {
         try {
             assertTrue(session.restore().isFailure)
             assertTrue(session.state.value.recoveryRequired)
-            assertEquals(0L, session.state.value.recoveryPromptId)
+            assertEquals(1L, session.state.value.recoveryPromptId)
 
             session.requestRecoveryPrompt()
 
-            assertEquals(1L, session.state.value.recoveryPromptId)
+            assertEquals(2L, session.state.value.recoveryPromptId)
             assertEquals(guest, store.tokens)
         } finally { session.close() }
     }
@@ -419,7 +419,7 @@ class SocialSessionTest {
         } finally { session.close() }
     }
 
-    @Test fun terminalRefreshFailurePromptsOnlyOnRequestAndDiscardsRejectedTokens() = runBlocking {
+    @Test fun terminalRefreshFailurePromptsOnceForReadsAndAgainForUserActions() = runBlocking {
         val gateway = Gateway().apply { invalidRefresh = true }
         val expired = AuthTokens(jwt("member-1"), "expired-refresh")
         val store = Store(expired)
@@ -429,14 +429,18 @@ class SocialSessionTest {
                 error("Request must not run with an invalid refresh token")
             }.isFailure)
             assertTrue(session.state.value.recoveryRequired)
-            assertEquals(0L, session.state.value.recoveryPromptId)
+            assertEquals(1L, session.state.value.recoveryPromptId)
             assertNull(store.tokens)
             assertEquals("member-1", store.recoverySubject)
+
+            // Other tabs reading in the background must not reopen a dialog the user dismissed.
+            assertTrue(session.withAuthenticatedSession { Result.success(Unit) }.isFailure)
+            assertEquals(1L, session.state.value.recoveryPromptId)
 
             assertTrue(session.withAuthenticatedSession<Unit>(promptOnAuthFailure = true) {
                 error("Request must not run with an invalid refresh token")
             }.isFailure)
-            assertEquals(1L, session.state.value.recoveryPromptId)
+            assertEquals(2L, session.state.value.recoveryPromptId)
             assertTrue(session.state.value.recoveryRequired)
             assertNull(store.tokens)
             assertEquals("member-1", store.recoverySubject)
@@ -461,9 +465,19 @@ class SocialSessionTest {
         val restoredSession = GuestSessionManager(gateway, store, nowEpochSeconds = { 3000 })
         var accountChanges = 0
         restoredSession.onAccountChanged = { accountChanges++ }
+        val reloads = mutableListOf<Result<String>>()
+        restoredSession.onSessionRecovered = {
+            // Screens reload from this signal, so protected reads must already be allowed.
+            reloads += runBlocking { restoredSession.withAuthenticatedSession { Result.success("records") } }
+        }
         try {
             assertTrue(restoredSession.ensureAuthenticated().isFailure)
             assertEquals(0, gateway.guestCalls)
+            assertEquals(1L, restoredSession.state.value.recoveryPromptId)
+            assertTrue(restoredSession.withAuthenticatedSession<Unit>(promptOnAuthFailure = true) {
+                error("Request must not run before recovery")
+            }.isFailure)
+            assertEquals(2L, restoredSession.state.value.recoveryPromptId)
 
             assertTrue(restoredSession.reauthenticateSameAccount(MemberProvider.GOOGLE, "fresh-proof").isSuccess)
 
@@ -471,6 +485,7 @@ class SocialSessionTest {
             assertNull(store.recoverySubject)
             assertEquals(0, gateway.guestCalls)
             assertEquals(0, accountChanges)
+            assertEquals(listOf(Result.success("records")), reloads)
         } finally { restoredSession.close() }
     }
 
