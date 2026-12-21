@@ -3,6 +3,7 @@ package com.mapmory.backend.travelrecord.thumbnail;
 import static java.util.Comparator.reverseOrder;
 
 import com.mapmory.backend.common.worker.RenderActivity;
+import com.mapmory.backend.common.worker.RendererMetrics;
 import com.mapmory.backend.travelrecord.domain.MediaWithoutThumbnail;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
@@ -110,18 +111,24 @@ public class ThumbnailWorker {
 
     @Scheduled(fixedDelayString = "${media.thumbnail.worker.poll-delay}", scheduler = "thumbnailTaskScheduler")
     public void processNext() {
+        RendererMetrics.entered("thumbnail");
         try {
-            forgetOldFailures();
-            if (!isReady()) {
-                return;
-            }
-            for (int page = 0; page < MAX_PAGES_PER_TURN; page++) {
-                if (!processPage()) {
+            try {
+                forgetOldFailures();
+                if (!isReady()) {
                     return;
                 }
+                for (int page = 0; page < MAX_PAGES_PER_TURN; page++) {
+                    if (!processPage()) {
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                log.error("썸네일 작업 차례를 마치지 못했습니다. cursor={}", cursor, e);
             }
-        } catch (Exception e) {
-            log.error("썸네일 작업 차례를 마치지 못했습니다. cursor={}", cursor, e);
+
+        } finally {
+            RendererMetrics.finished("thumbnail");
         }
     }
 
@@ -222,6 +229,7 @@ public class ThumbnailWorker {
                     media.id(), media.objectKey(), failed, properties.maxFailures(), e);
             if (failed >= properties.maxFailures()) {
                 count("given_up");
+                RendererMetrics.thumbnailGivenUp();
             }
         } finally {
             if (workDirectory != null) {

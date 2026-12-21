@@ -9,6 +9,7 @@ User=ubuntu
 Group=ubuntu
 WorkingDirectory=/opt/mapmory-renderer
 EnvironmentFile=/etc/mapmory-renderer.env
+Environment=RENDERER_METRICS_ENABLED=true
 ExecStart=/usr/bin/java -Xms128m -Xmx512m -jar /opt/mapmory-renderer/mapmory-backend.jar
 Restart=on-failure
 RestartSec=5

@@ -1,6 +1,7 @@
 package com.mapmory.backend.sharevideo.worker;
 
 import com.mapmory.backend.common.worker.RenderActivity;
+import com.mapmory.backend.common.worker.RendererMetrics;
 import com.mapmory.backend.sharevideo.ShareVideoFailureCode;
 import com.mapmory.backend.sharevideo.render.RenderedShareVideo;
 import com.mapmory.backend.sharevideo.render.ShareVideoRenderer;
@@ -58,16 +59,22 @@ public class ShareVideoWorker implements RenderActivity {
             scheduler = "shareVideoTaskScheduler"
     )
     public void processNext() {
-        Optional<ShareVideoRenderTask> nextTask = jobClaimer.claimNext();
+        RendererMetrics.entered("video");
+        try {
+            Optional<ShareVideoRenderTask> nextTask = jobClaimer.claimNext();
 
-        nextTask.ifPresent(task -> {
-            rendering.set(true);
-            try {
-                process(task);
-            } finally {
-                rendering.set(false);
-            }
-        });
+            nextTask.ifPresent(task -> {
+                rendering.set(true);
+                try {
+                    process(task);
+                } finally {
+                    rendering.set(false);
+                }
+            });
+
+        } finally {
+            RendererMetrics.finished("video");
+        }
     }
 
     @Override
