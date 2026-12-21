@@ -1,5 +1,6 @@
 package com.mapmory.backend.upload.storage;
 
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

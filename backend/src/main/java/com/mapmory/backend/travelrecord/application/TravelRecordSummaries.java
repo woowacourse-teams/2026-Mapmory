@@ -1,6 +1,6 @@
 package com.mapmory.backend.travelrecord.application;
 
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.util.Map;
 
 /**

@@ -2,6 +2,8 @@ package com.mapmory.backend.upload.storage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,7 +24,7 @@ class DerivedObjectKeysTest {
         assertThat(keys.thumbnailOf(original)).contains(thumbnail);
     }
 
-    // 접두사를 붙이기 전에 저장된 옛 키와 낯선 형식은 썸네일을 만들지 않는다. 예외를 던지지 않는다.
+    // 이 서버의 접두사 밖의 키와 낯선 형식은 썸네일을 만들지 않는다. 예외를 던지지 않는다.
     @ParameterizedTest
     @ValueSource(strings = {
             "travel-records/7/abc.jpg",

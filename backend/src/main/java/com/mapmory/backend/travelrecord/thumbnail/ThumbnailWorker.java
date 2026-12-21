@@ -7,7 +7,7 @@ import com.mapmory.backend.travelrecord.domain.MediaWithoutThumbnail;
 import com.mapmory.backend.travelrecord.domain.OrphanedMediaRepository;
 import com.mapmory.backend.travelrecord.domain.TravelRecordRepository;
 import com.mapmory.backend.travelrecord.thumbnail.ThumbnailMaker.Outcome;
-import com.mapmory.backend.upload.storage.DerivedObjectKeys;
+import com.mapmory.backend.upload.api.DerivedObjectKeys;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -43,7 +43,7 @@ import org.springframework.transaction.support.TransactionOperations;
  *   <li>올린 뒤 채우기 전에 사진 행이 사라졌으면(사진 빼기, 기록 삭제, 회원 파기) 만든 썸네일을 정리 큐에 넣는다.</li>
  *   <li>같은 사진이 maxFailures번 실패하면 건너뛰고, 6시간마다 실패 기록을 비워 다시 해 본다. 원본 내용 때문에 못 만든 사진은 다시 하지 않는다.</li>
  *   <li>같은 서버에서 공유 영상을 만들기 시작하면 사진 한 장을 마친 뒤 쉰다. 메모리를 나눠 쓰고, 썸네일은 늦어져도 원본이 보인다.</li>
- *   <li>한 쪽을 다 읽었는데 할 일이 없었으면(옛 키, 포기한 사진) 기다리지 않고 다음 쪽을 읽는다. 새 사진이 그만큼 기다리지 않는다.</li>
+ *   <li>한 쪽을 다 읽었는데 할 일이 없었으면(낯선 형식의 키, 포기한 사진) 기다리지 않고 다음 쪽을 읽는다. 새 사진이 그만큼 기다리지 않는다.</li>
  *   <li>처음 돌 때 스크립트·Python·패키지가 준비됐는지 확인하고, 아니면 10분 뒤 다시 확인할 때까지 아무것도 하지 않는다.</li>
  * </ul>
  *

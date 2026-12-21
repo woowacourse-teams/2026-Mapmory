@@ -7,9 +7,9 @@ import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse.TravelReco
 import com.mapmory.backend.admin.dashboard.dto.AdminDashboardResponse;
 import com.mapmory.backend.common.exception.BusinessException;
 import com.mapmory.backend.common.time.ServiceTime;
-import com.mapmory.backend.member.AuthProvider;
-import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.travelrecord.domain.AdminTravelRecordQueryRepository;
+import com.mapmory.backend.member.api.AuthProvider;
+import com.mapmory.backend.member.api.AdminMemberQuery;
+import com.mapmory.backend.travelrecord.api.TravelRecordQuery;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -22,17 +22,17 @@ public class AdminDashboardService {
 
     private static final int DEFAULT_PERIOD_DAYS = 7;
 
-    private final MemberRepository memberRepository;
-    private final AdminTravelRecordQueryRepository adminTravelRecordQueryRepository;
+    private final AdminMemberQuery adminMemberQuery;
+    private final TravelRecordQuery travelRecordQuery;
     private final Clock clock;
 
     public AdminDashboardService(
-            MemberRepository memberRepository,
-            AdminTravelRecordQueryRepository adminTravelRecordQueryRepository,
+            AdminMemberQuery adminMemberQuery,
+            TravelRecordQuery travelRecordQuery,
             Clock clock
     ) {
-        this.memberRepository = memberRepository;
-        this.adminTravelRecordQueryRepository = adminTravelRecordQueryRepository;
+        this.adminMemberQuery = adminMemberQuery;
+        this.travelRecordQuery = travelRecordQuery;
         this.clock = clock;
     }
 
@@ -48,18 +48,18 @@ public class AdminDashboardService {
         return new AdminDashboardResponse(
                 new Period(from, to),
                 new MemberStatistics(
-                        memberRepository.countActive(),
-                        memberRepository.countActiveByProvider(AuthProvider.GUEST),
-                        memberRepository.countActiveByProvider(AuthProvider.KAKAO),
-                        memberRepository.countActiveByProvider(AuthProvider.GOOGLE),
-                        memberRepository.countActiveByProvider(AuthProvider.APPLE),
-                        memberRepository.countCreatedBetween(fromInclusive, toExclusive)
+                        adminMemberQuery.countActive(),
+                        adminMemberQuery.countActiveByProvider(AuthProvider.GUEST),
+                        adminMemberQuery.countActiveByProvider(AuthProvider.KAKAO),
+                        adminMemberQuery.countActiveByProvider(AuthProvider.GOOGLE),
+                        adminMemberQuery.countActiveByProvider(AuthProvider.APPLE),
+                        adminMemberQuery.countJoinedBetween(fromInclusive, toExclusive)
                 ),
                 new TravelRecordStatistics(
-                        adminTravelRecordQueryRepository.count(),
-                        adminTravelRecordQueryRepository.countCreatedBetween(fromInclusive, toExclusive)
+                        travelRecordQuery.countAll(),
+                        travelRecordQuery.countCreatedBetween(fromInclusive, toExclusive)
                 ),
-                new PhotoStatistics(adminTravelRecordQueryRepository.countAllMedia())
+                new PhotoStatistics(travelRecordQuery.countAllMedia())
         );
     }
 

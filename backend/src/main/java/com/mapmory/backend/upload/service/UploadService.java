@@ -7,7 +7,7 @@ import com.mapmory.backend.upload.domain.UploadFile;
 import com.mapmory.backend.upload.domain.UploadPolicy;
 import com.mapmory.backend.upload.ratelimit.UploadRateLimiter;
 import com.mapmory.backend.upload.service.port.ObjectKeyGenerator;
-import com.mapmory.backend.upload.service.port.PresignedRequest;
+import com.mapmory.backend.upload.api.PresignedRequest;
 import com.mapmory.backend.upload.service.port.PresignedUrlProvider;
 import java.util.List;
 import org.springframework.stereotype.Service;

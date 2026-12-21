@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.mapmory.backend.IntegrationTest;
 import com.mapmory.backend.common.exception.BusinessException;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
@@ -140,15 +140,18 @@ class UploadedObjectVerificationAcceptanceTest extends IntegrationTest {
     }
 
     @Test
-    void 이미_다른_기록에_붙은_키로_기록을_만들면_400으로_거절한다() throws Exception {
+    // 사진 묶음이 처음 기록과 똑같으면 다시 보낸 저장이라 처음 기록을 돌려준다(#783, CreateRecordReplayAcceptanceTest).
+    // 이미 붙은 키를 다른 묶음에 섞으면 거절한다.
+    void 이미_다른_기록에_붙은_키를_섞어_기록을_만들면_400으로_거절한다() throws Exception {
         String accessToken = guestAccessToken();
         String uploadedKey = photoKeyOfLatestMember("uploaded.jpg");
+        String newKey = photoKeyOfLatestMember("new.jpg");
         createRecord(accessToken, uploadedKey);
 
         mockMvc.perform(post("/api/v1/travel-records")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(recordBody(uploadedKey)))
+                        .content(recordBody(uploadedKey, newKey)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_OBJECT_KEY"));
     }

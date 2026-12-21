@@ -10,6 +10,7 @@ import com.mapmory.backend.auth.application.AuthService;
 import com.mapmory.backend.auth.application.model.SocialIdentity;
 import com.mapmory.backend.auth.application.model.SocialProvider;
 import com.mapmory.backend.common.exception.BusinessException;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.application.MemberJoinService;
 import com.mapmory.backend.member.application.MemberService;
 import com.mapmory.backend.member.exception.MemberErrorCode;

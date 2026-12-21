@@ -1,6 +1,7 @@
 package com.mapmory.backend.member;
 
 import com.mapmory.backend.common.entity.BaseEntity;
+import com.mapmory.backend.member.api.AuthProvider;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;

@@ -5,13 +5,15 @@ import com.mapmory.backend.group.domain.GroupSummary;
 import com.mapmory.backend.group.domain.TravelGroup;
 import com.mapmory.backend.group.domain.TravelGroupRepository;
 import com.mapmory.backend.member.api.MemberQuery;
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 그룹 만들기, 내 그룹 목록, 그룹 조회, 이름 바꾸기(T1).
@@ -28,16 +30,19 @@ public class GroupService {
     private final GroupMembership groupMembership;
     private final AlbumQueryService albumQueryService;
     private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
 
     public GroupService(TravelGroupRepository travelGroupRepository, MemberQuery memberQuery,
                         SocialMemberGuard socialMemberGuard, GroupMembership groupMembership,
-                        AlbumQueryService albumQueryService, Clock clock) {
+                        AlbumQueryService albumQueryService, Clock clock,
+                        PlatformTransactionManager transactionManager) {
         this.travelGroupRepository = travelGroupRepository;
         this.memberQuery = memberQuery;
         this.socialMemberGuard = socialMemberGuard;
         this.groupMembership = groupMembership;
         this.albumQueryService = albumQueryService;
         this.clock = clock;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Transactional
@@ -65,11 +70,24 @@ public class GroupService {
         return toDetail(groupMembership.findGroupOf(groupId, memberId), memberId);
     }
 
-    @Transactional
+    /**
+     * 그룹 행을 잠그고 바꾼다. 그룹을 바꾸는 다른 흐름(수락·나가기·앨범)과 같이 그룹 행을 먼저 잠근다.
+     * 소셜 회원 확인도 잠금 뒤에 {@link GroupMembership#lockGroupOf}가 한다.
+     *
+     * <p>응답(멤버와 닉네임, SQL 1개)도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 저장됐는데 503이 된다(문서 21).
+     */
     public GroupDetail rename(Long memberId, Long groupId, String name) {
-        socialMemberGuard.require(memberId);
-        TravelGroup group = groupMembership.findGroupOf(groupId, memberId);
-        group.rename(name);
+        return transactionTemplate.execute(status -> {
+            TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
+            group.rename(name);
+            return toDetail(group, memberId);
+        });
+    }
+
+    /**
+     * 그룹을 바꾼 트랜잭션 안에서 응답을 만든다. 잠근 그룹 행과 그 멤버로 만든다.
+     */
+    GroupDetail detailInWrite(TravelGroup group, Long memberId) {
         return toDetail(group, memberId);
     }
 

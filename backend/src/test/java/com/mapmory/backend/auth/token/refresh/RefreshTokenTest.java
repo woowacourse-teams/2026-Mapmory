@@ -2,7 +2,7 @@ package com.mapmory.backend.auth.token.refresh;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import java.time.LocalDateTime;
 import java.util.UUID;

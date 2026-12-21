@@ -11,7 +11,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.mapmory.backend.upload.storage.S3PermissionSelfCheck;
-import com.mapmory.backend.upload.storage.S3StorageProperties;
+import com.mapmory.backend.upload.api.S3StorageProperties;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

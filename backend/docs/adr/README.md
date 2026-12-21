@@ -36,3 +36,9 @@ Mapmory 백엔드의 주요 설계 결정을 기록한다.
 | [0027](0027-shared-notification-outbox.md) | 영상 알림 Outbox를 기기별로 기록 | 제안 |
 | [0028](0028-member-refresh-lock-order.md) | 회원과 refresh 토큰은 회원 → refresh 순서로 잠근다 | 채택 |
 | [0029](0029-thumbnail-worker-on-renderer.md) | 사진 썸네일은 렌더러 서버의 워커가 만든다 | 제안 |
+| [0030](0030-api-version-for-breaking-request-shape.md) | 요청 모양을 바꾸는 쓰기 API는 v2로 나눈다 | 제안 |
+| [0031](0031-service-level-objectives.md) | 서비스 수준 목표(SLO)를 정하고 알람 기준을 SLO에서 끌어낸다 | 채택 |
+| [0032](0032-request-db-usage-and-slow-logs.md) | 요청별 SQL 수와 DB 시간을 재고 느린 요청·쿼리를 로그로 남긴다 | 채택 |
+| [0033](0033-replay-create-by-photo-keys.md) | 같은 사진 키 묶음으로 다시 온 기록 저장은 처음 기록을 돌려준다 | 제안 |
+| [0034](0034-travel-statistics-member-cache.md) | 여행 통계를 회원별 메모리 캐시에 둔다 | 제안 |
+| [0036](0036-group-write-response-inside-transaction.md) | 그룹 쓰기의 응답은 쓰기 트랜잭션 안에서 만들고, 서명만 커밋 뒤에 한다 | 제안 |

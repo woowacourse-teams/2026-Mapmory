@@ -4,11 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.mapmory.backend.IntegrationTest;
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 import com.mapmory.backend.member.Member;
 import com.mapmory.backend.member.MemberRepository;
-import com.mapmory.backend.member.event.GuestAbandoned;
-import com.mapmory.backend.member.event.GuestPromoted;
+import com.mapmory.backend.member.api.GuestAbandoned;
+import com.mapmory.backend.member.api.GuestPromoted;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;

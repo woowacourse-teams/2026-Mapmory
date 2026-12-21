@@ -1,6 +1,6 @@
 package com.mapmory.backend.auth.application.model;
 
-import com.mapmory.backend.member.AuthProvider;
+import com.mapmory.backend.member.api.AuthProvider;
 
 /**
  * 소셜 로그인 제공자. 게스트는 소셜 로그인이 아니므로 없다.

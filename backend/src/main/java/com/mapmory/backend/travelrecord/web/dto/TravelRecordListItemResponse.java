@@ -1,6 +1,6 @@
 package com.mapmory.backend.travelrecord.web.dto;
 
-import com.mapmory.backend.recordmedia.ExpiringUrl;
+import com.mapmory.backend.travelrecord.api.ExpiringUrl;
 import com.mapmory.backend.tag.dto.TagSummaryResponse;
 import com.mapmory.backend.travelrecord.application.TravelRecordListPage;
 import java.time.LocalDate;
