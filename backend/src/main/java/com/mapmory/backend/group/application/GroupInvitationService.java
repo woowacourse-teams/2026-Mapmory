@@ -84,9 +84,8 @@ public class GroupInvitationService {
      */
     public GroupDetail accept(Long memberId, String tokenOrCode) {
         try {
-            Long groupId = transactionTemplate.execute(status -> join(memberId, tokenOrCode));
-            // 응답은 커밋해 그룹 잠금을 푼 뒤 읽는다(#800).
-            return groupService.get(memberId, groupId);
+            // 응답도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 들어갔는데 503이 된다(문서 21).
+            return transactionTemplate.execute(status -> groupService.detailInWrite(join(memberId, tokenOrCode), memberId));
         } catch (DataIntegrityViolationException exception) {
             Long groupId = findValid(tokenOrCode).getGroupId();
             if (!travelGroupRepository.existsMember(groupId, memberId)) {
@@ -96,8 +95,8 @@ public class GroupInvitationService {
         }
     }
 
-    // 들어간 그룹 id를 돌려준다.
-    private Long join(Long memberId, String tokenOrCode) {
+    // 들어간 그룹(잠근 행)을 돌려준다.
+    private TravelGroup join(Long memberId, String tokenOrCode) {
         socialMemberGuard.require(memberId);
         GroupInvitation invitation = findValid(tokenOrCode);
         TravelGroup group = travelGroupRepository.findByIdForUpdate(invitation.getGroupId())
@@ -106,7 +105,7 @@ public class GroupInvitationService {
             groupMembership.validateCanJoinAnother(memberId);
         }
         group.join(memberId, LocalDateTime.now(clock));
-        return group.getId();
+        return group;
     }
 
     private GroupInvitation findValid(String tokenOrCode) {

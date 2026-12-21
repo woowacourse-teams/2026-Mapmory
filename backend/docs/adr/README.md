@@ -41,3 +41,4 @@ Mapmory 백엔드의 주요 설계 결정을 기록한다.
 | [0032](0032-request-db-usage-and-slow-logs.md) | 요청별 SQL 수와 DB 시간을 재고 느린 요청·쿼리를 로그로 남긴다 | 채택 |
 | [0033](0033-replay-create-by-photo-keys.md) | 같은 사진 키 묶음으로 다시 온 기록 저장은 처음 기록을 돌려준다 | 제안 |
 | [0034](0034-travel-statistics-member-cache.md) | 여행 통계를 회원별 메모리 캐시에 둔다 | 제안 |
+| [0036](0036-group-write-response-inside-transaction.md) | 그룹 쓰기의 응답은 쓰기 트랜잭션 안에서 만들고, 서명만 커밋 뒤에 한다 | 제안 |

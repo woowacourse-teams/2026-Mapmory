@@ -31,7 +31,6 @@ public class GroupService {
     private final AlbumQueryService albumQueryService;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
-    private final TransactionTemplate readOnlyTransactionTemplate;
 
     public GroupService(TravelGroupRepository travelGroupRepository, MemberQuery memberQuery,
                         SocialMemberGuard socialMemberGuard, GroupMembership groupMembership,
@@ -44,8 +43,6 @@ public class GroupService {
         this.albumQueryService = albumQueryService;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-        this.readOnlyTransactionTemplate = new TransactionTemplate(transactionManager);
-        this.readOnlyTransactionTemplate.setReadOnly(true);
     }
 
     @Transactional
@@ -77,15 +74,21 @@ public class GroupService {
      * 그룹 행을 잠그고 바꾼다. 그룹을 바꾸는 다른 흐름(수락·나가기·앨범)과 같이 그룹 행을 먼저 잠근다.
      * 소셜 회원 확인도 잠금 뒤에 {@link GroupMembership#lockGroupOf}가 한다.
      *
-     * <p>응답(멤버와 닉네임)은 커밋해 잠금을 푼 뒤 따로 읽는다(#800). 그 사이 내가 나갔으면 GROUP_NOT_FOUND다.
+     * <p>응답(멤버와 닉네임, SQL 1개)도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 저장됐는데 503이 된다(문서 21).
      */
     public GroupDetail rename(Long memberId, Long groupId, String name) {
-        transactionTemplate.executeWithoutResult(status -> {
+        return transactionTemplate.execute(status -> {
             TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
             group.rename(name);
+            return toDetail(group, memberId);
         });
-        return readOnlyTransactionTemplate.execute(status ->
-                toDetail(groupMembership.findGroupOf(groupId, memberId), memberId));
+    }
+
+    /**
+     * 그룹을 바꾼 트랜잭션 안에서 응답을 만든다. 잠근 그룹 행과 그 멤버로 만든다.
+     */
+    GroupDetail detailInWrite(TravelGroup group, Long memberId) {
+        return toDetail(group, memberId);
     }
 
     private GroupDetail toDetail(TravelGroup group, Long myMemberId) {

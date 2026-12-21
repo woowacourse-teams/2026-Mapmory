@@ -116,12 +116,20 @@ public class AlbumQueryService {
     }
 
     /**
-     * 앨범 쓰기가 커밋된 뒤 응답을 만든다. 멤버인지는 쓰기가 그룹 잠금 아래에서 이미 확인했다.
-     * 그 사이 앨범이 지워졌으면(마지막 멤버가 나감) ALBUM_NOT_FOUND다(#800). 사진 주소는 트랜잭션이 끝난 뒤 서명한다.
+     * 앨범 쓰기의 응답 중 DB가 필요한 부분(서명 전 상세)을 쓰기 트랜잭션 안에서 만든다. 멤버인지는 쓰기가 그룹 잠금 아래에서 이미 확인했다.
+     *
+     * <p>커밋 뒤에 커넥션을 다시 빌려 읽으면, 풀이 차 있을 때 저장됐는데 503이 된다(문서 21, #800에서 생김).
+     * 그래서 읽기는 잠금 안에 두고(기록 수와 상관없이 SQL 4개), 서명({@link #signed})만 커밋 뒤에 한다.
+     * 새로 담은 항목의 담은 시각이 필요하므로 부르는 쪽이 먼저 flush한다.
      */
-    public AlbumDetail detailAfterWrite(Long memberId, Long groupId, Long albumId) {
-        UnsignedDetail unsigned = readOnlyTransactionTemplate.execute(
-                status -> unsignedDetailOf(findAlbum(albumId, groupId), memberId));
+    UnsignedDetail unsignedDetailInWrite(Album album, Long memberId) {
+        return unsignedDetailOf(album, memberId);
+    }
+
+    /**
+     * 쓰기 트랜잭션이 끝난 뒤 사진 주소를 서명해 응답을 마친다. DB에 가지 않는다.
+     */
+    AlbumDetail signed(UnsignedDetail unsigned) {
         return sign(unsigned);
     }
 
@@ -188,12 +196,12 @@ public class AlbumQueryService {
         );
     }
 
-    private record UnsignedDetail(Long id, Long groupId, String name, Region region, LocalDate startDate,
+    record UnsignedDetail(Long id, Long groupId, String name, Region region, LocalDate startDate,
                                   LocalDate endDate, AlbumDetail.Contributor opener, List<Long> myTravelRecordIds,
                                   List<UnsignedEntry> entries) {
     }
 
-    private record UnsignedEntry(RecordSnapshot record, AlbumDetail.Contributor owner, LocalDateTime addedAt) {
+    record UnsignedEntry(RecordSnapshot record, AlbumDetail.Contributor owner, LocalDateTime addedAt) {
     }
 
     /**
