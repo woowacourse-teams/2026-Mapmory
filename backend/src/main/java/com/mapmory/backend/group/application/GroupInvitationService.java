@@ -35,6 +35,7 @@ public class GroupInvitationService {
     private final InvitationKeyGenerator invitationKeyGenerator;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final GroupLockBulkhead groupLockBulkhead;
 
     public GroupInvitationService(GroupInvitationRepository groupInvitationRepository,
                                   TravelGroupRepository travelGroupRepository,
@@ -43,7 +44,8 @@ public class GroupInvitationService {
                                   GroupService groupService,
                                   InvitationKeyGenerator invitationKeyGenerator,
                                   PlatformTransactionManager transactionManager,
-                                  Clock clock) {
+                                  Clock clock,
+                                  GroupLockBulkhead groupLockBulkhead) {
         this.groupInvitationRepository = groupInvitationRepository;
         this.travelGroupRepository = travelGroupRepository;
         this.groupMembership = groupMembership;
@@ -52,6 +54,7 @@ public class GroupInvitationService {
         this.invitationKeyGenerator = invitationKeyGenerator;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.clock = clock;
+        this.groupLockBulkhead = groupLockBulkhead;
     }
 
     @Transactional
@@ -83,16 +86,19 @@ public class GroupInvitationService {
      * 이미 멤버가 됐으면 성공으로 그룹을 돌려준다. 그래서 이 메서드는 트랜잭션을 직접 연다.
      */
     public GroupDetail accept(Long memberId, String tokenOrCode) {
-        try {
-            // 응답도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 들어갔는데 503이 된다(문서 21).
-            return transactionTemplate.execute(status -> groupService.detailInWrite(join(memberId, tokenOrCode), memberId));
-        } catch (DataIntegrityViolationException exception) {
-            Long groupId = findValid(tokenOrCode).getGroupId();
-            if (!travelGroupRepository.existsMember(groupId, memberId)) {
-                throw exception;
+        // 어느 그룹의 줄에 설지 알아야 해서 초대를 먼저 짧게 읽는다. 잠그지 않는 조회라 커넥션을 바로 돌려준다(ADR 0037).
+        Long groupId = findValid(tokenOrCode).getGroupId();
+        return groupLockBulkhead.call(groupId, () -> {
+            try {
+                // 응답도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 들어갔는데 503이 된다(문서 21).
+                return transactionTemplate.execute(status -> groupService.detailInWrite(join(memberId, tokenOrCode), memberId));
+            } catch (DataIntegrityViolationException exception) {
+                if (!travelGroupRepository.existsMember(groupId, memberId)) {
+                    throw exception;
+                }
+                return groupService.get(memberId, groupId);
             }
-            return groupService.get(memberId, groupId);
-        }
+        });
     }
 
     // 들어간 그룹(잠근 행)을 돌려준다.

@@ -31,11 +31,12 @@ public class GroupService {
     private final AlbumQueryService albumQueryService;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
+    private final GroupLockBulkhead groupLockBulkhead;
 
     public GroupService(TravelGroupRepository travelGroupRepository, MemberQuery memberQuery,
                         SocialMemberGuard socialMemberGuard, GroupMembership groupMembership,
                         AlbumQueryService albumQueryService, Clock clock,
-                        PlatformTransactionManager transactionManager) {
+                        PlatformTransactionManager transactionManager, GroupLockBulkhead groupLockBulkhead) {
         this.travelGroupRepository = travelGroupRepository;
         this.memberQuery = memberQuery;
         this.socialMemberGuard = socialMemberGuard;
@@ -43,6 +44,7 @@ public class GroupService {
         this.albumQueryService = albumQueryService;
         this.clock = clock;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.groupLockBulkhead = groupLockBulkhead;
     }
 
     @Transactional
@@ -77,11 +79,12 @@ public class GroupService {
      * <p>응답(멤버와 닉네임, SQL 1개)도 잠금 안에서 만든다. 커밋 뒤 커넥션을 다시 빌려 읽으면 풀이 차 있을 때 저장됐는데 503이 된다(문서 21).
      */
     public GroupDetail rename(Long memberId, Long groupId, String name) {
-        return transactionTemplate.execute(status -> {
+        // 그룹 행을 잠그는 요청은 커넥션을 빌리기 전에 줄을 선다(ADR 0037).
+        return groupLockBulkhead.call(groupId, () -> transactionTemplate.execute(status -> {
             TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
             group.rename(name);
             return toDetail(group, memberId);
-        });
+        }));
     }
 
     /**

@@ -49,6 +49,7 @@ public class AlbumService {
     private final AlbumQueryService albumQueryService;
     private final TransactionTemplate transactionTemplate;
     private final ApplicationEventPublisher eventPublisher;
+    private final GroupLockBulkhead groupLockBulkhead;
 
     public AlbumService(AlbumRepository albumRepository,
                         GroupMembership groupMembership,
@@ -56,7 +57,8 @@ public class AlbumService {
                         TravelRecordQuery travelRecordQuery,
                         AlbumQueryService albumQueryService,
                         PlatformTransactionManager transactionManager,
-                        ApplicationEventPublisher eventPublisher) {
+                        ApplicationEventPublisher eventPublisher,
+                        GroupLockBulkhead groupLockBulkhead) {
         this.albumRepository = albumRepository;
         this.groupMembership = groupMembership;
         this.regionRepository = regionRepository;
@@ -64,13 +66,15 @@ public class AlbumService {
         this.albumQueryService = albumQueryService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.eventPublisher = eventPublisher;
+        this.groupLockBulkhead = groupLockBulkhead;
     }
 
     /**
      * 내 기록 하나로 새 앨범을 연다. 지역을 보내지 않으면 그 기록의 지역이다.
      */
     public AlbumDetail open(Long memberId, Long groupId, Long travelRecordId, String name, Long regionId) {
-        UnsignedDetail detail = transactionTemplate.execute(status -> {
+        // 그룹 행을 잠그는 요청은 커넥션을 빌리기 전에 줄을 선다(ADR 0037). 서명은 줄 밖에서 한다.
+        UnsignedDetail detail = groupLockBulkhead.call(groupId, () -> transactionTemplate.execute(status -> {
             TravelGroup group = groupMembership.lockGroupOf(groupId, memberId);
             OwnedRecord record = findOwnedRecord(travelRecordId, memberId);
             Region region = findRegion(regionId == null ? record.regionId() : regionId);
@@ -78,7 +82,7 @@ public class AlbumService {
             Album album = albumRepository.save(Album.open(groupId, albumName, region, memberId, record.id()));
             publishUpdated(group, album, memberId);
             return albumQueryService.unsignedDetailInWrite(album, memberId);
-        });
+        }));
         return albumQueryService.signed(detail);
     }
 
@@ -88,12 +92,14 @@ public class AlbumService {
      * 한 번 더 들어와 같은 응답을 준다. 그래서 이 메서드는 트랜잭션을 직접 연다(GroupInvitationService.accept와 같다).
      */
     public AlbumEntryResult addEntry(Long memberId, Long groupId, Long albumId, Long travelRecordId) {
-        Added added;
-        try {
-            added = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
-        } catch (DataIntegrityViolationException exception) {
-            added = transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
-        }
+        // 같은 기록을 동시에 담아 유니크 제약에 걸리면 다시 들어온다. 다시 할 때도 줄의 자리를 그대로 쓴다.
+        Added added = groupLockBulkhead.call(groupId, () -> {
+            try {
+                return transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            } catch (DataIntegrityViolationException exception) {
+                return transactionTemplate.execute(status -> add(memberId, groupId, albumId, travelRecordId));
+            }
+        });
         return new AlbumEntryResult(albumQueryService.signed(added.detail()), added.created());
     }
 
@@ -104,7 +110,7 @@ public class AlbumService {
         if (name == null && regionId == null) {
             throw new BusinessException(GroupErrorCode.EMPTY_ALBUM_UPDATE);
         }
-        UnsignedDetail detail = transactionTemplate.execute(status -> {
+        UnsignedDetail detail = groupLockBulkhead.call(groupId, () -> transactionTemplate.execute(status -> {
             groupMembership.lockGroupOf(groupId, memberId);
             Album album = findAlbum(albumId, groupId);
             if (name != null) {
@@ -114,7 +120,7 @@ public class AlbumService {
                 album.changeRegion(findRegion(regionId));
             }
             return albumQueryService.unsignedDetailInWrite(album, memberId);
-        });
+        }));
         return albumQueryService.signed(detail);
     }
 
