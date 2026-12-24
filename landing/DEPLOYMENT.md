@@ -1,5 +1,16 @@
 # Landing release — institution-managed AWS pipeline
 
+## 현재 배포 경로 (2026-12-24부터): S3 + CloudFront
+
+AWS 계정을 옮기면서 map-mory.com은 EC2 Nginx가 아니라 CloudFront가 비공개 S3 버킷에서 내보낸다. 이 절이 아래의 EC2/CodeDeploy 설명보다 우선한다. 아래 내용은 옛 계정의 기록이다.
+
+`landing-release` 머지 → CodePipeline `mapmory-landing-prod-pipeline` → CodeBuild(빌드, 테스트, S3 업로드, CloudFront 캐시 비우기)
+
+- 만드는 스크립트: `cloudfront/setup.sh`, `cloudfront/pipeline.sh` (AWS CloudShell에서 실행, 다시 실행해도 된다)
+- 주소 규칙(www 이동, `/invite/*`, 옛 `/recap`, `/trips`): `cloudfront/viewer-request.js`. 바꾼 뒤 `setup.sh deploy`를 다시 실행해야 반영된다.
+- 빌드 명령: `cloudfront/buildspec.yml`. CodeBuild 프로젝트 안에 들어가므로, 바꾼 뒤 `pipeline.sh`를 다시 실행해야 반영된다.
+- 확인: `https://map-mory.com/release.txt`가 배포한 커밋 SHA와 같아야 한다.
+
 ## Shared-account safety (mandatory)
 
 - Before creating or changing any AWS resource, announce the exact targets, sequence, expected cost and operational risks to the user. Report what actually changed afterward. Read-only inspection must stay within Mapmory resources.

@@ -1,0 +1,28 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  install:
+    runtime-versions:
+      nodejs: 24
+    commands:
+      - cd "$CODEBUILD_SRC_DIR/landing"
+      - npm ci
+  pre_build:
+    commands:
+      - '[[ "${VITE_GA_MEASUREMENT_ID:-}" =~ ^G-[A-Z0-9]+$ ]]'
+      - '[[ "$SOURCE_COMMIT_ID" =~ ^[0-9a-f]{40}$ ]]'
+      - test "$CODEBUILD_RESOLVED_SOURCE_VERSION" = "$SOURCE_COMMIT_ID"
+  build:
+    commands:
+      - VITE_LANDING_VERSION=v4 npm run build
+      - npm test
+  post_build:
+    commands:
+      - |
+        set -Eeuo pipefail
+        [[ "$CODEBUILD_BUILD_SUCCEEDING" == 1 ]] || exit 1
+        printf '%s\n' "$SOURCE_COMMIT_ID" > dist/client/release.txt
+        printf '%s' "$UPLOAD_SH_B64" | base64 -d > /tmp/upload.sh
+        bash /tmp/upload.sh dist/client "$LANDING_BUCKET"
+        aws cloudfront create-invalidation --distribution-id "$LANDING_DISTRIBUTION_ID" --paths '/*'
