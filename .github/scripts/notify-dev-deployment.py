@@ -142,23 +142,27 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
     target = clean(env.get("DEPLOY_TARGET", "백엔드 API"), 60)
     environment = clean(env.get("DEPLOY_ENVIRONMENT", "개발"), 40)
     result = "성공" if success else "취소" if cancelled else "실패"
-    title = f"[{target} | {environment}] 배포 {result}"
+    category = target if target in {"렌더", "모바일"} else environment
+    title = f"[{category}] 배포 {result}"
     lines = []
     for entry in entries[:5]:
         label = clean(summaries.get(entry["number"], entry["title"]), 180)
         reference = f"#{entry['number']}" if entry["number"] else "커밋"
-        lines.append(f"• {label} ([{reference}]({entry['url']}))")
+        lines.append(f"- {label} ([{reference}]({entry['url']}))")
     if len(entries) > 5:
         lines.append(f"외 {len(entries) - 5}개 변경")
     if not entries:
         lines.append("변경 목록 없음 또는 조회 불가 — Actions·커밋 링크 확인")
-    lines.extend(clean(note) for note in notes)
-    label = "이번 배포의 변경" if success else "배포 시도한 변경"
-    description = f"**{label}**\n" + "\n".join(lines)
-    description += f"\n[전체 변경 확인]({compare_url})"
+    label = "이번 배포 변경 사항" if success else "배포 시도한 변경 사항"
+    sections = [f"**{label}**\n" + "\n".join(lines)]
+    if notes:
+        sections.append("\n".join(f"*{clean(note)}*" for note in notes))
+    links = [f"[전체 변경 확인]({compare_url})"]
+    sha = current["head_sha"]
+    commit_url = f"https://github.com/{env['GITHUB_REPOSITORY']}/commit/{sha}"
     fields = [
         {"name": "배포 대상 / 환경", "value": f"{target} / {environment}"},
-        {"name": "브랜치 / 커밋", "value": f"{clean(current.get('head_branch', 'backend-develop'), 100)} / `{current['head_sha'][:7]}`"},
+        {"name": "브랜치 / 커밋", "value": f"{clean(current.get('head_branch', 'backend-develop'), 100)} / [`{sha[:7]}`]({commit_url})"},
         {"name": "실행자", "value": clean(env.get("GITHUB_TRIGGERING_ACTOR") or env["GITHUB_ACTOR"])},
     ]
     seconds = current.get("deployment_seconds")
@@ -172,28 +176,40 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
              "upload": "S3 업로드", "deployment": "CodeDeploy 생성", "wait": "CodeDeploy 완료 대기",
              "details": "배포 결과 조회"}
     failed = [names.get(key, key) for key, step in steps.items() if step.get("outcome") == "failure"]
+    diagnostics = []
     if not success:
-        fields.append({"name": "실패 단계", "value": clean(", ".join(failed) or "취소·시간 초과 또는 단계 정보 없음")})
+        diagnostics.append({"name": "실패 단계", "value": clean(", ".join(failed) or "취소·시간 초과 또는 단계 정보 없음")})
     deployment_id = env.get("DEPLOYMENT_ID", "")
     if deployment_id:
-        fields.append({"name": "CodeDeploy", "value": clean(f"{deployment_id} / {details.get('status', '상태 확인 필요')}")})
-        description += (f"\n[CodeDeploy 배포 보기](https://{env['AWS_REGION']}.console.aws.amazon.com/"
-                        f"codesuite/codedeploy/deployments/{deployment_id}?region={env['AWS_REGION']})")
+        region = env["AWS_REGION"]
+        deploy_url = (f"https://{region}.console.aws.amazon.com/"
+                      f"codesuite/codedeploy/deployments/{deployment_id}?region={region}")
+        status = clean(details.get("status", "상태 확인 필요"), 60)
+        fields.append({"name": "CodeDeploy", "value": f"[`{deployment_id}`]({deploy_url}) / `{status}`"})
+        links.append(f"[CodeDeploy 배포 보기]({deploy_url})")
         error = details.get("error") or {}
         if error:
-            fields.append({"name": "AWS 오류", "value": clean(f"{error.get('code', '')}: {error.get('message', '')}", 500)})
+            error_field = {"name": "AWS 오류", "value": clean(f"{error.get('code', '')}: {error.get('message', '')}", 500)}
+            (diagnostics if not success else fields).append(error_field)
         rollback = details.get("rollback") or {}
         if not success or rollback:
             fields.append({"name": "롤백", "value": clean(
                 f"복구 배포 {rollback['rollbackDeploymentId']} — 성공 여부는 AWS에서 확인"
                 if rollback.get("rollbackDeploymentId") else "AWS 복구 배포 정보 없음; 스크립트 복구 여부는 별도 확인")})
-    else:
+    elif not success and "deployment" in steps:
         fields.append({"name": "서버 배포", "value": "CodeDeploy 배포 ID 없음 — 생성 여부 확인 필요"
                        if steps.get("deployment", {}).get("outcome") == "failure" else "시작 전"})
+    if diagnostics:
+        heading = "취소 정보" if cancelled else "실패 정보"
+        sections.insert(0, f"**{heading}**\n" + "\n".join(
+            f"- **{field['name']}:** {field['value']}" for field in diagnostics))
+    sections.append("**배포 정보**\n" + "\n".join(
+        f"- **{field['name']}:** {field['value']}" for field in fields))
+    sections.append(" · ".join(links))
     return {"allowed_mentions": {"parse": []}, "embeds": [{
-        "title": title, "url": current["html_url"], "description": description,
+        "title": title, "url": current["html_url"], "description": "\n\n".join(sections),
         "color": 0x2ECC71 if success else 0xF39C12 if cancelled else 0xE74C3C,
-        "fields": fields, "footer": {"text": "Mapmory 배포 알림 | PR 본문 자동 요약 / 미요약 항목은 제목 표시"},
+        "footer": {"text": "Mapmory 배포 알림 | PR 본문 자동 요약 / 미요약 항목은 제목 표시"},
     }]}
 
 
