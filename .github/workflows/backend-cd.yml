@@ -28,26 +28,35 @@ jobs:
     name: Test, build and deploy to development
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      deployment-id: ${{ steps.deployment.outputs.id }}
+      details: ${{ steps.details.outputs.json }}
+      steps: ${{ steps.record.outputs.steps }}
 
     steps:
       - name: Check out repository
+        id: checkout
         uses: actions/checkout@v6
 
       - name: Set up Java 21
+        id: java
         uses: actions/setup-java@v5
         with:
           distribution: corretto
           java-version: "21"
 
       - name: Set up Gradle
+        id: gradle
         uses: gradle/actions/setup-gradle@v5
 
       - name: Grant execution permissions
+        id: permissions
         run: |
           chmod +x gradlew
           chmod +x scripts/*.sh
 
       - name: Deploy script tests
+        id: scripts
         run: |
           shellcheck -x -P SCRIPTDIR scripts/*.sh scripts/renderer/*.sh scripts/tests/*.sh observability/cloudwatch/*.sh
           for test in scripts/tests/*-test.sh; do
@@ -55,9 +64,11 @@ jobs:
           done
 
       - name: Test and build
+        id: build
         run: ./gradlew clean build --no-daemon
 
       - name: Package deployment artifact
+        id: package
         run: |
           mkdir -p deploy/scripts deploy/systemd
           cp build/libs/mapmory-backend.jar deploy/
@@ -70,6 +81,7 @@ jobs:
           echo "DEPLOY_KEY=backend/dev/$GITHUB_SHA/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.zip" >> "$GITHUB_ENV"
 
       - name: Authenticate to AWS
+        id: authenticate
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::196400600129:role/mapmory-github-deploy-dev
@@ -77,6 +89,7 @@ jobs:
           role-session-name: mapmory-dev-${{ github.run_id }}
 
       - name: Upload deployment artifact
+        id: upload
         run: |
           aws s3 cp deployment.zip "s3://$DEPLOY_BUCKET/$DEPLOY_KEY" \
             --only-show-errors
@@ -95,15 +108,57 @@ jobs:
           echo "Deployment ID: $deployment_id"
 
       - name: Wait for deployment
+        id: wait
         env:
           DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
         run: aws deploy wait deployment-successful --deployment-id "$DEPLOYMENT_ID"
 
       - name: Show deployment result
+        id: details
         if: ${{ always() && steps.deployment.outputs.id != '' }}
         env:
           DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
         run: |
-          aws deploy get-deployment --deployment-id "$DEPLOYMENT_ID" \
+          result=$(aws deploy get-deployment --deployment-id "$DEPLOYMENT_ID" \
             --query 'deploymentInfo.{id:deploymentId,status:status,error:errorInformation,rollback:rollbackInfo}' \
-            --output json
+            --output json)
+          echo "$result"
+          echo "json=$(jq -c . <<< "$result")" >> "$GITHUB_OUTPUT"
+
+      - name: Record deployment steps
+        if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          echo "steps=$(jq -c . <<< "$STEPS_JSON")" >> "$GITHUB_OUTPUT"
+        id: record
+
+  notify:
+    name: Notify development deployment result
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Summarize changes and notify Discord
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY_DEPLOY_NOTIFICATION }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
+          DEPLOY_TARGET: 백엔드 API
+          DEPLOY_ENVIRONMENT: 개발
+          DEPLOY_JOB_NAME: Test, build and deploy to development
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment-id }}
+          DEPLOY_DETAILS: ${{ needs.deploy.outputs.details }}
+          DEPLOY_STEPS: ${{ needs.deploy.outputs.steps }}
+        run: python3 .github/scripts/notify-dev-deployment.py
