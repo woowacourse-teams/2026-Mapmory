@@ -1,0 +1,25 @@
+name: AWS OIDC Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  authenticate:
+    name: Verify AWS OIDC authentication
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::196400600129:role/mapmory-github-oidc-test
+          aws-region: ap-northeast-2
+          allowed-account-ids: "196400600129"
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
