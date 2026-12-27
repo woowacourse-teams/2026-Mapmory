@@ -176,8 +176,9 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
              "upload": "S3 업로드", "deployment": "CodeDeploy 생성", "wait": "CodeDeploy 완료 대기",
              "details": "배포 결과 조회"}
     failed = [names.get(key, key) for key, step in steps.items() if step.get("outcome") == "failure"]
+    diagnostics = []
     if not success:
-        fields.append({"name": "실패 단계", "value": clean(", ".join(failed) or "취소·시간 초과 또는 단계 정보 없음")})
+        diagnostics.append({"name": "실패 단계", "value": clean(", ".join(failed) or "취소·시간 초과 또는 단계 정보 없음")})
     deployment_id = env.get("DEPLOYMENT_ID", "")
     if deployment_id:
         region = env["AWS_REGION"]
@@ -188,7 +189,8 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
         links.append(f"[CodeDeploy 배포 보기]({deploy_url})")
         error = details.get("error") or {}
         if error:
-            fields.append({"name": "AWS 오류", "value": clean(f"{error.get('code', '')}: {error.get('message', '')}", 500)})
+            error_field = {"name": "AWS 오류", "value": clean(f"{error.get('code', '')}: {error.get('message', '')}", 500)}
+            (diagnostics if not success else fields).append(error_field)
         rollback = details.get("rollback") or {}
         if not success or rollback:
             fields.append({"name": "롤백", "value": clean(
@@ -197,6 +199,10 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
     elif not success and "deployment" in steps:
         fields.append({"name": "서버 배포", "value": "CodeDeploy 배포 ID 없음 — 생성 여부 확인 필요"
                        if steps.get("deployment", {}).get("outcome") == "failure" else "시작 전"})
+    if diagnostics:
+        heading = "취소 정보" if cancelled else "실패 정보"
+        sections.insert(0, f"**{heading}**\n" + "\n".join(
+            f"- **{field['name']}:** {field['value']}" for field in diagnostics))
     sections.append("**배포 정보**\n" + "\n".join(
         f"- **{field['name']}:** {field['value']}" for field in fields))
     sections.append(" · ".join(links))
