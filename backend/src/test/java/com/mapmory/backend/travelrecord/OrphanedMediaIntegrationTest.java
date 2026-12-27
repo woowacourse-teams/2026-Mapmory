@@ -237,6 +237,41 @@ class OrphanedMediaIntegrationTest extends IntegrationTest {
         assertThat(cleanup.remaining()).isEqualTo(1);
     }
 
+    // 기록을 지운 뒤 7일 동안은 사진을 남겨, DB 시점 복원으로 기록을 되살리면 사진도 함께 돌아오게 한다. (#822)
+    @Test
+    void 기록을_지운_지_7일이_안_됐으면_사진과_썸네일을_S3에서_지우지_않고_큐에_남긴다() throws Exception {
+        String photo = photo("a.jpg");
+
+        deleteRecord(createRecord(photo));
+
+        assertThat(cleanup.run()).isZero();
+        assertThat(deletedKeys).isEmpty();
+        assertThat(queued()).isEqualTo(2);
+    }
+
+    @Test
+    void 수정으로_뺀_사진도_7일이_안_됐으면_S3에서_지우지_않는다() throws Exception {
+        String kept = photo("kept.jpg");
+        String removed = photo("removed.jpg");
+        long recordId = createRecord(kept, removed);
+
+        updateRecord(recordId, kept);
+
+        assertThat(cleanup.run()).isZero();
+        assertThat(deletedKeys).isEmpty();
+        assertThat(queued()).isEqualTo(2);
+    }
+
+    @Test
+    void 지워도_되는_시각이_지났는데_지우지_못하고_남은_키_수를_알려_준다() {
+        String photo = enqueue(List.of(photo("a.jpg"))).getFirst();
+        willReturn(List.of(photo)).given(objectDeleter).delete(anyCollection());
+
+        cleanup.run();
+
+        assertThat(cleanup.overdue()).isEqualTo(1);
+    }
+
     @Test
     void 지울_것이_없으면_S3를_부르지_않는다() {
         assertThat(cleanup.run()).isZero();
