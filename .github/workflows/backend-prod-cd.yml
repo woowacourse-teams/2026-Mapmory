@@ -139,6 +139,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Summarize changes and notify Discord
         working-directory: .
@@ -146,6 +148,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY_DEPLOY_NOTIFICATION }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
+          DEPLOY_BRANCH: backend-release
+          DEPLOY_WORKFLOW: backend-prod-cd.yml
+          DEPLOY_SOURCE_REF: origin/backend-develop
+          DEPLOY_INITIAL_BASE_SHA: cc7fe2ddac7538b946cf3ea1186a179e99aede5e
           DEPLOY_TARGET: 백엔드 API
           DEPLOY_ENVIRONMENT: 운영
           DEPLOY_JOB_NAME: Test, build and deploy to production
@@ -153,4 +159,4 @@ jobs:
           DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment-id }}
           DEPLOY_DETAILS: ${{ needs.deploy.outputs.details }}
           DEPLOY_STEPS: ${{ needs.deploy.outputs.steps }}
-        run: python3 .github/scripts/notify-prod-deployment.py
+        run: python3 .github/scripts/notify-deployment.py

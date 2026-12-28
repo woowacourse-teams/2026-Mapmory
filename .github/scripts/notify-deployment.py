@@ -1,9 +1,10 @@
-"""Summarize development deployment changes and send a Discord result message."""
+"""Summarize deployment changes and send a Discord result message."""
 
 import datetime as dt
 import json
 import os
 import re
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -11,7 +12,7 @@ import urllib.request
 
 
 def request_json(url, token=None, payload=None, timeout=15):
-    headers = {"Accept": "application/json", "User-Agent": "mapmory-dev-cd"}
+    headers = {"Accept": "application/json", "User-Agent": "mapmory-cd"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     data = None
@@ -41,55 +42,120 @@ def deployment_duration(gh, run_id, attempt, job_name):
     return max(0, int((end - start).total_seconds()))
 
 
-def collect_changes(gh, repo, current):
+def git(*args, input=None):
+    result = subprocess.run(["git", *args], input=input, text=True,
+                            capture_output=True, check=True, timeout=45)
+    return result.stdout.strip()
+
+
+def patch_ids(ref):
+    # Patches stay local; only PR bodies are sent to the model.
+    patches = git("log", "--no-merges", "--pretty=format:commit %H", "-p", ref, "--")
+    output = git("patch-id", "--stable", input=patches)
+    return {line.split()[1]: line.split()[0] for line in output.splitlines()}
+
+
+def pages(gh, path):
+    separator = "&" if "?" in path else "?"
+    page = 1
+    while True:
+        items = gh(f"{path}{separator}per_page=100&page={page}")
+        yield from items
+        if len(items) < 100:
+            return
+        page += 1
+
+
+def collect_changes(gh, repo, current, env=None):
+    env = os.environ if env is None else env
+    branch = env["DEPLOY_BRANCH"]
+    workflow = env["DEPLOY_WORKFLOW"]
     previous = None
-    # Runs are returned newest first. Never include a newer concurrent run as baseline.
-    for page in range(1, 6):
-        query = urllib.parse.urlencode({
-            "branch": "backend-release", "event": "push", "status": "success",
-            "per_page": 100, "page": page,
-        })
-        runs = gh(f"/actions/workflows/backend-prod-cd.yml/runs?{query}")["workflow_runs"]
-        previous = next((run for run in runs
-                         if run["id"] != current["id"]
+    page = 1
+    while True:
+        query = urllib.parse.urlencode({"branch": branch, "event": "push",
+                                       "status": "success", "per_page": 100, "page": page})
+        runs = gh(f"/actions/workflows/{workflow}/runs?{query}")["workflow_runs"]
+        previous = next((run for run in runs if run["id"] != current["id"]
                          and run["run_number"] < current["run_number"]), None)
         if previous or len(runs) < 100:
             break
-
-    notes = []
+        page += 1
     sha = current["head_sha"]
-    if previous:
-        base = previous["head_sha"]
-        comparison = gh(f"/compare/{base}...{sha}?per_page=100")
-        if comparison["status"] not in ("ahead", "identical"):
-            raise ValueError("Non-linear deployment history")
-        commits = comparison["commits"]
-        if comparison["total_commits"] > 100:
-            notes.append("변경이 많아 앞 100개 커밋 기준 일부만 표시")
-        compare_url = f"https://github.com/{repo}/compare/{base}...{sha}"
-    else:
-        commits = [gh(f"/commits/{sha}")]
-        compare_url = f"https://github.com/{repo}/commit/{sha}"
-        notes.append("이전 성공 기준 없음: 이번 커밋의 변경만 표시")
+    base = previous["head_sha"] if previous else env.get("DEPLOY_INITIAL_BASE_SHA")
+    notes = []
+    if not base:
+        base = git("rev-parse", f"{sha}^")
+        notes.append("이전 성공 기준 없음: 이번 커밋 기준 표시")
+    elif not previous:
+        notes.append(f"기존 배포 성공 기준: {base[:7]}")
+    # Fail closed for rewritten histories rather than inventing a deployment range.
+    git("merge-base", "--is-ancestor", base, sha)
+    compare_url = f"https://github.com/{repo}/compare/{base}...{sha}"
+    commits = git("rev-list", "--reverse", "--no-merges", f"{base}..{sha}").splitlines()
+    # git cherry excludes patches already in the deployed history even with different SHAs.
+    new = {line.split()[1] for line in git("cherry", base, sha).splitlines()
+           if line.startswith("+ ")}
+    commits = [commit for commit in commits if commit in new]
+    if not commits:
+        return [], notes + ["새로 반영된 패치 없음"], compare_url
+    source = env.get("DEPLOY_SOURCE_REF", "origin/backend-develop")
+    source_patches = patch_ids(source)
+    deployed_patches = patch_ids(base)
+    current_patches = patch_ids(sha)
+    deployed_patch_set = set(deployed_patches.values())
+    commits = [commit for commit in commits
+               if current_patches.get(commit) not in deployed_patch_set]
+    reverse = {}
+    for commit, patch in source_patches.items():
+        reverse.setdefault(patch, []).append(commit)
+    available = set(current_patches) | set(deployed_patches)
+    available_patches = set(current_patches.values()) | set(deployed_patches.values())
+    entries, seen, pull_cache = [], set(), {}
 
-    entries = []
-    seen = set()
-    if len(commits) > 40:
-        notes.append("PR 조회는 최대 40개 커밋으로 제한; 전체 변경은 비교 링크 확인")
-    for commit in commits[:40]:
-        pulls = gh(f"/commits/{commit['sha']}/pulls?per_page=100")
-        included = [pr for pr in pulls
-                    if pr.get("merged_at") and pr["base"]["ref"] == "backend-release"
-                    and pr["base"]["repo"]["full_name"] == repo]
+    def pulls(commit):
+        if commit not in pull_cache:
+            pull_cache[commit] = list(pages(gh, f"/commits/{commit}/pulls"))
+        return pull_cache[commit]
+
+    for commit in commits:
+        candidates = list(pulls(commit))
+        message = git("show", "-s", "--format=%B", commit)
+        for original_sha in re.findall(r"\(cherry picked from commit ([0-9a-f]{40})\)", message):
+            if original_sha in source_patches:
+                candidates += pulls(original_sha)
+        original = reverse.get(current_patches.get(commit), [])
+        for original_sha in original:
+            if original_sha != commit:
+                candidates += pulls(original_sha)
+        included = [pr for pr in candidates if pr.get("merged_at")
+                    and pr["base"]["repo"]["full_name"] == repo
+                    and pr["base"]["ref"] in {branch, "backend-develop"}]
+        # A release container is context, not an additional feature. Its arbitrary #links
+        # are never treated as evidence that another PR was deployed.
+        included = [pr for pr in included if not (
+            pr["base"]["ref"] == "backend-release"
+            and (pr["head"]["ref"] == "backend-develop"
+                 or pr["head"]["ref"].startswith("release/")))]
         for pr in included:
-            if pr["number"] not in seen:
-                seen.add(pr["number"])
-                entries.append({"number": pr["number"], "title": pr["title"],
-                                "body": pr.get("body") or "", "url": pr["html_url"]})
+            if pr["number"] in seen:
+                continue
+            seen.add(pr["number"])
+            pr_commits = list(pages(gh, f"/pulls/{pr['number']}/commits"))
+            merge_sha = pr.get("merge_commit_sha")
+            complete = (merge_sha in available or
+                        source_patches.get(merge_sha) in available_patches) or all(c["sha"] in available or
+                           source_patches.get(c["sha"]) in available_patches
+                           for c in pr_commits) and bool(pr_commits)
+            # A partially cherry-picked PR body may describe code absent from production.
+            entries.append({"number": pr["number"],
+                            "title": pr["title"] + (" (일부 반영: 본문 요약 생략)" if not complete else ""),
+                            "body": (pr.get("body") or "") if complete else "",
+                            "url": pr["html_url"]})
         if not included:
-            entries.append({"number": None,
-                            "title": commit["commit"]["message"].splitlines()[0],
-                            "body": "", "url": commit["html_url"]})
+            message = git("show", "-s", "--format=%s", commit)
+            entries.append({"number": None, "title": message + " (원본 PR 확인 불가)",
+                            "body": "", "url": f"https://github.com/{repo}/commit/{commit}"})
     return entries, notes, compare_url
 
 
@@ -140,7 +206,7 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
     success = env["DEPLOY_RESULT"] == "success"
     cancelled = env["DEPLOY_RESULT"] == "cancelled"
     target = clean(env.get("DEPLOY_TARGET", "백엔드 API"), 60)
-    environment = clean(env.get("DEPLOY_ENVIRONMENT", "운영"), 40)
+    environment = clean(env.get("DEPLOY_ENVIRONMENT", "개발"), 40)
     result = "성공" if success else "취소" if cancelled else "실패"
     category = target if target in {"렌더", "모바일"} else environment
     title = f"[{category}] 배포 {result}"
@@ -162,7 +228,7 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
     commit_url = f"https://github.com/{env['GITHUB_REPOSITORY']}/commit/{sha}"
     fields = [
         {"name": "배포 대상 / 환경", "value": f"{target} / {environment}"},
-        {"name": "브랜치 / 커밋", "value": f"{clean(current.get('head_branch', 'backend-release'), 100)} / [`{sha[:7]}`]({commit_url})"},
+        {"name": "브랜치 / 커밋", "value": f"{clean(current.get('head_branch', env.get('DEPLOY_BRANCH', 'backend-develop')), 100)} / [`{sha[:7]}`]({commit_url})"},
         {"name": "실행자", "value": clean(env.get("GITHUB_TRIGGERING_ACTOR") or env["GITHUB_ACTOR"])},
     ]
     seconds = current.get("deployment_seconds")
@@ -205,7 +271,7 @@ def build_payload(current, entries, notes, compare_url, summaries, env):
             f"- **{field['name']}:** {field['value']}" for field in diagnostics))
     sections.append("**배포 정보**\n" + "\n".join(
         f"- **{field['name']}:** {field['value']}" for field in fields))
-    sections.append(" · ".join(links))
+    sections.append(" | ".join(links))
     return {"allowed_mentions": {"parse": []}, "embeds": [{
         "title": title, "url": current["html_url"], "description": "\n\n".join(sections),
         "color": 0x2ECC71 if success else 0xF39C12 if cancelled else 0xE74C3C,
@@ -236,19 +302,21 @@ def main():
     compare_url = f"https://github.com/{repo}/commit/{env['GITHUB_SHA']}"
     try:
         current = gh(f"/actions/runs/{run_id}")
-        entries, notes, compare_url = collect_changes(gh, repo, current)
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+        entries, notes, compare_url = collect_changes(gh, repo, current, env)
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, subprocess.SubprocessError):
         notes.append("GitHub 변경 조회 실패; 이번 커밋 링크 확인")
         print("::warning::GitHub change collection failed; sending deployment result only.")
     try:
         current["deployment_seconds"] = deployment_duration(
             gh, run_id, env["GITHUB_RUN_ATTEMPT"], env["DEPLOY_JOB_NAME"])
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, subprocess.SubprocessError):
         print("::warning::Deployment duration unavailable.")
     summaries = {}
+    if len(entries) > 20 or sum(len(e["body"]) for e in entries) > 24000 or any(len(e["body"]) > 6000 for e in entries):
+        notes.append("요약 입력 한도 초과: 일부 항목은 제목으로 표시")
     try:
         summaries = summarize(entries, env.get("OPENAI_API_KEY"))
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, subprocess.SubprocessError):
         notes.append("자동 요약 실패: PR 제목으로 대체")
         print("::warning::PR summarization failed; using PR titles.")
     payload = build_payload(current, entries, notes, compare_url, summaries, env)
