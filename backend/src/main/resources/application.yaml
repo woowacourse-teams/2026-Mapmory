@@ -166,6 +166,13 @@ group:
     rate-limit:
       per-member-per-minute: 10
       per-member-per-day: 50
+  # 그룹 행을 잠그는 사용자 요청이 커넥션을 빌리기 전에 서는 줄(ADR 0037, 문서 24). 서버마다 메모리에서 센다.
+  # 잠긴 그룹을 기다리는 요청이 풀(10개)을 다 써서 상관없는 API까지 실패하던 것을 막는다.
+  # per-group: 그룹마다 잠금까지 가는 수. total: 모든 그룹 합. wait: 커넥션 없이 줄에서 기다리는 한도, 넘으면 503 RETRY_LATER.
+  lock-bulkhead:
+    per-group: ${GROUP_LOCK_BULKHEAD_PER_GROUP:3}
+    total: ${GROUP_LOCK_BULKHEAD_TOTAL:5}
+    wait: ${GROUP_LOCK_BULKHEAD_WAIT:1500ms}
 
 upload:
   policy:

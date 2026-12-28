@@ -42,3 +42,4 @@ Mapmory 백엔드의 주요 설계 결정을 기록한다.
 | [0033](0033-replay-create-by-photo-keys.md) | 같은 사진 키 묶음으로 다시 온 기록 저장은 처음 기록을 돌려준다 | 제안 |
 | [0034](0034-travel-statistics-member-cache.md) | 여행 통계를 회원별 메모리 캐시에 둔다 | 제안 |
 | [0036](0036-group-write-response-inside-transaction.md) | 그룹 쓰기의 응답은 쓰기 트랜잭션 안에서 만들고, 서명만 커밋 뒤에 한다 | 제안 |
+| [0037](0037-group-lock-bulkhead.md) | 그룹 행을 잠그는 사용자 요청은 커넥션을 빌리기 전에 메모리 줄을 선다 | 제안 |

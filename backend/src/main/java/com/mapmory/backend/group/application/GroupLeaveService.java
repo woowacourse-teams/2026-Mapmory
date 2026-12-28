@@ -9,8 +9,10 @@ import com.mapmory.backend.group.domain.TravelGroupRepository;
 import com.mapmory.backend.group.exception.GroupErrorCode;
 import java.util.List;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 그룹 나가기(T3). 내가 담은 앨범 항목을 모두 내리고, 마지막 멤버면 그룹·앨범·초대를 지운다(ADR 0022 결정 6).
@@ -25,26 +27,36 @@ public class GroupLeaveService {
     private final AlbumRepository albumRepository;
     private final GroupInvitationRepository groupInvitationRepository;
     private final SocialMemberGuard socialMemberGuard;
+    private final TransactionTemplate transactionTemplate;
+    private final GroupLockBulkhead groupLockBulkhead;
 
     public GroupLeaveService(TravelGroupRepository travelGroupRepository,
                              AlbumRepository albumRepository,
                              GroupInvitationRepository groupInvitationRepository,
-                             SocialMemberGuard socialMemberGuard) {
+                             SocialMemberGuard socialMemberGuard,
+                             PlatformTransactionManager transactionManager,
+                             GroupLockBulkhead groupLockBulkhead) {
         this.travelGroupRepository = travelGroupRepository;
         this.albumRepository = albumRepository;
         this.groupInvitationRepository = groupInvitationRepository;
         this.socialMemberGuard = socialMemberGuard;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.groupLockBulkhead = groupLockBulkhead;
     }
 
-    @Transactional
+    /**
+     * 사용자 요청이라 커넥션을 빌리기 전에 그룹 줄을 선다(ADR 0037). 그래서 트랜잭션을 직접 연다.
+     */
     public void leave(Long memberId, Long groupId) {
-        TravelGroup group = travelGroupRepository.findByIdForUpdate(groupId)
-                .orElseThrow(() -> new BusinessException(GroupErrorCode.GROUP_NOT_FOUND));
-        socialMemberGuard.require(memberId);
-        if (!group.hasMember(memberId)) {
-            throw new BusinessException(GroupErrorCode.GROUP_NOT_FOUND);
-        }
-        removeMember(group, memberId);
+        groupLockBulkhead.run(groupId, () -> transactionTemplate.executeWithoutResult(status -> {
+            TravelGroup group = travelGroupRepository.findByIdForUpdate(groupId)
+                    .orElseThrow(() -> new BusinessException(GroupErrorCode.GROUP_NOT_FOUND));
+            socialMemberGuard.require(memberId);
+            if (!group.hasMember(memberId)) {
+                throw new BusinessException(GroupErrorCode.GROUP_NOT_FOUND);
+            }
+            removeMember(group, memberId);
+        }));
     }
 
     /**
