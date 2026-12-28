@@ -1,0 +1,162 @@
+name: Backend Production CD
+
+on:
+  push:
+    branches: [backend-release]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: backend-cd-prod
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: backend
+
+env:
+  AWS_REGION: ap-northeast-2
+  AWS_PAGER: ""
+  DEPLOY_BUCKET: mapmory-prod-artifacts-196400600129
+  DEPLOY_APPLICATION: mapmory-backend
+  DEPLOY_GROUP: mapmory-prod-api
+
+jobs:
+  deploy:
+    name: Test, build and deploy to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      deployment-id: ${{ steps.deployment.outputs.id }}
+      details: ${{ steps.details.outputs.json }}
+      steps: ${{ steps.record.outputs.steps }}
+
+    steps:
+      - name: Check out repository
+        id: checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java 21
+        id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: "21"
+
+      - name: Set up Gradle
+        id: gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Grant execution permissions
+        id: permissions
+        run: |
+          chmod +x gradlew
+          chmod +x scripts/*.sh
+
+      - name: Test and build
+        id: build
+        run: ./gradlew clean build --no-daemon
+
+      - name: Package deployment artifact
+        id: package
+        run: |
+          mkdir -p deploy/scripts deploy/systemd
+          cp build/libs/mapmory-backend.jar deploy/
+          cp appspec.yml deploy/
+          cp scripts/*.sh deploy/scripts/
+          cp systemd/*.service deploy/systemd/
+          cp -R observability deploy/
+          printf '%s\n' "${GITHUB_SHA:0:7}" > deploy/VERSION
+          (cd deploy && zip -qr ../deployment.zip .)
+          echo "DEPLOY_KEY=backend/prod/$GITHUB_SHA/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.zip" >> "$GITHUB_ENV"
+
+      - name: Authenticate to AWS
+        id: authenticate
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::196400600129:role/mapmory-github-deploy-prod
+          aws-region: ap-northeast-2
+          role-session-name: mapmory-prod-${{ github.run_id }}
+
+      - name: Upload deployment artifact
+        id: upload
+        run: |
+          aws s3 cp deployment.zip "s3://$DEPLOY_BUCKET/$DEPLOY_KEY" \
+            --only-show-errors
+
+      - name: Create deployment
+        id: deployment
+        run: |
+          deployment_id=$(aws deploy create-deployment \
+            --application-name "$DEPLOY_APPLICATION" \
+            --deployment-group-name "$DEPLOY_GROUP" \
+            --deployment-config-name CodeDeployDefault.AllAtOnce \
+            --s3-location "bucket=$DEPLOY_BUCKET,key=$DEPLOY_KEY,bundleType=zip" \
+            --description "GitHub Actions $GITHUB_RUN_ID commit $GITHUB_SHA" \
+            --query deploymentId --output text)
+          echo "id=$deployment_id" >> "$GITHUB_OUTPUT"
+          echo "Deployment ID: $deployment_id"
+
+      - name: Wait for deployment
+        id: wait
+        env:
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
+        run: aws deploy wait deployment-successful --deployment-id "$DEPLOYMENT_ID"
+
+      - name: Show deployment result
+        id: details
+        if: ${{ always() && steps.deployment.outputs.id != '' }}
+        env:
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
+        run: |
+          result=$(aws deploy get-deployment --deployment-id "$DEPLOYMENT_ID" \
+            --query 'deploymentInfo.{id:deploymentId,status:status,error:errorInformation,rollback:rollbackInfo}' \
+            --output json)
+          echo "$result"
+          echo "json=$(jq -c . <<< "$result")" >> "$GITHUB_OUTPUT"
+
+      - name: Record deployment steps
+        if: always()
+        env:
+          STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          echo "steps=$(jq -c . <<< "$STEPS_JSON")" >> "$GITHUB_OUTPUT"
+        id: record
+
+  notify:
+    name: Notify production deployment result
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Summarize changes and notify Discord
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY_DEPLOY_NOTIFICATION }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
+          DEPLOY_BRANCH: backend-release
+          DEPLOY_WORKFLOW: backend-prod-cd.yml
+          DEPLOY_SOURCE_REF: origin/backend-develop
+          DEPLOY_INITIAL_BASE_SHA: cc7fe2ddac7538b946cf3ea1186a179e99aede5e
+          DEPLOY_TARGET: 백엔드 API
+          DEPLOY_ENVIRONMENT: 운영
+          DEPLOY_JOB_NAME: Test, build and deploy to production
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          DEPLOYMENT_ID: ${{ needs.deploy.outputs.deployment-id }}
+          DEPLOY_DETAILS: ${{ needs.deploy.outputs.details }}
+          DEPLOY_STEPS: ${{ needs.deploy.outputs.steps }}
+        run: python3 .github/scripts/notify-deployment.py
